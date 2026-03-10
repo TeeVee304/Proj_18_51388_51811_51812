@@ -11,6 +11,9 @@ Node.js
 https://nodejs.org/en/download
 versao 24.14.0 (LTS) | No download eu dei check á box de automaticamente dar download a necessary wathever.
 
+Requests
+para o simulador em python vai ser preciso a lib requests wtv
+
 -----------
 
 Na pasta client: Com a pasta aberta no file explorer, botao direito e abrir terminal, fazer os comandos:
