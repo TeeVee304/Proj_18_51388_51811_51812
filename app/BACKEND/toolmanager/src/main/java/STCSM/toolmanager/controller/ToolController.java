@@ -1,28 +1,50 @@
+// ToolController.java
 package STCSM.toolmanager.controller;
 
 import STCSM.toolmanager.model.Tool;
 import STCSM.toolmanager.repository.ToolRepository;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
 import java.util.List;
 
 @RestController
 @RequestMapping("/tools")
 public class ToolController {
 
-    private final ToolRepository toolRepository;
+    private final ToolRepository repo;
 
-    public ToolController(ToolRepository toolRepository) {
-        this.toolRepository = toolRepository;
+    public ToolController(ToolRepository repo) {
+        this.repo = repo;
     }
 
     @GetMapping
-    public List<Tool> getTools() {
-        return toolRepository.findAll();
+    public List<Tool> getAll() {
+        return repo.findAll();
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<Tool> getById(@PathVariable String id) {
+        return repo.findById(id)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
     }
 
     @PostMapping
-    public Tool createTool(@RequestBody Tool tool) {
-        return toolRepository.save(tool);
+    public Tool create(@RequestBody Tool tool) {
+        return repo.save(tool);
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<Tool> update(@PathVariable String id, @RequestBody Tool updated) {
+        if (!repo.existsById(id)) return ResponseEntity.notFound().build();
+        updated.setId(id);
+        return ResponseEntity.ok(repo.save(updated));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable String id) {
+        if (!repo.existsById(id)) return ResponseEntity.notFound().build();
+        repo.deleteById(id);
+        return ResponseEntity.noContent().build();
     }
 }

@@ -3,7 +3,7 @@
 POSTGRE + pgAdmin DOWNLOAD
 https://www.enterprisedb.com/downloads/postgres-postgresql-downloads
 versao 18.3 | Download não precisa de passos complexos, so dar next.
-Quando estiverem a instalar aquilo vai pedir password, metem STMSM26.
+Quando estiverem a instalar aquilo vai pedir password, metem STCSM26.
 Dentro do pgAdmin vai passar a existir um server, dentro de Databases vai haver um postgres,
 clicar botao direito em Databases, e criar uma nova database chamada tool_management.
 

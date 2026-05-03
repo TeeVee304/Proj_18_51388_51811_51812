@@ -1,26 +1,26 @@
 package STCSM.toolmanager.model;
 
 import jakarta.persistence.*;
+import lombok.Data;
+import java.time.LocalDateTime;
 
+@Data
 @Entity
+@Table(name = "tool")
 public class Tool {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private String id;
 
-    private String name;
-    private String status;
+    @Column(nullable = false)
+    private String description;
 
-    public Tool() {}
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private ToolStatus currentStatus;
 
-    public Long getId() { return id; }
+    @Column(nullable = false)
+    private LocalDateTime lastUpdated;
 
-    public String getName() { return name; }
-
-    public void setName(String name) { this.name = name; }
-
-    public String getStatus() { return status; }
-
-    public void setStatus(String status) { this.status = status; }
+    public enum ToolStatus { IN_CABINET, IN_USE, MISSING }
 }
