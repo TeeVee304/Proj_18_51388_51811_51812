@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
-  GREEN, INITIAL_TOOLS, INITIAL_CABINETS, INITIAL_USERS, HERO_MAP,
+  GREEN, HERO_MAP,
   IconSearch, IconUser, IconTool, IconCabinet, IconUsers, IconClipboard, IconSwap,
 } from "./Shared";
+import { getCabinets, getTools, getCollaborators } from "./api";
 import Dashboard from "./pages/Dashboard";
 import Closets   from "./pages/Closets";
 import Tools     from "./pages/Tools";
@@ -20,13 +21,27 @@ const NAV_ITEMS = [
 ];
 
 export default function App() {
-  const [tools,    setTools]    = useState(INITIAL_TOOLS);
-  const [cabinets, setCabinets] = useState(INITIAL_CABINETS);
-  const [users,    setUsers]    = useState(INITIAL_USERS);
-  const [tab,      setTab]      = useState("dashboard");
+  const [tools,     setTools]     = useState([]);
+  const [cabinets,  setCabinets]  = useState([]);
+  const [users,     setUsers]     = useState([]);
+  const [tab,       setTab]       = useState("dashboard");
+  const [apiOnline, setApiOnline] = useState(null); // null=a verificar, true, false
+
+  const reload = useCallback(async () => {
+    try {
+      const [t, c, u] = await Promise.all([getTools(), getCabinets(), getCollaborators()]);
+      setTools(t);
+      setCabinets(c);
+      setUsers(u);
+      setApiOnline(true);
+    } catch {
+      setApiOnline(false);
+    }
+  }, []);
+
+  useEffect(() => { reload(); }, [reload]);
 
   const go = (id) => { setTab(id); window.scrollTo({ top: 0, behavior: "smooth" }); };
-
   const [heroTitle, heroSub] = HERO_MAP[tab];
 
   return (
@@ -55,9 +70,7 @@ export default function App() {
 
       {/* ── HERO ── */}
       <div style={{position:"relative",height:340,background:"linear-gradient(150deg,#2d6010 0%,#163008 55%,#0a1a04 100%)",overflow:"visible"}}>
-        {/* Diagonal verde */}
         <div style={{position:"absolute",top:0,left:0,width:"42%",height:"100%",background:"linear-gradient(158deg,#6DC02E 52%,transparent 53%)",zIndex:1,overflow:"hidden"}}/>
-        {/* Texto hero */}
         <div style={{position:"absolute",inset:0,display:"flex",alignItems:"center",paddingLeft:"6%",zIndex:2}}>
           <div>
             <div style={{fontSize:40,fontWeight:900,color:"white",lineHeight:1.08,letterSpacing:-.5}}>
@@ -78,7 +91,6 @@ export default function App() {
                 style={{height:36}} alt="TAP"
                 onError={e => { e.target.style.display="none"; e.target.nextSibling.style.display="flex"; }}
               />
-              {/* Fallback logo */}
               <div style={{display:"none",alignItems:"center"}}>
                 <div style={{background:GREEN,color:"white",fontSize:15,fontWeight:900,letterSpacing:-1,padding:"4px 6px 4px 9px",borderRadius:"4px 0 0 4px",fontStyle:"italic",lineHeight:1}}>TP</div>
                 <div style={{display:"flex",flexDirection:"column",lineHeight:1,padding:"3px 8px",border:"1.5px solid #ddd",borderLeft:"none",borderRadius:"0 4px 4px 0"}}>
@@ -102,22 +114,34 @@ export default function App() {
               ))}
             </nav>
 
-            {/* Right — ícones + badge online */}
+            {/* Right — status API */}
             <div style={{display:"flex",alignItems:"center",gap:6,flexShrink:0}}>
-              <button className="icon-btn" style={{width:34,height:34,borderRadius:"50%",border:"none",background:"#f5f5f5",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}>
+              <button className="icon-btn" onClick={reload} title="Recarregar dados" style={{width:34,height:34,borderRadius:"50%",border:"none",background:"#f5f5f5",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}>
                 <IconSearch/>
               </button>
               <button className="icon-btn" style={{width:34,height:34,borderRadius:"50%",border:"none",background:"#f5f5f5",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}>
                 <IconUser/>
               </button>
-              <div style={{display:"flex",alignItems:"center",gap:6,padding:"5px 12px",background:"#f0fbe6",border:"1px solid #c3e8a0",borderRadius:999,fontSize:11,fontWeight:700,color:"#3a8a0e",whiteSpace:"nowrap"}}>
-                <span className="blink"/>Online
-              </div>
+              {apiOnline === null && (
+                <div style={{display:"flex",alignItems:"center",gap:6,padding:"5px 12px",background:"#f5f5f5",border:"1px solid #ddd",borderRadius:999,fontSize:11,fontWeight:700,color:"#999"}}>
+                  A verificar...
+                </div>
+              )}
+              {apiOnline === true && (
+                <div style={{display:"flex",alignItems:"center",gap:6,padding:"5px 12px",background:"#f0fbe6",border:"1px solid #c3e8a0",borderRadius:999,fontSize:11,fontWeight:700,color:"#3a8a0e",whiteSpace:"nowrap"}}>
+                  <span className="blink"/>Online
+                </div>
+              )}
+              {apiOnline === false && (
+                <div style={{display:"flex",alignItems:"center",gap:6,padding:"5px 12px",background:"#fdeaea",border:"1px solid #fca5a5",borderRadius:999,fontSize:11,fontWeight:700,color:"#b81b1b",whiteSpace:"nowrap"}}>
+                  ● API offline
+                </div>
+              )}
             </div>
 
           </div>
         </div>
-      </div>{/* /hero */}
+      </div>
 
       {/* ── SEARCH CARD ── */}
       <div style={{background:"white"}}>
@@ -138,7 +162,6 @@ export default function App() {
                 <strong style={{color:GREEN,fontSize:15}}>{cabinets.length}</strong> armários ativos
               </div>
             </div>
-
             <div style={{display:"grid",gridTemplateColumns:"1fr 36px 1fr 1fr 1fr auto",alignItems:"center",gap:"0 4px",minWidth:0,overflowX:"auto"}}>
               {[
                 { lbl:"Hangar",  el:<div style={{display:"flex",alignItems:"center",gap:6}}><span style={{background:GREEN,color:"white",fontSize:10,fontWeight:800,padding:"2px 6px",borderRadius:5,flexShrink:0}}>H</span><select style={{border:"none",outline:"none",fontSize:14,fontWeight:700,color:"#1A1A1A",background:"none",width:"100%",fontFamily:"inherit"}}><option>Todos</option><option>Hangar 1</option><option>Hangar 2</option></select></div> },
@@ -165,10 +188,10 @@ export default function App() {
       <div style={{background:"white",boxShadow:"0 1px 0 #E8E8E8,0 2px 10px rgba(0,0,0,.05)",marginTop:-1}}>
         <div style={{width:"100%",display:"flex"}}>
           {[
-            { label:"Adicionar Ferramenta", sub:"Registar nova ferramenta",     icon:<IconTool/>,      action:() => setTab("tools")    },
-            { label:"Novo Armário",         sub:"Adicionar armário inteligente", icon:<IconCabinet/>,   action:() => setTab("cabinets") },
-            { label:"Novo Técnico",         sub:"Adicionar utilizador",          icon:<IconUsers/>,     action:() => setTab("users")    },
-            { label:"Ver Inventário",       sub:"Lista de ferramentas",          icon:<IconClipboard/>, action:() => setTab("tools")    },
+            { label:"Adicionar Ferramenta", sub:"Registar nova ferramenta",     icon:<IconTool/>,      action:() => go("tools")    },
+            { label:"Novo Armário",         sub:"Adicionar armário inteligente", icon:<IconCabinet/>,   action:() => go("cabinets") },
+            { label:"Novo Técnico",         sub:"Adicionar utilizador",          icon:<IconUsers/>,     action:() => go("users")    },
+            { label:"Ver Inventário",       sub:"Lista de ferramentas",          icon:<IconClipboard/>, action:() => go("tools")    },
           ].map((q, i) => (
             <div key={i} className="qi" onClick={q.action} style={{flex:1,display:"flex",alignItems:"center",gap:12,padding:"18px 32px",cursor:"pointer",borderRight:i<3?"1px solid #E8E8E8":"none",transition:"background .15s"}}>
               <div style={{width:36,height:36,borderRadius:"50%",background:"#F5F5F5",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>{q.icon}</div>
@@ -184,13 +207,12 @@ export default function App() {
       {/* ── PAGE BODY ── */}
       <div style={{width:"100%",padding:"36px 3% 80px"}}>
         {tab === "dashboard" && <Dashboard tools={tools} cabinets={cabinets}/>}
-        {tab === "cabinets"  && <Closets   tools={tools} cabinets={cabinets} setCabinets={setCabinets}/>}
-        {tab === "tools"     && <Tools     tools={tools} setTools={setTools} cabinets={cabinets}/>}
-        {tab === "users"     && <Users     tools={tools} users={users} setUsers={setUsers}/>}
+        {tab === "cabinets"  && <Closets   tools={tools} cabinets={cabinets} setCabinets={setCabinets} reload={reload}/>}
+        {tab === "tools"     && <Tools     tools={tools} setTools={setTools} cabinets={cabinets} reload={reload}/>}
+        {tab === "users"     && <Users     tools={tools} users={users} setUsers={setUsers} reload={reload}/>}
         {tab === "alerts"    && <Alerts    tools={tools} cabinets={cabinets}/>}
         {tab === "history"   && <History/>}
       </div>
-
     </div>
   );
 }

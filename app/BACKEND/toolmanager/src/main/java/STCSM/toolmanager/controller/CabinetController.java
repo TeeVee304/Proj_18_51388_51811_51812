@@ -1,56 +1,59 @@
 package STCSM.toolmanager.controller;
 
-import STCSM.toolmanager.model.Cabinet;
-import STCSM.toolmanager.repository.CabinetRepository;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-import java.util.List;
+import STCSM.toolmanager.model.*;
+import STCSM.toolmanager.repository.*;
 import STCSM.toolmanager.dto.CabinetCloseEventDTO;
 import STCSM.toolmanager.dto.CabinetOpenEventDTO;
-import STCSM.toolmanager.model.Collaborator;
-import STCSM.toolmanager.model.Loan;
-import STCSM.toolmanager.model.LoanId;
-import STCSM.toolmanager.model.Tool;
-import STCSM.toolmanager.repository.CollaboratorRepository;
-import STCSM.toolmanager.repository.LoanRepository;
-import STCSM.toolmanager.repository.ToolRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.client.RestTemplate;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+
 import java.time.LocalDateTime;
+import java.util.*;
 
 @RestController
 @RequestMapping("/cabinets")
 public class CabinetController {
 
+    private static final Logger log = LoggerFactory.getLogger(CabinetController.class);
+
     private final CabinetRepository repo;
     private final ToolRepository toolRepository;
     private final CollaboratorRepository collaboratorRepository;
     private final LoanRepository loanRepository;
+    private final AllocationRepository allocationRepository;
+    private final RestTemplate restTemplate;
 
     public CabinetController(CabinetRepository repo,
                              ToolRepository toolRepository,
                              CollaboratorRepository collaboratorRepository,
-                             LoanRepository loanRepository) {
+                             LoanRepository loanRepository,
+                             AllocationRepository allocationRepository) {
         this.repo = repo;
         this.toolRepository = toolRepository;
         this.collaboratorRepository = collaboratorRepository;
         this.loanRepository = loanRepository;
+        this.allocationRepository = allocationRepository;
+        this.restTemplate = new RestTemplate();
     }
 
     @GetMapping
-    public List<Cabinet> getAll() {
-        return repo.findAll();
-    }
+    public List<Cabinet> getAll() { return repo.findAll(); }
 
     @GetMapping("/{id}")
     public ResponseEntity<Cabinet> getById(@PathVariable String id) {
-        return repo.findById(id)
-                .map(ResponseEntity::ok)
+        return repo.findById(id).map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
     @PostMapping
-    public Cabinet create(@RequestBody Cabinet cabinet) {
-        return repo.save(cabinet);
-    }
+    public Cabinet create(@RequestBody Cabinet cabinet) { return repo.save(cabinet); }
 
     @PutMapping("/{id}")
     public ResponseEntity<Cabinet> update(@PathVariable String id, @RequestBody Cabinet updated) {
@@ -66,11 +69,49 @@ public class CabinetController {
         return ResponseEntity.noContent().build();
     }
 
+    /**
+     * PUT /cabinets/{id}/lock
+     *
+     * 1. Muda networkStatus para OFFLINE na BD.
+     * 2. Se o armário tiver ipAddress definido, envia PUT http://{ip}:5000/lock
+     *    ao simulador/Raspberry Pi para trancagem física remota.
+     * 3. Retorna o cabinet atualizado com informação sobre o resultado remoto.
+     */
     @PutMapping("/{id}/lock")
-    public ResponseEntity<Cabinet> lock(@PathVariable String id) {
+    public ResponseEntity<?> lock(@PathVariable String id) {
         return repo.findById(id).map(cabinet -> {
             cabinet.setNetworkStatus(Cabinet.NetworkStatus.OFFLINE);
-            return ResponseEntity.ok(repo.save(cabinet));
+            Cabinet saved = repo.save(cabinet);
+
+            // ── Comando remoto de trancagem ─────────────────────────────────
+            String remoteResult = "no_ip_configured";
+
+            if (cabinet.getIpAddress() != null && !cabinet.getIpAddress().isBlank()) {
+                String lockUrl = "http://" + cabinet.getIpAddress() + ":5000/lock";
+                try {
+                    HttpHeaders headers = new HttpHeaders();
+                    headers.setContentType(MediaType.APPLICATION_JSON);
+                    String body = "{\"cabinetId\":\"" + id + "\"}";
+                    HttpEntity<String> entity = new HttpEntity<>(body, headers);
+
+                    ResponseEntity<String> response = restTemplate.exchange(
+                            lockUrl, HttpMethod.PUT, entity, String.class
+                    );
+                    remoteResult = "ok:" + response.getStatusCode();
+                    log.info("Remote lock sent to {} → {}", lockUrl, response.getStatusCode());
+
+                } catch (Exception e) {
+                    remoteResult = "unreachable:" + e.getMessage();
+                    log.warn("Could not reach cabinet {} at {} — {}", id, lockUrl, e.getMessage());
+                }
+            }
+
+            // Devolve o cabinet + resultado da chamada remota
+            Map<String, Object> resp = new LinkedHashMap<>();
+            resp.put("cabinet", saved);
+            resp.put("remoteLock", remoteResult);
+            return ResponseEntity.ok(resp);
+
         }).orElse(ResponseEntity.notFound().build());
     }
 
@@ -124,9 +165,42 @@ public class CabinetController {
                 tool.setCurrentStatus(Tool.ToolStatus.IN_CABINET);
                 tool.setLastUpdated(now);
                 toolRepository.save(tool);
+
+                loanRepository.findOpenLoanByToolId(tool.getId()).ifPresent(loan -> {
+                    loan.setReturnDate(now);
+                    loanRepository.save(loan);
+                });
             }
         }
 
         return ResponseEntity.ok("Cabinet " + id + " closed. Inventory updated.");
+    }
+
+    /**
+     * GET /cabinets/{id}/clearance-report
+     * Verifica se todas as ferramentas alocadas ao armário estão IN_CABINET.
+     */
+    @GetMapping("/{id}/clearance-report")
+    public ResponseEntity<?> clearanceReport(@PathVariable String id) {
+        if (!repo.existsById(id)) return ResponseEntity.notFound().build();
+
+        List<Allocation> active = allocationRepository.findActiveAllocationsByCabinetId(id);
+
+        List<Map<String, String>> missing = active.stream()
+                .filter(a -> a.getTool().getCurrentStatus() != Tool.ToolStatus.IN_CABINET)
+                .map(a -> Map.of(
+                        "toolId",      a.getTool().getId(),
+                        "description", a.getTool().getDescription(),
+                        "status",      a.getTool().getCurrentStatus().name()
+                ))
+                .toList();
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("cabinetId", id);
+        result.put("cleared", missing.isEmpty());
+        result.put("totalAllocated", active.size());
+        result.put("missingTools", missing);
+
+        return ResponseEntity.ok(result);
     }
 }

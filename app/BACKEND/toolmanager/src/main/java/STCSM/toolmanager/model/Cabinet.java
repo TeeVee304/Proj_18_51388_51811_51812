@@ -24,5 +24,12 @@ public class Cabinet {
     @Column(nullable = false)
     private NetworkStatus networkStatus;
 
+    /** Endereço IP do armário físico (Raspberry Pi).
+     *  Usado pelo backend para enviar comandos remotos (ex: trancagem).
+     *  Pode ser null se o armário ainda não tiver IP atribuído.
+     */
+    @Column
+    private String ipAddress;
+
     public enum NetworkStatus { ONLINE, OFFLINE }
 }

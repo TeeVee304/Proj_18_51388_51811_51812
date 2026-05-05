@@ -1,30 +1,32 @@
 package STCSM.toolmanager.controller;
 
 import STCSM.toolmanager.model.Collaborator;
+import STCSM.toolmanager.model.Loan;
 import STCSM.toolmanager.repository.CollaboratorRepository;
+import STCSM.toolmanager.repository.LoanRepository;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import java.util.List;
+
+import java.util.*;
 
 @RestController
 @RequestMapping("/collaborators")
 public class CollaboratorController {
 
     private final CollaboratorRepository repo;
+    private final LoanRepository loanRepository;
 
-    public CollaboratorController(CollaboratorRepository repo) {
+    public CollaboratorController(CollaboratorRepository repo, LoanRepository loanRepository) {
         this.repo = repo;
+        this.loanRepository = loanRepository;
     }
 
     @GetMapping
-    public List<Collaborator> getAll() {
-        return repo.findAll();
-    }
+    public List<Collaborator> getAll() { return repo.findAll(); }
 
     @GetMapping("/{id}")
     public ResponseEntity<Collaborator> getById(@PathVariable String id) {
-        return repo.findById(id)
-                .map(ResponseEntity::ok)
+        return repo.findById(id).map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
@@ -45,5 +47,32 @@ public class CollaboratorController {
         if (!repo.existsById(id)) return ResponseEntity.notFound().build();
         repo.deleteById(id);
         return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * GET /collaborators/{id}/exit-clearance
+     * Verifica se o técnico tem ferramentas por devolver.
+     * canExit:false bloqueia a saída do hangar.
+     */
+    @GetMapping("/{id}/exit-clearance")
+    public ResponseEntity<?> exitClearance(@PathVariable String id) {
+        if (!repo.existsById(id)) return ResponseEntity.notFound().build();
+
+        List<Loan> openLoans = loanRepository.findOpenLoansByCollaboratorId(id);
+
+        List<Map<String, String>> pending = openLoans.stream()
+                .map(l -> Map.of(
+                        "toolId",          l.getTool().getId(),
+                        "description",     l.getTool().getDescription(),
+                        "withdrawalDate",  l.getId().getWithdrawalDate().toString()
+                ))
+                .toList();
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("collaboratorId", id);
+        result.put("canExit", pending.isEmpty());
+        result.put("pendingReturns", pending);
+
+        return ResponseEntity.ok(result);
     }
 }
