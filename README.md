@@ -8,7 +8,7 @@ O projeto está dividido em três componentes principais localizados na pasta `a
 - **Frontend (`app/FRONTEND/client`)**: Interface de gestão Web desenvolvida em React (Vite).
 - **Simulador (`app/SIMULADOR/cabinet_simulator.py`)**: Aplicação Desktop em Python (Tkinter) que simula as ações físicas e um armário.
 
-## Como Correr o Projeto (Modo Docker - Recomendado)
+## A. Como Correr o Projeto em Modo Docker - Recomendado (!!)
 
 Graças à contentorização (Docker), não precisa de instalar bases de dados ou linguagens de programação no seu computador hospedeiro.
 
@@ -28,7 +28,7 @@ Graças à contentorização (Docker), não precisa de instalar bases de dados o
 
 ---
 
-## Como Correr o Projeto (Modo de Desenvolvimento / Manual)
+## B. Como Correr o Projeto em Modo de Desenvolvimento
 
 Se preferir não usar Docker ou necessitar de alterar e depurar código nativamente, siga os passos clássicos de arranque:
 
