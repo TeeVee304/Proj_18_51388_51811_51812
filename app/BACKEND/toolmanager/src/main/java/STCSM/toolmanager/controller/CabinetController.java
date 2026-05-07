@@ -15,6 +15,11 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 
 import java.time.LocalDateTime;
 import java.util.*;
@@ -131,7 +136,6 @@ public class CabinetController {
 
         return ResponseEntity.ok("Cabinet " + id + " opened by " + event.getCollaboratorId());
     }
-
     @PostMapping("/{id}/events/close")
     public ResponseEntity<String> cabinetClosed(
             @PathVariable String id,
@@ -143,6 +147,9 @@ public class CabinetController {
             return ResponseEntity.accepted().body("Cabinet " + id + " close event accepted for processing.");
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(e.getMessage());
+        } catch (DataIntegrityViolationException e) {
+            log.warn("Concurrency conflict for cabinet {}: {}", id, e.getMessage());
+            return ResponseEntity.status(HttpStatus.CONFLICT).body("Concurrency conflict detected. Please retry.");
         } catch (Exception e) {
             log.error("Error processing close event for cabinet {}", id, e);
             return ResponseEntity.internalServerError().body("Failed to process event.");

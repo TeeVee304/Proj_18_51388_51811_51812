@@ -78,9 +78,12 @@ public class CabinetCommandHandler {
                             now
                     );
                     
+                    // Optimistic Concurrency Control
+                    Long currentVersion = eventStoreRepository.findMaxVersionByAggregateId(toolStatus.getToolId()).orElse(0L);
+
                     // Persist to Event Store
                     String payload = objectMapper.writeValueAsString(withdrawnEvent);
-                    DomainEvent domainEvent = new DomainEvent(toolStatus.getToolId(), "ToolWithdrawnEvent", payload, now);
+                    DomainEvent domainEvent = new DomainEvent(toolStatus.getToolId(), currentVersion + 1, "ToolWithdrawnEvent", payload, now);
                     eventStoreRepository.save(domainEvent);
                     
                     // Publish for projectors
@@ -99,9 +102,12 @@ public class CabinetCommandHandler {
                             now
                     );
 
+                    // Optimistic Concurrency Control
+                    Long currentVersion = eventStoreRepository.findMaxVersionByAggregateId(toolStatus.getToolId()).orElse(0L);
+
                     // Persist to Event Store
                     String payload = objectMapper.writeValueAsString(returnedEvent);
-                    DomainEvent domainEvent = new DomainEvent(toolStatus.getToolId(), "ToolReturnedEvent", payload, now);
+                    DomainEvent domainEvent = new DomainEvent(toolStatus.getToolId(), currentVersion + 1, "ToolReturnedEvent", payload, now);
                     eventStoreRepository.save(domainEvent);
 
                     // Publish for projectors

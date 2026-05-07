@@ -5,7 +5,9 @@ import lombok.Data;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "domain_event")
+@Table(name = "domain_event", uniqueConstraints = {
+    @UniqueConstraint(columnNames = {"aggregateId", "aggregateVersion"})
+})
 @Data
 public class DomainEvent {
 
@@ -14,7 +16,10 @@ public class DomainEvent {
     private Long id;
 
     @Column(nullable = false)
-    private String aggregateId; // e.g. Cabinet ID
+    private String aggregateId; // e.g. Cabinet ID ou Tool ID
+
+    @Column(nullable = false)
+    private Long aggregateVersion; // Incremental version per aggregate
 
     @Column(nullable = false)
     private String eventType; // e.g. ToolWithdrawnEvent
@@ -27,8 +32,9 @@ public class DomainEvent {
 
     public DomainEvent() {}
 
-    public DomainEvent(String aggregateId, String eventType, String payload, LocalDateTime timestamp) {
+    public DomainEvent(String aggregateId, Long aggregateVersion, String eventType, String payload, LocalDateTime timestamp) {
         this.aggregateId = aggregateId;
+        this.aggregateVersion = aggregateVersion;
         this.eventType = eventType;
         this.payload = payload;
         this.timestamp = timestamp;
