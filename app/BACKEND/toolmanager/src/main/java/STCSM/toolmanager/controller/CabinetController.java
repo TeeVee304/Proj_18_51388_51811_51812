@@ -4,6 +4,8 @@ import STCSM.toolmanager.model.*;
 import STCSM.toolmanager.repository.*;
 import STCSM.toolmanager.dto.CabinetCloseEventDTO;
 import STCSM.toolmanager.dto.CabinetOpenEventDTO;
+import STCSM.toolmanager.cqrs.command.ProcessCabinetCloseCommand;
+import STCSM.toolmanager.cqrs.handler.CabinetCommandHandler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
@@ -28,18 +30,21 @@ public class CabinetController {
     private final CollaboratorRepository collaboratorRepository;
     private final LoanRepository loanRepository;
     private final AllocationRepository allocationRepository;
+    private final CabinetCommandHandler cabinetCommandHandler;
     private final RestTemplate restTemplate;
 
     public CabinetController(CabinetRepository repo,
                              ToolRepository toolRepository,
                              CollaboratorRepository collaboratorRepository,
                              LoanRepository loanRepository,
-                             AllocationRepository allocationRepository) {
+                             AllocationRepository allocationRepository,
+                             CabinetCommandHandler cabinetCommandHandler) {
         this.repo = repo;
         this.toolRepository = toolRepository;
         this.collaboratorRepository = collaboratorRepository;
         this.loanRepository = loanRepository;
         this.allocationRepository = allocationRepository;
+        this.cabinetCommandHandler = cabinetCommandHandler;
         this.restTemplate = new RestTemplate();
     }
 
@@ -132,48 +137,26 @@ public class CabinetController {
             @PathVariable String id,
             @RequestBody CabinetCloseEventDTO event) {
 
-        if (!repo.existsById(id)) return ResponseEntity.notFound().build();
-
-        Collaborator collaborator = collaboratorRepository.findById(event.getCollaboratorId())
-                .orElse(null);
-        if (collaborator == null)
-            return ResponseEntity.badRequest().body("Collaborator not found");
-
-        LocalDateTime now = LocalDateTime.now();
-
-        for (CabinetCloseEventDTO.ToolStatusDTO toolStatus : event.getTools()) {
-            Tool tool = toolRepository.findById(toolStatus.getToolId()).orElse(null);
-            if (tool == null) continue;
-
-            if (!toolStatus.isPresent()) {
-                tool.setCurrentStatus(Tool.ToolStatus.IN_USE);
-                tool.setLastUpdated(now);
-                toolRepository.save(tool);
-
-                LoanId loanId = new LoanId();
-                loanId.setToolId(tool.getId());
-                loanId.setCollaboratorId(collaborator.getId());
-                loanId.setWithdrawalDate(now);
-
-                Loan loan = new Loan();
-                loan.setId(loanId);
-                loan.setTool(tool);
-                loan.setCollaborator(collaborator);
-                loanRepository.save(loan);
-
-            } else {
-                tool.setCurrentStatus(Tool.ToolStatus.IN_CABINET);
-                tool.setLastUpdated(now);
-                toolRepository.save(tool);
-
-                loanRepository.findOpenLoanByToolId(tool.getId()).ifPresent(loan -> {
-                    loan.setReturnDate(now);
-                    loanRepository.save(loan);
-                });
-            }
+        try {
+            ProcessCabinetCloseCommand command = new ProcessCabinetCloseCommand(id, event);
+            cabinetCommandHandler.handle(command);
+            return ResponseEntity.accepted().body("Cabinet " + id + " close event accepted for processing.");
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        } catch (Exception e) {
+            log.error("Error processing close event for cabinet {}", id, e);
+            return ResponseEntity.internalServerError().body("Failed to process event.");
         }
+    }
 
-        return ResponseEntity.ok("Cabinet " + id + " closed. Inventory updated.");
+    @PostMapping("/{id}/heartbeat")
+    public ResponseEntity<Void> heartbeat(@PathVariable String id) {
+        return repo.findById(id).map(cabinet -> {
+            cabinet.setLastHeartbeat(LocalDateTime.now());
+            cabinet.setNetworkStatus(Cabinet.NetworkStatus.ONLINE);
+            repo.save(cabinet);
+            return ResponseEntity.ok().<Void>build();
+        }).orElse(ResponseEntity.notFound().build());
     }
 
     /**

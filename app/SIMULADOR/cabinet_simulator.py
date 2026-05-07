@@ -20,6 +20,8 @@ import requests
 import json
 from datetime import datetime
 import threading
+import time
+import os
 
 try:
     from flask import Flask, request as flask_request, jsonify
@@ -144,9 +146,72 @@ class CabinetSimulator(tk.Tk):
         self.is_locked        = False
         self._tool_check_vars = {}
 
+        self.event_queue = self._load_queue()
+
         self._build_ui()
         self._start_lock_server()
+        self._start_background_tasks()
         self._load_data_from_api()
+
+    # --- STORE-AND-FORWARD & HEARTBEAT ---
+    def _load_queue(self):
+        if os.path.exists("local_queue.json"):
+            try:
+                with open("local_queue.json", "r") as f:
+                    return json.load(f)
+            except Exception:
+                return []
+        return []
+
+    def _save_queue(self):
+        try:
+            with open("local_queue.json", "w") as f:
+                json.dump(self.event_queue, f)
+        except Exception as e:
+            self.after(0, lambda: self._log(f"Erro a guardar queue: {e}", color="red"))
+
+    def _push_to_queue(self, event_dict):
+        self.event_queue.append(event_dict)
+        self._save_queue()
+        self._log(f"  [OFFLINE] Evento retido localmente (Queue: {len(self.event_queue)})", color="orange")
+
+    def _start_background_tasks(self):
+        threading.Thread(target=self._heartbeat_loop, daemon=True).start()
+        threading.Thread(target=self._sync_loop, daemon=True).start()
+
+    def _heartbeat_loop(self):
+        while True:
+            cid = self._selected_cabinet_id()
+            if cid:
+                try:
+                    requests.post(f"{API_CABINETS}/{cid}/heartbeat", timeout=2)
+                except Exception:
+                    pass
+            time.sleep(5)
+
+    def _sync_loop(self):
+        while True:
+            if self.event_queue:
+                event = self.event_queue[0]
+                try:
+                    r = requests.post(event["url"], json=event["payload"], timeout=5,
+                                      headers={"Content-Type": "application/json"})
+                    if r.status_code in (200, 201, 202):
+                        self.after(0, lambda e=event: self._log(f"  SYNC OK: POST {e['url'].split('/cabinets/')[-1]}", color="green"))
+                        self.event_queue.pop(0)
+                        self._save_queue()
+                        if event.get("refresh_cid"):
+                            self.after(800, lambda c=event["refresh_cid"]: self._fetch_cabinet_tools(c))
+                    else:
+                        self.after(0, lambda code=r.status_code: self._log(f"  SYNC ERRO HTTP {code}", color="red"))
+                        time.sleep(5)
+                except requests.exceptions.ConnectionError:
+                    time.sleep(5)
+                except Exception as e:
+                    self.after(0, lambda err=e: self._log(f"  SYNC Exception: {err}", color="red"))
+                    time.sleep(5)
+            else:
+                time.sleep(1)
 
     # ─── FLASK ───────────────────────────────────────────────────────────────
 
@@ -517,9 +582,13 @@ class CabinetSimulator(tk.Tk):
     def _send_open(self, cid, uid):
         url     = f"{API_CABINETS}/{cid}/events/open"
         payload = {"collaboratorId": uid}
-        self._log(f"-> POST {url}", color="blue")
-        self._log(f"   {json.dumps(payload)}", color="grey")
-        threading.Thread(target=self._do_post, args=(url, payload, None), daemon=True).start()
+        self._log(f"-> A tentar enviar OPEN", color="blue")
+        self._push_to_queue({
+            "url": url,
+            "payload": payload,
+            "refresh_cid": None,
+            "timestamp": datetime.now().isoformat()
+        })
 
     def _send_close(self, cid, uid):
         if not self._tool_check_vars:
@@ -536,29 +605,18 @@ class CabinetSimulator(tk.Tk):
         presentes  = sum(1 for t in tools_list if t["present"])
         levantadas = len(tools_list) - presentes
 
-        self._log(f"-> POST {url}", color="blue")
+        self._log(f"-> A tentar enviar CLOSE", color="blue")
         self._log(f"   tecnico: {uid}", color="grey")
         self._log(f"   {presentes} presente(s)  /  {levantadas} levantada(s)", color="grey")
         for t in tools_list:
             self._log(f"      {'[P]' if t['present'] else '[L]'} {t['toolId']}", color="grey")
 
-        threading.Thread(target=self._do_post, args=(url, payload, cid), daemon=True).start()
-
-    def _do_post(self, url, payload, refresh_cid):
-        try:
-            r = requests.post(url, json=payload, timeout=5,
-                              headers={"Content-Type": "application/json"})
-            if r.status_code in (200, 201):
-                self.after(0, lambda: self._log(f"  OK HTTP {r.status_code}: {r.text[:120]}", color="green"))
-                # Apos close, recarrega ferramentas para mostrar status atualizado
-                if refresh_cid:
-                    self.after(800, lambda: self._fetch_cabinet_tools(refresh_cid))
-            else:
-                self.after(0, lambda: self._log(f"  ERRO HTTP {r.status_code}: {r.text[:180]}", color="red"))
-        except requests.exceptions.ConnectionError:
-            self.after(0, lambda: self._log("  Sem ligacao. Spring Boot na porta 8080?", color="red"))
-        except Exception as e:
-            self.after(0, lambda: self._log(f"  Erro: {e}", color="red"))
+        self._push_to_queue({
+            "url": url,
+            "payload": payload,
+            "refresh_cid": cid,
+            "timestamp": datetime.now().isoformat()
+        })
 
 
 # ─── ENTRY POINT ─────────────────────────────────────────────────────────────

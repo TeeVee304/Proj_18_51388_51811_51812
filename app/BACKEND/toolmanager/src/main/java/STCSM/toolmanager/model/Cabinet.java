@@ -2,6 +2,7 @@ package STCSM.toolmanager.model;
 
 import jakarta.persistence.*;
 import lombok.Data;
+import java.time.LocalDateTime;
 
 @Data
 @Entity
@@ -30,6 +31,9 @@ public class Cabinet {
      */
     @Column
     private String ipAddress;
+
+    @Column
+    private LocalDateTime lastHeartbeat;
 
     public enum NetworkStatus { ONLINE, OFFLINE }
 }
