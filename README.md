@@ -8,23 +8,23 @@ O projeto está dividido em três componentes principais localizados na pasta `a
 - **Frontend (`app/FRONTEND/client`)**: Interface de gestão Web desenvolvida em React (Vite).
 - **Simulador (`app/SIMULADOR/cabinet_simulator.py`)**: Aplicação Desktop em Python (Tkinter) que simula as ações físicas e um armário.
 
-## A. Como Correr o Projeto em Modo Docker - Recomendado (!!)
+## A. Como Correr o Projeto em Modo Docker - Recomendado (!)
 
-Graças à contentorização (Docker), não precisa de instalar bases de dados ou linguagens de programação no seu computador hospedeiro.
+Graças à contentorização (Docker), não é necessário instalar bases de dados ou linguagens de programação no computador anfitrião.
 
 **Pré-requisitos:**
 1. Instalar o **[Docker Desktop](https://www.docker.com/products/docker-desktop/)**.
 
 **Passos:**
-1. Abra um terminal na raiz do projeto (onde se encontra o ficheiro `docker-compose.yml`).
-2. Execute o comando para construir e orquestrar todos os serviços:
+1. Abrir um terminal na raiz do projeto (onde se encontra o ficheiro `docker-compose.yml`).
+2. Executar o comando para construir e orquestrar todos os serviços:
    ```bash
    docker-compose up --build
    ```
 3. O Docker fará o download do PostgreSQL, compilará o Backend Java (Spring Boot) isoladamente através de *multi-stage build* (Maven + JRE), e preparará as imagens.
 4. Quando o terminal mostrar que o *toolmanager* arrancou na porta `8080`, a API central e a base de dados estão ativas e interligadas.
 
-*(Nota: O ficheiro `docker-compose.yml` inclui a imagem do simulador para cumprimento estrito do isolamento. No entanto, como o simulador utiliza uma interface gráfica de Windows (Tkinter), recomendamos correr apenas o Simulador localmente na sua máquina hospedeira para que consiga visualizar e interagir com os botões sem necessidade de configurar um Servidor X11).*
+*(Nota: O ficheiro `docker-compose.yml` inclui a imagem do simulador para cumprimento estrito do isolamento. No entanto, como o simulador utiliza uma interface gráfica de Windows (Tkinter), recomendamos correr apenas o Simulador localmente na sua máquina para que consiga visualizar e interagir com os botões.).*
 
 ---
 
