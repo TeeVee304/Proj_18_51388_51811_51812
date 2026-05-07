@@ -1,7 +1,7 @@
 package STCSM.toolmanager.controller;
 
 import STCSM.toolmanager.model.Allocation;
-import STCSM.toolmanager.model.AllocationId;
+import STCSM.toolmanager.model.AllocationID;
 import STCSM.toolmanager.model.Cabinet;
 import STCSM.toolmanager.model.Tool;
 import STCSM.toolmanager.repository.AllocationRepository;
@@ -52,7 +52,7 @@ public class AllocationController {
         if (allocationRepo.findActiveAllocationByToolId(toolId).isPresent())
             return ResponseEntity.badRequest().body("Ferramenta já está alocada a um armário");
 
-        AllocationId id = new AllocationId();
+        AllocationID id = new AllocationID();
         id.setToolId(toolId);
         id.setCabinetId(cabinetId);
         id.setEntryDate(LocalDateTime.now());

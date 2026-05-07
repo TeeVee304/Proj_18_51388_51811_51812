@@ -24,6 +24,7 @@ import time
 import os
 
 try:
+    # pyrefly: ignore [missing-import]
     from flask import Flask, request as flask_request, jsonify
     FLASK_AVAILABLE = True
 except ImportError:
@@ -31,7 +32,7 @@ except ImportError:
 
 # ─── CONFIGURAÇÃO ────────────────────────────────────────────────────────────
 
-API_BASE          = "http://localhost:8080"
+API_BASE          = os.environ.get("BACKEND_URL", "http://localhost:8080")
 API_COLLABORATORS = f"{API_BASE}/collaborators"
 API_CABINETS      = f"{API_BASE}/cabinets"
 LOCK_SERVER_PORT  = 5000

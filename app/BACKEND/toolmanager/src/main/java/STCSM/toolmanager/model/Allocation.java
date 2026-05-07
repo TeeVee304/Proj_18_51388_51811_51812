@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 public class Allocation {
 
     @EmbeddedId
-    private AllocationId id;
+    private AllocationID id;
 
     @ManyToOne
     @MapsId("toolId")

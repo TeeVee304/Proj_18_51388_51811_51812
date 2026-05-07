@@ -3,12 +3,12 @@ package STCSM.toolmanager.model;
 import jakarta.persistence.Embeddable;
 import lombok.Data;
 import java.io.Serializable;
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Data
 @Embeddable
-public class ShiftAssignmentId implements Serializable {
+public class LoanID implements Serializable {
+    private String toolId;
     private String collaboratorId;
-    private Integer shiftId;
-    private LocalDate assignmentDate;
+    private LocalDateTime withdrawalDate;
 }

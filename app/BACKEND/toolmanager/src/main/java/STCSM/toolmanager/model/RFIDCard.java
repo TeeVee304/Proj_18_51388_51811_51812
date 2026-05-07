@@ -8,7 +8,7 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode(callSuper = true)
 @Entity
 @Table(name = "rfid_card")
-public class RfidCard extends AuthMethod {
+public class RFIDCard extends AuthMethod {
 
     @Column(nullable = false)
     private String cardUid;

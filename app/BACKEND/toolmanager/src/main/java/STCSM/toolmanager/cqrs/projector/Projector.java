@@ -4,7 +4,7 @@ import STCSM.toolmanager.cqrs.event.ToolReturnedEvent;
 import STCSM.toolmanager.cqrs.event.ToolWithdrawnEvent;
 import STCSM.toolmanager.model.Collaborator;
 import STCSM.toolmanager.model.Loan;
-import STCSM.toolmanager.model.LoanId;
+import STCSM.toolmanager.model.LoanID;
 import STCSM.toolmanager.model.Tool;
 import STCSM.toolmanager.repository.CollaboratorRepository;
 import STCSM.toolmanager.repository.LoanRepository;
@@ -17,17 +17,17 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-public class ReadModelProjector {
+public class Projector {
 
-    private static final Logger log = LoggerFactory.getLogger(ReadModelProjector.class);
+    private static final Logger log = LoggerFactory.getLogger(Projector.class);
 
     private final ToolRepository toolRepository;
     private final LoanRepository loanRepository;
     private final CollaboratorRepository collaboratorRepository;
 
-    public ReadModelProjector(ToolRepository toolRepository,
-                              LoanRepository loanRepository,
-                              CollaboratorRepository collaboratorRepository) {
+    public Projector(ToolRepository toolRepository,
+                     LoanRepository loanRepository,
+                     CollaboratorRepository collaboratorRepository) {
         this.toolRepository = toolRepository;
         this.loanRepository = loanRepository;
         this.collaboratorRepository = collaboratorRepository;
@@ -49,7 +49,7 @@ public class ReadModelProjector {
             toolRepository.save(tool);
 
             // Create Loan
-            LoanId loanId = new LoanId();
+            LoanID loanId = new LoanID();
             loanId.setToolId(tool.getId());
             loanId.setCollaboratorId(collaborator.getId());
             loanId.setWithdrawalDate(event.timestamp());

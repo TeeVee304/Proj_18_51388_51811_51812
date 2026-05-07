@@ -9,7 +9,7 @@ import lombok.Data;
 public class ShiftAssignment {
 
     @EmbeddedId
-    private ShiftAssignmentId id;
+    private ShiftAssignmentID id;
 
     @ManyToOne
     @MapsId("collaboratorId")

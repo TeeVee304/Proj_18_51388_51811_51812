@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 public class Loan {
 
     @EmbeddedId
-    private LoanId id;
+    private LoanID id;
 
     @ManyToOne
     @MapsId("toolId")

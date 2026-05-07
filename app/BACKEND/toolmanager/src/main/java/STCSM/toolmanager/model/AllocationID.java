@@ -7,8 +7,8 @@ import java.time.LocalDateTime;
 
 @Data
 @Embeddable
-public class LoanId implements Serializable {
+public class AllocationID implements Serializable {
     private String toolId;
-    private String collaboratorId;
-    private LocalDateTime withdrawalDate;
+    private String cabinetId;
+    private LocalDateTime entryDate;
 }

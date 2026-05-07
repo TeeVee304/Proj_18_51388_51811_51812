@@ -19,9 +19,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 
 @Service
-public class CabinetCommandHandler {
+public class CommandHandler {
 
-    private static final Logger log = LoggerFactory.getLogger(CabinetCommandHandler.class);
+    private static final Logger log = LoggerFactory.getLogger(CommandHandler.class);
 
     private final EventStoreRepository eventStoreRepository;
     private final ApplicationEventPublisher eventPublisher;
@@ -32,12 +32,12 @@ public class CabinetCommandHandler {
     private final CollaboratorRepository collaboratorRepository;
     private final ToolRepository toolRepository;
 
-    public CabinetCommandHandler(EventStoreRepository eventStoreRepository,
-                                 ApplicationEventPublisher eventPublisher,
-                                 ObjectMapper objectMapper,
-                                 CabinetRepository cabinetRepository,
-                                 CollaboratorRepository collaboratorRepository,
-                                 ToolRepository toolRepository) {
+    public CommandHandler(EventStoreRepository eventStoreRepository,
+                          ApplicationEventPublisher eventPublisher,
+                          ObjectMapper objectMapper,
+                          CabinetRepository cabinetRepository,
+                          CollaboratorRepository collaboratorRepository,
+                          ToolRepository toolRepository) {
         this.eventStoreRepository = eventStoreRepository;
         this.eventPublisher = eventPublisher;
         this.objectMapper = objectMapper;

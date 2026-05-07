@@ -8,68 +8,55 @@ O projeto está dividido em três componentes principais localizados na pasta `a
 - **Frontend (`app/FRONTEND/client`)**: Interface de gestão Web desenvolvida em React (Vite).
 - **Simulador (`app/SIMULADOR/cabinet_simulator.py`)**: Aplicação Desktop em Python (Tkinter) que simula as ações físicas e um armário.
 
+## Como Correr o Projeto (Modo Docker - Recomendado)
+
+Graças à contentorização (Docker), não precisa de instalar bases de dados ou linguagens de programação no seu computador hospedeiro.
+
+**Pré-requisitos:**
+1. Instalar o **[Docker Desktop](https://www.docker.com/products/docker-desktop/)**.
+
+**Passos:**
+1. Abra um terminal na raiz do projeto (onde se encontra o ficheiro `docker-compose.yml`).
+2. Execute o comando para construir e orquestrar todos os serviços:
+   ```bash
+   docker-compose up --build
+   ```
+3. O Docker fará o download do PostgreSQL, compilará o Backend Java (Spring Boot) isoladamente através de *multi-stage build* (Maven + JRE), e preparará as imagens.
+4. Quando o terminal mostrar que o *toolmanager* arrancou na porta `8080`, a API central e a base de dados estão ativas e interligadas.
+
+*(Nota: O ficheiro `docker-compose.yml` inclui a imagem do simulador para cumprimento estrito do isolamento. No entanto, como o simulador utiliza uma interface gráfica de Windows (Tkinter), recomendamos correr apenas o Simulador localmente na sua máquina hospedeira para que consiga visualizar e interagir com os botões sem necessidade de configurar um Servidor X11).*
+
 ---
 
-## Pré-requisitos e *Downloads*
+## Como Correr o Projeto (Modo de Desenvolvimento / Manual)
 
-Antes de iniciar, certifique-se de que tem o seguinte software instalado:
-
-1. **PostgreSQL + pgAdmin** (Versão 18.3 recomendada)
-   - [Página de Download](https://www.enterprisedb.com/downloads/postgres-postgresql-downloads)
-   - *Nota:* A instalação não requer passos complexos, basta seguir o assistente ("Next").
-
-2. **Node.js** (Versão 24.14.0 LTS recomendada)
-   - [Página de Download](https://nodejs.org/en/download)
-   - *Nota:* Durante a instalação, recomenda-se marcar a opção para descarregar automaticamente dependências necessárias.
-
-3. **Python 3.x**
-   - Necessário para correr o simulador do armário.
-
-4. **Java JDK 17+** (Recomendado para correr o Backend em Spring Boot).
-
----
-
-## Manual de Instruções
-
-Siga os passos abaixo na ordem apresentada para arrancar com todo o ecossistema.
+Se preferir não usar Docker ou necessitar de alterar e depurar código nativamente, siga os passos clássicos de arranque:
 
 ### 1. Base de Dados (PostgreSQL)
-1. Durante a instalação do PostgreSQL, quando lhe for solicitada a *password* para o superuser (`postgres`), insira: `STCSM26`.
-2. Após a instalação, abra o **pgAdmin**.
-3. No painel lateral, expanda *Servers* -> *PostgreSQL*.
-4. Clique com o botão direito em **Databases** -> *Create* -> *Database...*
-5. Crie uma nova base de dados chamada exatamente: `tool_management`.
+1. Instale o PostgreSQL (13 ou superior) e o pgAdmin.
+2. Durante a instalação, defina a password do `postgres` como: `STCSM26` (ou altere no ficheiro `application.properties` do Spring Boot).
+3. Crie uma base de dados vazia chamada `tool_management`.
 
 ### 2. Backend (API Spring Boot)
-1. Abra o projeto contido em `app/BACKEND/toolmanager` na sua IDE de preferência (ex: IntelliJ IDEA, Eclipse) ou utilize o terminal.
-2. Certifique-se de que as dependências do Maven são descarregadas.
+1. Instale o Java JDK 17+.
+2. Abra o projeto contido em `app/BACKEND/toolmanager` numa IDE (IntelliJ, Eclipse) ou use o terminal.
 3. Corra a aplicação (`ToolmanagerApplication.java`). A API ficará disponível em `http://localhost:8080`.
 
 ### 3. Frontend (Painel React)
-1. No explorador de ficheiros, navegue até à pasta `app/FRONTEND/client`.
-2. Clique com o botão direito do rato e abra um terminal nessa pasta.
-3. *(Apenas Windows)* Caso tenha problemas de permissões ao correr scripts, execute este comando numa janela de PowerShell como Administrador:
-   ```powershell
-   Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
-   ```
-4. Instale as dependências do projeto com o comando:
-   ```bash
-   npm install
-   ```
-5. Inicie o servidor de desenvolvimento com:
-   ```bash
-   npm run dev
-   ```
-6. O terminal indicará o link (geralmente `http://localhost:5173/`) onde poderá aceder ao frontend.
+1. Instale o Node.js.
+2. Navegue até à pasta `app/FRONTEND/client`.
+3. Instale as dependências com `npm install` e inicie o servidor com `npm run dev`.
+4. O terminal indicará o link (geralmente `http://localhost:5173/`).
 
 ### 4. Simulador do Armário (Python)
-1. Abra um terminal na pasta `app/SIMULADOR`.
-2. Instale a biblioteca `requests` necessária para a comunicação HTTP com a API:
+1. Instale o Python 3.11+.
+2. Abra um terminal na pasta `app/SIMULADOR`.
+3. Instale as bibliotecas necessárias:
    ```bash
-   pip install requests
+   pip install requests flask
    ```
-3. Execute o simulador:
+4. Execute o simulador:
    ```bash
    python cabinet_simulator.py
    ```
-4. A interface gráfica do simulador irá abrir. Certifique-se de que o Backend (passo 2) está a correr para que o simulador consiga carregar os dados (Técnicos, Ferramentas e Armários) da base de dados e consiga enviar os eventos.
+5. A interface gráfica (Tkinter) irá abrir. O simulador ligar-se-á automaticamente ao Backend (porta `8080`) e suportará modo *Store-and-Forward* se perder a ligação.

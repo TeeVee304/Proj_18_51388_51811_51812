@@ -15,9 +15,9 @@ import java.util.List;
  * Integra mecanismos de resiliência e deteção de partições de rede.
  */
 @Service
-public class CabinetMonitorService {
+public class Heartbeat {
 
-    private static final Logger log = LoggerFactory.getLogger(CabinetMonitorService.class);
+    private static final Logger log = LoggerFactory.getLogger(Heartbeat.class);
     private final CabinetRepository cabinetRepository;
 
     /**
@@ -25,7 +25,7 @@ public class CabinetMonitorService {
      *
      * @param cabinetRepository Repositório de acesso aos dados dos armários.
      */
-    public CabinetMonitorService(CabinetRepository cabinetRepository) {
+    public Heartbeat(CabinetRepository cabinetRepository) {
         this.cabinetRepository = cabinetRepository;
     }
 

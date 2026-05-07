@@ -5,7 +5,7 @@ import STCSM.toolmanager.repository.*;
 import STCSM.toolmanager.dto.CabinetCloseEventDTO;
 import STCSM.toolmanager.dto.CabinetOpenEventDTO;
 import STCSM.toolmanager.cqrs.command.ProcessCabinetCloseCommand;
-import STCSM.toolmanager.cqrs.handler.CabinetCommandHandler;
+import STCSM.toolmanager.cqrs.handler.CommandHandler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
@@ -17,9 +17,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 
 import java.time.LocalDateTime;
 import java.util.*;
@@ -35,7 +32,7 @@ public class CabinetController {
     private final CollaboratorRepository collaboratorRepository;
     private final LoanRepository loanRepository;
     private final AllocationRepository allocationRepository;
-    private final CabinetCommandHandler cabinetCommandHandler;
+    private final CommandHandler commandHandler;
     private final RestTemplate restTemplate;
 
     public CabinetController(CabinetRepository repo,
@@ -43,13 +40,13 @@ public class CabinetController {
                              CollaboratorRepository collaboratorRepository,
                              LoanRepository loanRepository,
                              AllocationRepository allocationRepository,
-                             CabinetCommandHandler cabinetCommandHandler) {
+                             CommandHandler commandHandler) {
         this.repo = repo;
         this.toolRepository = toolRepository;
         this.collaboratorRepository = collaboratorRepository;
         this.loanRepository = loanRepository;
         this.allocationRepository = allocationRepository;
-        this.cabinetCommandHandler = cabinetCommandHandler;
+        this.commandHandler = commandHandler;
         this.restTemplate = new RestTemplate();
     }
 
@@ -143,7 +140,7 @@ public class CabinetController {
 
         try {
             ProcessCabinetCloseCommand command = new ProcessCabinetCloseCommand(id, event);
-            cabinetCommandHandler.handle(command);
+            commandHandler.handle(command);
             return ResponseEntity.accepted().body("Cabinet " + id + " close event accepted for processing.");
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(e.getMessage());
