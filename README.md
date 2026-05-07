@@ -1,6 +1,7 @@
-# Projeto — Smart Cabinet Simulator (LEIM-STC-SM-Projeto-18)
+# Sistema de Gestão Central para Smart Tool Cabinets
+### LEIM-STC-SM-Projeto-18
 
-Este projeto consiste num sistema de **Gestão e Simulação de um Armário Inteligente de Ferramentas**, inspirado num caso de uso da manutenção aeronáutica da TAP. O sistema gere o inventário de ferramentas e o acesso de técnicos aos armários, permitindo rastrear quem abriu o armário e que ferramentas foram levantadas ou devolvidas.
+O risco de Foreign Object Debris (FOD) na manutenção aeronáutica impõe a necessidade de um rastreio exato e determinístico do inventário de ferramentas. Este projeto propõe o desenvolvimento de um Sistema de Gestão Central para Smart Tool Cabinets. topologia adotada concilia as exigências normativas do domínio aeronáutico com a resiliência, isolamento e escalabilidade intrínsecas aos sistemas distribuídos industriais.
 
 O projeto está dividido em três componentes principais localizados na pasta `app/`:
 - **Backend (`app/BACKEND/toolmanager`)**: API REST desenvolvida em Java (Spring Boot) e PostgreSQL.
