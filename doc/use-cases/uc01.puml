@@ -1,0 +1,40 @@
+@startuml
+skinparam maxMessageSize 150
+skinparam ParticipantPadding 20
+skinparam BoxPadding 10
+skinparam defaultFontName Calibri
+
+actor "Técnico" as Tec
+participant "Cancela" as Cancela <<Sistema Externo>>
+
+box "Sistema de Gestão Central \npara Smart Tool Cabinets" #F4F6F7
+    participant "API Cancela" as API
+    database "Read Model \nIn-Memory" as Redis #LightCoral
+end box
+
+== UC01: Validar Autorização de Saída ==
+
+Tec -> Cancela : 1. Passa o cartão \nRFID para sair
+activate Cancela
+
+Cancela -> API : 2. Solicita \nautorização de saída
+activate API
+
+API -> Redis : 3. Consulta rápida em O(1)
+activate Redis
+Redis --> API : Retorna estado pré-calculado \n(0 ou >0)
+deactivate Redis
+
+alt Cenário Ideal
+    API --> Cancela : 4a. Emite Sinal de Autorização \n({HTTP 200 OK})
+    Cancela -> Tec : 5a. Desbloqueia a cancela
+else Exceção A: Risco de FOD
+    API --> Cancela : 4b. Emite Sinal de Bloqueio \n({HTTP 403 Forbidden})
+    Cancela -> Tec : 5b. Mantém a \ncancela bloqueada
+    note right of Cancela: O alerta ao supervisor ocorre de forma assíncrona \nenquanto a ferramenta não for devolvida.\nA cancela atua apenas como barreira física.
+end
+
+deactivate API
+deactivate Cancela
+
+@enduml

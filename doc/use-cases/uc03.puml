@@ -1,0 +1,58 @@
+@startuml
+skinparam maxMessageSize 150
+skinparam ParticipantPadding 20
+skinparam BoxPadding 10
+skinparam defaultFontName Calibri
+
+actor "Supervisor" as Sup
+participant "Dashboard" as Dash <<Interface>>
+
+box "Sistema de Gestão Central para Smart Tool Cabinets\n" #F4F6F7
+    participant "API Rest" as API
+    database "Read Model SQL" as SQL #LightYellow
+    database "Event Store" as EventStore #LightBlue
+end box
+
+== UC03: Emitir Clearance Report ==
+
+Sup -> Dash : 1. Solicita emissão do "Clearance Report"
+activate Dash
+
+Dash -> API : 2. Requisita snapshot do estado global
+activate API
+
+API -> SQL : 3. Consulta ferramentas que não estejam no armário
+activate SQL
+
+alt Cenário Ideal
+    SQL --> API : Retorna: Lista vazia \n(situação regularizada)
+    
+    API -> API : 4. Gera PDF do Clearance Report com assinatura
+    
+    API -> EventStore : 5. Anexa evento: "Clearance Validado"
+    activate EventStore
+    EventStore --> API : Confirmação (Append-Only)
+    deactivate EventStore
+    
+    API --> Dash : Devolve PDF do Clearance Report
+    Dash --> Sup : Apresenta relatório e semáforo verde
+    
+else Cenário B: Risco FOD (Ferramentas pendentes)
+    SQL --> API : Retorna: Lista de ferramentas em uso
+    deactivate SQL
+    
+    API -> API : 4a. Gera relatório de falha com lista de técnicos responsáveis
+    
+    API -> EventStore : 5a. Anexa evento: "Clearance Reprovado"
+    activate EventStore
+    EventStore --> API : Confirmação (Append-Only)
+    deactivate EventStore
+    
+    API --> Dash : Devolve relatório de pendências
+    Dash --> Sup : Apresenta alerta vermelho e lista de ferramentas por recuperar
+end
+
+deactivate API
+deactivate Dash
+
+@enduml
