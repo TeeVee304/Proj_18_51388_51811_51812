@@ -9,6 +9,12 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.*;
 
+/**
+ * Controlador REST responsável pela gestão de Colaboradores (Técnicos e Supervisores).
+ * <p>
+ * Disponibiliza endpoints CRUD básicos para o registo e listagem de recursos humanos
+ * elegíveis para interagir com os armários inteligentes.
+ */
 @RestController
 @RequestMapping("/collaborators")
 public class CollaboratorController {
@@ -16,20 +22,45 @@ public class CollaboratorController {
     private final CollaboratorRepository repo;
     private final LoanRepository loanRepository;
 
+    /**
+     * Instancia o controlador.
+     *
+     * @param repo Repositório de Colaboradores.
+     * @param loanRepository Repositório de Alocações (Loans).
+     */
     public CollaboratorController(CollaboratorRepository repo, LoanRepository loanRepository) {
         this.repo = repo;
         this.loanRepository = loanRepository;
     }
 
+    /**
+     * Obtém a listagem integral de colaboradores ativos e inativos no sistema.
+     *
+     * @return Lista contendo todos os registos {@link Collaborator}.
+     */
     @GetMapping
-    public List<Collaborator> getAll() { return repo.findAll(); }
+    public List<Collaborator> getAll() { 
+        return repo.findAll(); 
+    }
 
+    /**
+     * Consulta um colaborador específico através do seu identificador único.
+     *
+     * @param id Identificador do colaborador (ex.: UID do cartão RFID).
+     * @return O registo do colaborador envolto em {@link ResponseEntity}, ou HTTP 404 caso não exista.
+     */
     @GetMapping("/{id}")
     public ResponseEntity<Collaborator> getById(@PathVariable String id) {
         return repo.findById(id).map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    /**
+     * Regista um novo colaborador na base de dados.
+     *
+     * @param collaborator Objeto DTO/Modelo com a informação do colaborador a persistir.
+     * @return O colaborador guardado.
+     */
     @PostMapping
     public Collaborator create(@RequestBody Collaborator collaborator) {
         return repo.save(collaborator);
