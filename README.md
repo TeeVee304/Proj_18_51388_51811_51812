@@ -20,3 +20,6 @@ Na pasta client: Com a pasta aberta no file explorer, botao direito e abrir term
 Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned      (para ficar em admin)
 npm install 
 npm run dev      (para correr o server)
+
+
+.\mvnw.cmd spring-boot:run

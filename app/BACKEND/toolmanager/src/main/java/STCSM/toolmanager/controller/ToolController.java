@@ -1,14 +1,24 @@
-// ToolController.java
 package STCSM.toolmanager.controller;
 
 import STCSM.toolmanager.model.Tool;
 import STCSM.toolmanager.repository.ToolRepository;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+
 import java.util.List;
 
+/**
+ * RBAC:
+ *  GET  /tools, /tools/{id}  → SUPERVISOR (read)
+ *  POST, PUT, DELETE         → SUPERVISOR (write)
+ *
+ * TECHNICIANs never call this controller directly.
+ * Their tool interactions happen via cabinet close events.
+ */
 @RestController
 @RequestMapping("/tools")
+@PreAuthorize("hasRole('SUPERVISOR')")  // All endpoints require SUPERVISOR
 public class ToolController {
 
     private final ToolRepository repo;

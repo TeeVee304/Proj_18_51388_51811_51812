@@ -1,0 +1,4 @@
+STCSM\toolmanager\ToolmanagerApplication.class
+STCSM\toolmanager\controller\ToolController.class
+STCSM\toolmanager\model\Tool.class
+STCSM\toolmanager\repository\ToolRepository.class

@@ -18,11 +18,14 @@ INSERT INTO cabinet (id, location, mac_address, capacity, network_status, ip_add
   ('B2', 'Hangar 2 — Motores',    'AA:BB:CC:DD:EE:04',  8, 'ONLINE', NULL);
 
 -- ── COLABORADORES ────────────────────────────────────────────
-INSERT INTO collaborator (id, first_name, last_name, role, suspended) VALUES
-  ('T001', 'Ana',    'Silva',    'TECHNICIAN', false),
-  ('T002', 'Bruno',  'Costa',    'TECHNICIAN', false),
-  ('T003', 'Diana',  'Ferreira', 'TECHNICIAN', false),
-  ('S001', 'Carlos', 'Melo',     'SUPERVISOR', false);
+-- ── COLABORADORES ────────────────────────────────────────────
+-- Passwords em BCrypt (admin123 / supervisor123)
+INSERT INTO collaborator (id, first_name, last_name, role, suspended, username, password) VALUES
+  ('ADM01', 'System', 'Admin',    'ADMIN',      false, 'admin',      '$2a$10$8.UnVuG9HHgffUDAlk8qfOuVGkqRzgVymGe07xd00DMxs.TVuHOn2'),
+  ('S001',  'Carlos', 'Melo',     'SUPERVISOR', false, 'supervisor', '$2a$10$8.UnVuG9HHgffUDAlk8qfOuVGkqRzgVymGe07xd00DMxs.TVuHOn2'),
+  ('T001',  'Ana',    'Silva',    'TECHNICIAN', false, 'ana.silva',  NULL),
+  ('T002',  'Bruno',  'Costa',    'TECHNICIAN', false, 'bruno.costa', NULL),
+  ('T003',  'Diana',  'Ferreira', 'TECHNICIAN', false, 'diana.f',    NULL);
 
 -- ── FERRAMENTAS ──────────────────────────────────────────────
 -- Armário A1 (6 ferramentas)

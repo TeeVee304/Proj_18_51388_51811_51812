@@ -4,9 +4,12 @@ import STCSM.toolmanager.model.*;
 import STCSM.toolmanager.repository.*;
 import STCSM.toolmanager.dto.CabinetCloseEventDTO;
 import STCSM.toolmanager.dto.CabinetOpenEventDTO;
+import STCSM.toolmanager.security.AuditService;
+import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.http.HttpMethod;
@@ -28,34 +31,44 @@ public class CabinetController {
     private final CollaboratorRepository collaboratorRepository;
     private final LoanRepository loanRepository;
     private final AllocationRepository allocationRepository;
+    private final AuditService auditService;
+    private final HttpServletRequest request;
     private final RestTemplate restTemplate;
 
     public CabinetController(CabinetRepository repo,
                              ToolRepository toolRepository,
                              CollaboratorRepository collaboratorRepository,
                              LoanRepository loanRepository,
-                             AllocationRepository allocationRepository) {
+                             AllocationRepository allocationRepository,
+                             AuditService auditService,
+                             HttpServletRequest request) {
         this.repo = repo;
         this.toolRepository = toolRepository;
         this.collaboratorRepository = collaboratorRepository;
         this.loanRepository = loanRepository;
         this.allocationRepository = allocationRepository;
+        this.auditService = auditService;
+        this.request = request;
         this.restTemplate = new RestTemplate();
     }
 
     @GetMapping
+    @PreAuthorize("hasRole('SUPERVISOR')")
     public List<Cabinet> getAll() { return repo.findAll(); }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasRole('SUPERVISOR')")
     public ResponseEntity<Cabinet> getById(@PathVariable String id) {
         return repo.findById(id).map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('SUPERVISOR')")
     public Cabinet create(@RequestBody Cabinet cabinet) { return repo.save(cabinet); }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('SUPERVISOR')")
     public ResponseEntity<Cabinet> update(@PathVariable String id, @RequestBody Cabinet updated) {
         if (!repo.existsById(id)) return ResponseEntity.notFound().build();
         updated.setId(id);
@@ -63,27 +76,20 @@ public class CabinetController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('SUPERVISOR')")
     public ResponseEntity<Void> delete(@PathVariable String id) {
         if (!repo.existsById(id)) return ResponseEntity.notFound().build();
         repo.deleteById(id);
         return ResponseEntity.noContent().build();
     }
 
-    /**
-     * PUT /cabinets/{id}/lock
-     *
-     * 1. Muda networkStatus para OFFLINE na BD.
-     * 2. Se o armário tiver ipAddress definido, envia PUT http://{ip}:5000/lock
-     *    ao simulador/Raspberry Pi para trancagem física remota.
-     * 3. Retorna o cabinet atualizado com informação sobre o resultado remoto.
-     */
     @PutMapping("/{id}/lock")
+    @PreAuthorize("hasRole('SUPERVISOR')")
     public ResponseEntity<?> lock(@PathVariable String id) {
         return repo.findById(id).map(cabinet -> {
             cabinet.setNetworkStatus(Cabinet.NetworkStatus.OFFLINE);
             Cabinet saved = repo.save(cabinet);
 
-            // ── Comando remoto de trancagem ─────────────────────────────────
             String remoteResult = "no_ip_configured";
 
             if (cabinet.getIpAddress() != null && !cabinet.getIpAddress().isBlank()) {
@@ -99,14 +105,15 @@ public class CabinetController {
                     );
                     remoteResult = "ok:" + response.getStatusCode();
                     log.info("Remote lock sent to {} → {}", lockUrl, response.getStatusCode());
+                    auditService.log("SYSTEM", "REMOTE_LOCK", "CABINET_" + id, "SUCCESS", "Remote lock command sent to " + lockUrl, request);
 
                 } catch (Exception e) {
                     remoteResult = "unreachable:" + e.getMessage();
                     log.warn("Could not reach cabinet {} at {} — {}", id, lockUrl, e.getMessage());
+                    auditService.log("SYSTEM", "REMOTE_LOCK", "CABINET_" + id, "FAILURE", "Failed to reach cabinet: " + e.getMessage(), request);
                 }
             }
 
-            // Devolve o cabinet + resultado da chamada remota
             Map<String, Object> resp = new LinkedHashMap<>();
             resp.put("cabinet", saved);
             resp.put("remoteLock", remoteResult);
@@ -116,18 +123,23 @@ public class CabinetController {
     }
 
     @PostMapping("/{id}/events/open")
+    @PreAuthorize("hasRole('TECHNICIAN')") 
     public ResponseEntity<String> cabinetOpened(
             @PathVariable String id,
             @RequestBody CabinetOpenEventDTO event) {
 
         if (!repo.existsById(id)) return ResponseEntity.notFound().build();
-        if (!collaboratorRepository.existsById(event.getCollaboratorId()))
+        if (!collaboratorRepository.existsById(event.getCollaboratorId())) {
+            auditService.log(id, "CABINET_OPEN_ATTEMPT", "CABINET_" + id, "FAILURE", "Collaborator " + event.getCollaboratorId() + " not found", request);
             return ResponseEntity.badRequest().body("Collaborator not found");
+        }
 
+        auditService.log(id, "CABINET_OPEN", "CABINET_" + id, "SUCCESS", "Opened by " + event.getCollaboratorId(), request);
         return ResponseEntity.ok("Cabinet " + id + " opened by " + event.getCollaboratorId());
     }
 
     @PostMapping("/{id}/events/close")
+    @PreAuthorize("hasRole('TECHNICIAN')") 
     public ResponseEntity<String> cabinetClosed(
             @PathVariable String id,
             @RequestBody CabinetCloseEventDTO event) {
@@ -136,9 +148,12 @@ public class CabinetController {
 
         Collaborator collaborator = collaboratorRepository.findById(event.getCollaboratorId())
                 .orElse(null);
-        if (collaborator == null)
+        if (collaborator == null) {
+            auditService.log(id, "CABINET_CLOSE_ATTEMPT", "CABINET_" + id, "FAILURE", "Collaborator " + event.getCollaboratorId() + " not found", request);
             return ResponseEntity.badRequest().body("Collaborator not found");
+        }
 
+        auditService.log(id, "CABINET_CLOSE", "CABINET_" + id, "SUCCESS", "Closed by " + collaborator.getId() + ". Inventory updated.", request);
         LocalDateTime now = LocalDateTime.now();
 
         for (CabinetCloseEventDTO.ToolStatusDTO toolStatus : event.getTools()) {
@@ -176,11 +191,8 @@ public class CabinetController {
         return ResponseEntity.ok("Cabinet " + id + " closed. Inventory updated.");
     }
 
-    /**
-     * GET /cabinets/{id}/clearance-report
-     * Verifica se todas as ferramentas alocadas ao armário estão IN_CABINET.
-     */
     @GetMapping("/{id}/clearance-report")
+    @PreAuthorize("hasRole('SUPERVISOR')")
     public ResponseEntity<?> clearanceReport(@PathVariable String id) {
         if (!repo.existsById(id)) return ResponseEntity.notFound().build();
 

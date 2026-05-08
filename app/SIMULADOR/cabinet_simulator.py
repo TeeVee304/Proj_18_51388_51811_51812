@@ -20,87 +20,105 @@ import requests
 import json
 from datetime import datetime
 import threading
+import hmac
+import hashlib
+import os
 
 try:
     from flask import Flask, request as flask_request, jsonify
+
     FLASK_AVAILABLE = True
 except ImportError:
     FLASK_AVAILABLE = False
 
 # ─── CONFIGURAÇÃO ────────────────────────────────────────────────────────────
 
-API_BASE          = "http://localhost:8080"
+API_BASE = "http://localhost:8080"
 API_COLLABORATORS = f"{API_BASE}/collaborators"
-API_CABINETS      = f"{API_BASE}/cabinets"
-LOCK_SERVER_PORT  = 5000
-HR_SYNC_URL       = f"{API_BASE}/collaborators"
+API_CABINETS = f"{API_BASE}/cabinets"
+LOCK_SERVER_PORT = 5000
+HR_SYNC_URL = f"{API_BASE}/collaborators"
 
-GREEN       = "#6DC02E"
-GREEN_DARK  = "#4a8a1e"
+# Carregar Segredo HMAC do .env se existir
+def _load_hmac_secret():
+    default_secret = "stcsm_default_hmac_secret_change_me"
+    env_path = os.path.join(os.path.dirname(__file__), "..", "..", ".env")
+    if os.path.exists(env_path):
+        with open(env_path, "r") as f:
+            for line in f:
+                if line.startswith("HMAC_SECRET="):
+                    return line.split("=")[1].strip()
+    return os.getenv("HMAC_SECRET", default_secret)
+
+HMAC_SECRET = _load_hmac_secret()
+
+GREEN = "#6DC02E"
+GREEN_DARK = "#4a8a1e"
 GREEN_LIGHT = "#e8f5d9"
-DARK        = "#1a2e0a"
-GREY        = "#f4f4f4"
-WHITE       = "#ffffff"
-RED         = "#e53935"
-ORANGE      = "#F97316"
-BLUE        = "#1565C0"
+DARK = "#1a2e0a"
+GREY = "#f4f4f4"
+WHITE = "#ffffff"
+RED = "#e53935"
+ORANGE = "#F97316"
+BLUE = "#1565C0"
 
 # ─── MOCK DATA ───────────────────────────────────────────────────────────────
 
 MOCK_COLLABORATORS = [
-    {"id": "T001", "firstName": "Ana",    "lastName": "Silva",    "role": "TECHNICIAN"},
-    {"id": "T002", "firstName": "Bruno",  "lastName": "Costa",    "role": "TECHNICIAN"},
-    {"id": "T003", "firstName": "Diana",  "lastName": "Ferreira", "role": "TECHNICIAN"},
-    {"id": "S001", "firstName": "Carlos", "lastName": "Melo",     "role": "SUPERVISOR"},
+    {"id": "T001", "firstName": "Ana", "lastName": "Silva", "role": "TECHNICIAN"},
+    {"id": "T002", "firstName": "Bruno", "lastName": "Costa", "role": "TECHNICIAN"},
+    {"id": "T003", "firstName": "Diana", "lastName": "Ferreira", "role": "TECHNICIAN"},
+    {"id": "S001", "firstName": "Carlos", "lastName": "Melo", "role": "SUPERVISOR"},
 ]
 
 MOCK_CABINETS = [
-    {"id": "A1", "location": "Hangar 1 - Zona Norte", "networkStatus": "ONLINE",  "ipAddress": "127.0.0.1"},
-    {"id": "A2", "location": "Hangar 1 - Zona Sul",   "networkStatus": "ONLINE",  "ipAddress": None},
-    {"id": "B1", "location": "Hangar 2 - Estruturas", "networkStatus": "ONLINE",  "ipAddress": None},
-    {"id": "B2", "location": "Hangar 2 - Motores",    "networkStatus": "ONLINE",  "ipAddress": None},
+    {"id": "A1", "location": "Hangar 1 - Zona Norte", "networkStatus": "ONLINE", "ipAddress": "127.0.0.1"},
+    {"id": "A2", "location": "Hangar 1 - Zona Sul", "networkStatus": "ONLINE", "ipAddress": None},
+    {"id": "B1", "location": "Hangar 2 - Estruturas", "networkStatus": "ONLINE", "ipAddress": None},
+    {"id": "B2", "location": "Hangar 2 - Motores", "networkStatus": "ONLINE", "ipAddress": None},
 ]
 
 MOCK_CABINET_TOOLS = {
     "A1": [
-        {"id": "TOOL-A1-01", "description": "Chave de Roquete 3/8",  "currentStatus": "IN_CABINET"},
+        {"id": "TOOL-A1-01", "description": "Chave de Roquete 3/8", "currentStatus": "IN_CABINET"},
         {"id": "TOOL-A1-02", "description": "Torquimetro 20-100 Nm", "currentStatus": "IN_CABINET"},
-        {"id": "TOOL-A1-03", "description": "Multimetro Digital",     "currentStatus": "IN_CABINET"},
-        {"id": "TOOL-A1-04", "description": "Chave de Fendas PH2",   "currentStatus": "IN_CABINET"},
-        {"id": "TOOL-A1-05", "description": "Alicate Universal",      "currentStatus": "IN_CABINET"},
-        {"id": "TOOL-A1-06", "description": "Lanterna LED",           "currentStatus": "IN_CABINET"},
+        {"id": "TOOL-A1-03", "description": "Multimetro Digital", "currentStatus": "IN_CABINET"},
+        {"id": "TOOL-A1-04", "description": "Chave de Fendas PH2", "currentStatus": "IN_CABINET"},
+        {"id": "TOOL-A1-05", "description": "Alicate Universal", "currentStatus": "IN_CABINET"},
+        {"id": "TOOL-A1-06", "description": "Lanterna LED", "currentStatus": "IN_CABINET"},
     ],
     "A2": [
-        {"id": "TOOL-A2-01", "description": "Berbequim Eletrico",    "currentStatus": "IN_CABINET"},
-        {"id": "TOOL-A2-02", "description": "Nivel de Bolha",        "currentStatus": "IN_CABINET"},
-        {"id": "TOOL-A2-03", "description": "Fita Metrica 5m",       "currentStatus": "IN_CABINET"},
-        {"id": "TOOL-A2-04", "description": "Espelho de Inspeccao",  "currentStatus": "IN_CABINET"},
+        {"id": "TOOL-A2-01", "description": "Berbequim Eletrico", "currentStatus": "IN_CABINET"},
+        {"id": "TOOL-A2-02", "description": "Nivel de Bolha", "currentStatus": "IN_CABINET"},
+        {"id": "TOOL-A2-03", "description": "Fita Metrica 5m", "currentStatus": "IN_CABINET"},
+        {"id": "TOOL-A2-04", "description": "Espelho de Inspeccao", "currentStatus": "IN_CABINET"},
     ],
     "B1": [
-        {"id": "TOOL-B1-01", "description": "Alicate de Corte",      "currentStatus": "IN_CABINET"},
-        {"id": "TOOL-B1-02", "description": "Chave Estrela T40",     "currentStatus": "IN_CABINET"},
+        {"id": "TOOL-B1-01", "description": "Alicate de Corte", "currentStatus": "IN_CABINET"},
+        {"id": "TOOL-B1-02", "description": "Chave Estrela T40", "currentStatus": "IN_CABINET"},
         {"id": "TOOL-B1-03", "description": "Osciloscopio Portatil", "currentStatus": "IN_CABINET"},
-        {"id": "TOOL-B1-04", "description": "Medidor de Espessura",  "currentStatus": "IN_CABINET"},
+        {"id": "TOOL-B1-04", "description": "Medidor de Espessura", "currentStatus": "IN_CABINET"},
     ],
     "B2": [
-        {"id": "TOOL-B2-01", "description": "Chave de Caixa 13mm",  "currentStatus": "IN_CABINET"},
-        {"id": "TOOL-B2-02", "description": "Chave de Caixa 17mm",  "currentStatus": "IN_CABINET"},
-        {"id": "TOOL-B2-03", "description": "Roquete 1/2",          "currentStatus": "IN_CABINET"},
-        {"id": "TOOL-B2-04", "description": "Chave Allen Set",      "currentStatus": "IN_CABINET"},
+        {"id": "TOOL-B2-01", "description": "Chave de Caixa 13mm", "currentStatus": "IN_CABINET"},
+        {"id": "TOOL-B2-02", "description": "Chave de Caixa 17mm", "currentStatus": "IN_CABINET"},
+        {"id": "TOOL-B2-03", "description": "Roquete 1/2", "currentStatus": "IN_CABINET"},
+        {"id": "TOOL-B2-04", "description": "Chave Allen Set", "currentStatus": "IN_CABINET"},
     ],
 }
 
 MOCK_HR_COLLABORATORS = [
-    {"id": "T001", "firstName": "Ana",    "lastName": "Silva",    "role": "TECHNICIAN"},
-    {"id": "T002", "firstName": "Bruno",  "lastName": "Costa",    "role": "TECHNICIAN"},
-    {"id": "T003", "firstName": "Diana",  "lastName": "Ferreira", "role": "TECHNICIAN"},
-    {"id": "S001", "firstName": "Carlos", "lastName": "Melo",     "role": "SUPERVISOR"},
-    {"id": "S002", "firstName": "Filipa", "lastName": "Nunes",    "role": "SUPERVISOR"},
+    {"id": "T001", "firstName": "Ana", "lastName": "Silva", "role": "TECHNICIAN"},
+    {"id": "T002", "firstName": "Bruno", "lastName": "Costa", "role": "TECHNICIAN"},
+    {"id": "T003", "firstName": "Diana", "lastName": "Ferreira", "role": "TECHNICIAN"},
+    {"id": "S001", "firstName": "Carlos", "lastName": "Melo", "role": "SUPERVISOR"},
+    {"id": "S002", "firstName": "Filipa", "lastName": "Nunes", "role": "SUPERVISOR"},
 ]
 
 # ─── FLASK ───────────────────────────────────────────────────────────────────
 
 _simulator_app = None
+
 
 def _create_flask_app():
     app = Flask(__name__)
@@ -120,10 +138,12 @@ def _create_flask_app():
 
     return app
 
+
 def _run_flask(app):
     import logging
     logging.getLogger("werkzeug").setLevel(logging.ERROR)
     app.run(host="0.0.0.0", port=LOCK_SERVER_PORT, threaded=True)
+
 
 # ─── JANELA PRINCIPAL ─────────────────────────────────────────────────────────
 
@@ -138,10 +158,10 @@ class CabinetSimulator(tk.Tk):
         self.resizable(False, False)
         self.configure(bg=DARK)
 
-        self.collaborators    = []
-        self.cabinets         = []
-        self.current_tools    = []
-        self.is_locked        = False
+        self.collaborators = []
+        self.cabinets = []
+        self.current_tools = []
+        self.is_locked = False
         self._tool_check_vars = {}
 
         self._build_ui()
@@ -208,19 +228,19 @@ class CabinetSimulator(tk.Tk):
         self._lbl(self.card, "ARMARIO")
         self.cabinet_var = tk.StringVar()
         self.cabinet_cb = ttk.Combobox(self.card, textvariable=self.cabinet_var,
-                                        state="readonly", font=("Courier", 10), width=52)
+                                       state="readonly", font=("Courier", 10), width=52)
         self.cabinet_cb.pack(fill="x", pady=(4, 2))
         self.cabinet_cb.bind("<<ComboboxSelected>>", self._on_cabinet_change)
 
         self.cabinet_info = tk.Label(self.card, text="Seleciona um armario...",
-                                      font=("Courier", 8), bg=WHITE, fg="#aaaaaa")
+                                     font=("Courier", 8), bg=WHITE, fg="#aaaaaa")
         self.cabinet_info.pack(anchor="w", pady=(0, 10))
 
         # Tecnico
         self._lbl(self.card, "TECNICO")
         self.collaborator_var = tk.StringVar()
         self.collaborator_cb = ttk.Combobox(self.card, textvariable=self.collaborator_var,
-                                             state="readonly", font=("Courier", 10), width=52)
+                                            state="readonly", font=("Courier", 10), width=52)
         self.collaborator_cb.pack(fill="x", pady=(4, 14))
 
         # Tipo de evento
@@ -229,7 +249,7 @@ class CabinetSimulator(tk.Tk):
         mf = tk.Frame(self.card, bg=WHITE)
         mf.pack(fill="x", pady=(4, 8))
         for val, label, color in [
-            ("OPEN",  "ABERTURA  ->  POST /events/open", GREEN),
+            ("OPEN", "ABERTURA  ->  POST /events/open", GREEN),
             ("CLOSE", "FECHO     ->  POST /events/close  (checklist)", BLUE),
         ]:
             tk.Radiobutton(mf, text=label, variable=self.mode_var, value=val,
@@ -257,8 +277,8 @@ class CabinetSimulator(tk.Tk):
         self.tools_frame.pack(fill="x", pady=(4, 4))
 
         self.no_tools_lbl = tk.Label(self.tools_outer,
-                                      text="(sem ferramentas alocadas a este armario)",
-                                      font=("Courier", 9), bg=WHITE, fg="#bbbbbb")
+                                     text="(sem ferramentas alocadas a este armario)",
+                                     font=("Courier", 9), bg=WHITE, fg="#bbbbbb")
 
         self._toggle_tools_section()
 
@@ -285,7 +305,7 @@ class CabinetSimulator(tk.Tk):
         lf = tk.Frame(self, bg="#0d1a05")
         lf.pack(fill="both", expand=True, padx=20, pady=(0, 16))
         self.log_text = tk.Text(lf, font=("Courier", 9), bg="#0d1a05", fg="#88cc44",
-                                 relief="flat", state="disabled", wrap="word", padx=8, pady=6)
+                                relief="flat", state="disabled", wrap="word", padx=8, pady=6)
         sb = tk.Scrollbar(lf, command=self.log_text.yview, bg="#0d1a05", troughcolor="#0d1a05")
         self.log_text.configure(yscrollcommand=sb.set)
         sb.pack(side="right", fill="y")
@@ -332,14 +352,19 @@ class CabinetSimulator(tk.Tk):
     def _fetch_cabinet_tools(self, cid):
         url = f"{API_CABINETS}/{cid}/tools"
         try:
-            r = requests.get(url, timeout=3)
+            timestamp = str(int(datetime.now().timestamp() * 1000))
+            signature = self._generate_hmac(timestamp, "") # GET has no body
+            headers = {"X-STC-Signature": signature, "X-STC-Timestamp": timestamp}
+
+            r = requests.get(url, timeout=3, headers=headers)
             r.raise_for_status()
             tools = r.json()
             self.after(0, lambda: self._update_tools_ui(cid, tools, True))
         except Exception as e:
+            err_msg = str(e)
             tools = MOCK_CABINET_TOOLS.get(cid, [])
             self.after(0, lambda: self._update_tools_ui(cid, tools, False))
-            self.after(0, lambda: self._log(f"  /cabinets/{cid}/tools mock ({e})", color="orange"))
+            self.after(0, lambda: self._log(f"  /cabinets/{cid}/tools mock ({err_msg})", color="orange"))
 
     def _update_tools_ui(self, cid, tools, from_api):
         self.current_tools = tools
@@ -361,7 +386,7 @@ class CabinetSimulator(tk.Tk):
         self.no_tools_lbl.pack_forget()
 
         for tool in self.current_tools:
-            tid    = tool["id"]
+            tid = tool["id"]
             status = tool.get("currentStatus", "IN_CABINET")
             # Se ja esta IN_USE, a checkbox vem desmarcada (ferramenta fora)
             default = (status != "IN_USE")
@@ -379,20 +404,21 @@ class CabinetSimulator(tk.Tk):
                      width=28, anchor="w").pack(side="left")
 
             sc = {"IN_CABINET": "#3a8a0e", "IN_USE": "#c85a00", "MISSING": "#b81b1b"}.get(status, "#888")
-            sl = {"IN_CABINET": "[no armario]", "IN_USE": "[EM USO]", "MISSING": "[DESAPARECIDA]"}.get(status, f"[{status}]")
+            sl = {"IN_CABINET": "[no armario]", "IN_USE": "[EM USO]", "MISSING": "[DESAPARECIDA]"}.get(status,
+                                                                                                       f"[{status}]")
             tk.Label(row, text=f"{sl}  {tid}", font=("Courier", 8), bg=WHITE, fg=sc).pack(side="left")
 
     # ─── LOG ─────────────────────────────────────────────────────────────────
 
     def _log(self, msg, color="green"):
-        ts   = datetime.now().strftime("%H:%M:%S")
+        ts = datetime.now().strftime("%H:%M:%S")
         line = f"[{ts}]  {msg}\n"
-        cmap = {"green":"#88cc44","red":"#ff5555","orange":"#F97316","grey":"#666666","blue":"#55aaff"}
-        fg   = cmap.get(color, "#88cc44")
+        cmap = {"green": "#88cc44", "red": "#ff5555", "orange": "#F97316", "grey": "#666666", "blue": "#55aaff"}
+        fg = cmap.get(color, "#88cc44")
         self.log_text.configure(state="normal")
         self.log_text.insert("end", line)
         n = int(self.log_text.index("end-1c").split(".")[0])
-        self.log_text.tag_add(f"c{n}", f"{n-1}.0", f"{n}.0")
+        self.log_text.tag_add(f"c{n}", f"{n - 1}.0", f"{n}.0")
         self.log_text.tag_configure(f"c{n}", foreground=fg)
         self.log_text.configure(state="disabled")
         self.log_text.see("end")
@@ -411,24 +437,32 @@ class CabinetSimulator(tk.Tk):
     def _fetch_global(self):
         all_ok = True
 
+        # Helper for GET with HMAC
+        def get_with_hmac(url):
+            ts = str(int(datetime.now().timestamp() * 1000))
+            sig = self._generate_hmac(ts, "")
+            return requests.get(url, timeout=3, headers={"X-STC-Signature": sig, "X-STC-Timestamp": ts})
+
         try:
-            r = requests.get(API_COLLABORATORS, timeout=3)
+            r = get_with_hmac(API_COLLABORATORS)
             r.raise_for_status()
             self.collaborators = r.json()
             self._log(f"  {len(self.collaborators)} colaboradores", color="green")
         except Exception as e:
+            err_msg = str(e)
             self.collaborators = MOCK_COLLABORATORS
-            self._log(f"  /collaborators mock ({e})", color="orange")
+            self._log(f"  /collaborators mock ({err_msg})", color="orange")
             all_ok = False
 
         try:
-            r = requests.get(API_CABINETS, timeout=3)
+            r = get_with_hmac(API_CABINETS)
             r.raise_for_status()
             self.cabinets = r.json()
             self._log(f"  {len(self.cabinets)} armarios", color="green")
         except Exception as e:
+            err_msg = str(e)
             self.cabinets = MOCK_CABINETS
-            self._log(f"  /cabinets mock ({e})", color="orange")
+            self._log(f"  /cabinets mock ({err_msg})", color="orange")
             all_ok = False
 
         self.after(0, self._refresh_combos)
@@ -440,7 +474,7 @@ class CabinetSimulator(tk.Tk):
 
     def _refresh_combos(self):
         cab_opts = [
-            f"{c['id']}  —  {c.get('location','?')}  [{c.get('networkStatus','?')}]"
+            f"{c['id']}  —  {c.get('location', '?')}  [{c.get('networkStatus', '?')}]"
             for c in self.cabinets
         ]
         self.cabinet_cb["values"] = cab_opts
@@ -449,7 +483,7 @@ class CabinetSimulator(tk.Tk):
             self._on_cabinet_change()
 
         col_opts = [
-            f"{c['id']}  —  {c.get('firstName','')} {c.get('lastName','')}  ({c.get('role','?')})"
+            f"{c['id']}  —  {c.get('firstName', '')} {c.get('lastName', '')}  ({c.get('role', '?')})"
             for c in self.collaborators
         ]
         self.collaborator_cb["values"] = col_opts
@@ -468,8 +502,9 @@ class CabinetSimulator(tk.Tk):
             r.raise_for_status()
             hr = r.json()
         except Exception as e:
+            err_msg = str(e)
             hr = MOCK_HR_COLLABORATORS
-            self.after(0, lambda: self._log(f"  RH mock ({e})", color="orange"))
+            self.after(0, lambda: self._log(f"  RH mock ({err_msg})", color="orange"))
 
         try:
             existing = {c["id"] for c in requests.get(API_COLLABORATORS, timeout=3).json()}
@@ -493,6 +528,16 @@ class CabinetSimulator(tk.Tk):
         self.after(0, lambda: self._log(f"  RH sync: {added} novos colaboradores", color="green"))
         self.after(0, self._load_data_from_api)
 
+    def _generate_hmac(self, timestamp, body):
+        data = f"{timestamp}{body}"
+        signature = hmac.new(
+            HMAC_SECRET.encode("utf-8"),
+            data.encode("utf-8"),
+            hashlib.sha256
+        ).digest()
+        import base64
+        return base64.b64encode(signature).decode("utf-8")
+
     # ─── ENVIAR EVENTO ───────────────────────────────────────────────────────
 
     def _send_event(self):
@@ -515,7 +560,7 @@ class CabinetSimulator(tk.Tk):
             self._send_close(cid, uid)
 
     def _send_open(self, cid, uid):
-        url     = f"{API_CABINETS}/{cid}/events/open"
+        url = f"{API_CABINETS}/{cid}/events/open"
         payload = {"collaboratorId": uid}
         self._log(f"-> POST {url}", color="blue")
         self._log(f"   {json.dumps(payload)}", color="grey")
@@ -524,16 +569,16 @@ class CabinetSimulator(tk.Tk):
     def _send_close(self, cid, uid):
         if not self._tool_check_vars:
             messagebox.showwarning("Sem ferramentas",
-                "Nao ha ferramentas carregadas.\nSeleciona o armario e aguarda.")
+                                   "Nao ha ferramentas carregadas.\nSeleciona o armario e aguarda.")
             return
 
         tools_list = [{"toolId": tid, "present": var.get()}
                       for tid, var in self._tool_check_vars.items()]
 
-        url     = f"{API_CABINETS}/{cid}/events/close"
+        url = f"{API_CABINETS}/{cid}/events/close"
         payload = {"collaboratorId": uid, "tools": tools_list}
 
-        presentes  = sum(1 for t in tools_list if t["present"])
+        presentes = sum(1 for t in tools_list if t["present"])
         levantadas = len(tools_list) - presentes
 
         self._log(f"-> POST {url}", color="blue")
@@ -546,8 +591,18 @@ class CabinetSimulator(tk.Tk):
 
     def _do_post(self, url, payload, refresh_cid):
         try:
-            r = requests.post(url, json=payload, timeout=5,
-                              headers={"Content-Type": "application/json"})
+            # Importante: usar separators=(',', ':') para evitar espacos no JSON (formato canonico)
+            body = json.dumps(payload, separators=(',', ':'))
+            timestamp = str(int(datetime.now().timestamp() * 1000))
+            signature = self._generate_hmac(timestamp, body)
+
+            headers = {
+                "Content-Type": "application/json",
+                "X-STC-Signature": signature,
+                "X-STC-Timestamp": timestamp
+            }
+
+            r = requests.post(url, data=body, timeout=5, headers=headers)
             if r.status_code in (200, 201):
                 self.after(0, lambda: self._log(f"  OK HTTP {r.status_code}: {r.text[:120]}", color="green"))
                 # Apos close, recarrega ferramentas para mostrar status atualizado

@@ -5,12 +5,14 @@ import STCSM.toolmanager.model.Loan;
 import STCSM.toolmanager.repository.CollaboratorRepository;
 import STCSM.toolmanager.repository.LoanRepository;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.*;
 
 @RestController
 @RequestMapping("/collaborators")
+@PreAuthorize("hasRole('SUPERVISOR')")
 public class CollaboratorController {
 
     private final CollaboratorRepository repo;
