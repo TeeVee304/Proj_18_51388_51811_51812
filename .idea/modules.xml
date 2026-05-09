@@ -3,7 +3,6 @@
   <component name="ProjectModuleManager">
     <modules>
       <module fileurl="file://$PROJECT_DIR$/.idea/LEIM-STC-SM-Projeto-18.iml" filepath="$PROJECT_DIR$/.idea/LEIM-STC-SM-Projeto-18.iml" />
-      <module fileurl="file://$PROJECT_DIR$/BACKEND/toolmanager/toolmanager.iml" filepath="$PROJECT_DIR$/BACKEND/toolmanager/toolmanager.iml" />
     </modules>
   </component>
 </project>
