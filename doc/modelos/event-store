@@ -1,0 +1,10 @@
+@startuml
+object "Tabela: Event_Store" as es {
+  ID_Evento = "EVT-8890A"
+  ID_Armario = "SESS-443"
+  Tipo_Evento = "Ferramenta_Retirada"
+  Conteudo_JSON = {"ID_Ferramenta": "F-12", "ID_Tecnico": "T-123"}
+  Timestamp = "2026-03-31 19:30:05"
+  Versao = 2
+}
+@enduml

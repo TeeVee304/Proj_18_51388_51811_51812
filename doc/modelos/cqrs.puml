@@ -1,0 +1,23 @@
+@startuml
+skinparam componentStyle rectangle
+skinparam defaultFontName Calibri
+skinparam DefaultTextAlignment center
+ 
+' title Arquitetura de Dados CQRS e Event Sourcing
+
+node "Armário \nInteligente" as Edge
+database "Event \nStore" as EventStore #LightBlue
+component "Projetor \n(Event Handler)" as Worker #LightGreen
+database "Read Model \nSQL" as SQL #LightYellow
+database "Read Model \nRAM" as Redis #LightCoral
+node "Cancela \ndo Hangar" as Cancela
+actor "Supervisor\n(via Dashboard)" as Supervisor
+
+Edge -> EventStore : 1. Anexa Eventos\n(Append-Only)
+EventStore -right-> Worker : 2. Notifica acerca \ndos novos eventos
+Worker -down-> SQL : 3a. Atualiza estado \natual do inventário
+Worker -down-> Redis : 3b. Atualiza chave-\n-valor de autorização
+
+Cancela -up-> Redis : 4. Consulta \n bloqueio O(1)
+Supervisor -up-> SQL : 5. Consulta inventário e \nRelatório de Clearance
+@enduml
