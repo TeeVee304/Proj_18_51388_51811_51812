@@ -53,11 +53,11 @@ public class CabinetController {
     }
 
     @GetMapping
-    @PreAuthorize("hasRole('SUPERVISOR')")
+    @PreAuthorize("hasAnyRole('SUPERVISOR', 'TECHNICIAN')")
     public List<Cabinet> getAll() { return repo.findAll(); }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasRole('SUPERVISOR')")
+    @PreAuthorize("hasAnyRole('SUPERVISOR', 'TECHNICIAN')")
     public ResponseEntity<Cabinet> getById(@PathVariable String id) {
         return repo.findById(id).map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());

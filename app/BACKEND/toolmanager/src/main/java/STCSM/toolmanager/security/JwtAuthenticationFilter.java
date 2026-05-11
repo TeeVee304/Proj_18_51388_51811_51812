@@ -38,7 +38,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         // Skip auth for login and paths that are handled by HMAC
         String path = request.getRequestURI();
-        if (path.startsWith("/auth/") || path.contains("/cabinets") || path.contains("/collaborators")) {
+        if (path.startsWith("/auth/")) {
             // Se já estiver autenticado (pelo HmacFilter), passamos à frente
             filterChain.doFilter(request, response);
             return;

@@ -23,3 +23,6 @@ npm run dev      (para correr o server)
 
 
 .\mvnw.cmd spring-boot:run
+
+cd app/BACKEND/toolmanager
+./mvnw spring-boot:run
