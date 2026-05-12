@@ -1,0 +1,54 @@
+{
+  "nav": {
+    "dashboard": "Dashboard",
+    "cabinets": "Armários",
+    "tools": "Ferramentas",
+    "users": "Técnicos",
+    "alerts": "Alertas",
+    "history": "Histórico"
+  },
+  "hero": {
+    "dashboard": {
+      "title": "Gestão de\nFerramentas",
+      "subtitle": "Sistema centralizado de armários inteligentes TAP Maintenance"
+    },
+    "cabinets": {
+      "title": "Armários\nInteligentes",
+      "subtitle": "Gestão e monitorização em tempo real"
+    },
+    "tools": {
+      "title": "Inventário de\nFerramentas",
+      "subtitle": "Rastreio completo de ferramentas e equipamentos"
+    },
+    "users": {
+      "title": "Gestão de\nTécnicos",
+      "subtitle": "Rastreio de ferramentas por utilizador"
+    },
+    "alerts": {
+      "title": "Alertas do\nSistema",
+      "subtitle": "Notificações e avisos em tempo real"
+    },
+    "history": {
+      "title": "Histórico de\nOperações",
+      "subtitle": "Registo completo de todas as atividades nos armários"
+    }
+  },
+  "badge": {
+    "available": "Disponível",
+    "out": "Em Uso",
+    "maintenance": "Manutenção"
+  },
+  "common": {
+    "search": "Pesquisar...",
+    "close": "Fechar",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "total": "Total",
+    "available": "Disponível",
+    "status": "Estado",
+    "cabinet": "Armário",
+    "slot": "Posição",
+    "user": "Técnico",
+    "actions": "Ações"
+  }
+}

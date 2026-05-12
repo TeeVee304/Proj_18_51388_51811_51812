@@ -1,0 +1,54 @@
+{
+  "nav": {
+    "dashboard": "Dashboard",
+    "cabinets": "Cabinets",
+    "tools": "Tools",
+    "users": "Technicians",
+    "alerts": "Alerts",
+    "history": "History"
+  },
+  "hero": {
+    "dashboard": {
+      "title": "Tool\nManagement",
+      "subtitle": "Centralized smart cabinet system TAP Maintenance"
+    },
+    "cabinets": {
+      "title": "Smart\nCabinets",
+      "subtitle": "Real-time management and monitoring"
+    },
+    "tools": {
+      "title": "Tool\nInventory",
+      "subtitle": "Complete tracking of tools and equipment"
+    },
+    "users": {
+      "title": "Technician\nManagement",
+      "subtitle": "Tool tracking by user"
+    },
+    "alerts": {
+      "title": "System\nAlerts",
+      "subtitle": "Real-time notifications and warnings"
+    },
+    "history": {
+      "title": "Operation\nHistory",
+      "subtitle": "Complete log of all activities in the cabinets"
+    }
+  },
+  "badge": {
+    "available": "Available",
+    "out": "In Use",
+    "maintenance": "Maintenance"
+  },
+  "common": {
+    "search": "Search...",
+    "close": "Close",
+    "cancel": "Cancel",
+    "save": "Save",
+    "total": "Total",
+    "available": "Available",
+    "status": "Status",
+    "cabinet": "Cabinet",
+    "slot": "Slot",
+    "user": "User",
+    "actions": "Actions"
+  }
+}
