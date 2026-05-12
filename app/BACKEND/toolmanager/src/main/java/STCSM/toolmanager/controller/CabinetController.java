@@ -1,13 +1,13 @@
-package stcsm.controller;
+package STCSM.toolmanager.controller;
 
-import stcsm.model.*;
-import stcsm.service.CabinetService;
-import stcsm.dto.CabinetCloseEventDTO;
-import stcsm.dto.CabinetOpenEventDTO;
-import stcsm.dto.CabinetLockResultDTO;
-import stcsm.dto.ClearanceReportDTO;
-import stcsm.cqrs.command.ProcessCabinetCloseCommand;
-import stcsm.cqrs.handler.CommandHandler;
+import STCSM.toolmanager.model.*;
+import STCSM.toolmanager.service.CabinetService;
+import STCSM.toolmanager.dto.CabinetCloseEventDTO;
+import STCSM.toolmanager.dto.CabinetOpenEventDTO;
+import STCSM.toolmanager.dto.CabinetLockResultDTO;
+import STCSM.toolmanager.dto.ClearanceReportDTO;
+import STCSM.toolmanager.cqrs.command.ProcessCabinetCloseCommand;
+import STCSM.toolmanager.cqrs.handler.CommandHandler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;

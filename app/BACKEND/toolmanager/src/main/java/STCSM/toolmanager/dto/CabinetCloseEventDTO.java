@@ -1,4 +1,4 @@
-package stcsm.dto;
+package STCSM.toolmanager.dto;
 
 import lombok.Data;
 import java.util.List;

@@ -1,5 +1,5 @@
-package stcsm.dto;
+package STCSM.toolmanager.dto;
 
-import stcsm.model.Cabinet;
+import STCSM.toolmanager.model.Cabinet;
 
 public record CabinetLockResultDTO(Cabinet cabinet, String remoteLock) {}

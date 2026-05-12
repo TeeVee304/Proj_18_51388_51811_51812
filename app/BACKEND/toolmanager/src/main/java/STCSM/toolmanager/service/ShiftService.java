@@ -1,7 +1,7 @@
-package stcsm.service;
+package STCSM.toolmanager.service;
 
-import stcsm.model.Shift;
-import stcsm.repository.ShiftRepository;
+import STCSM.toolmanager.model.Shift;
+import STCSM.toolmanager.repository.ShiftRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

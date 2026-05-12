@@ -1,7 +1,7 @@
-package stcsm.controller;
+package STCSM.toolmanager.controller;
 
-import stcsm.model.Shift;
-import stcsm.service.ShiftService;
+import STCSM.toolmanager.model.Shift;
+import STCSM.toolmanager.service.ShiftService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;

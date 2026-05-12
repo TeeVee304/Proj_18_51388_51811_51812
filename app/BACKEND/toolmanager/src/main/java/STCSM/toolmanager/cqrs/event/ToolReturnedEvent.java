@@ -1,4 +1,4 @@
-package stcsm.cqrs.event;
+package STCSM.toolmanager.cqrs.event;
 
 import java.time.LocalDateTime;
 

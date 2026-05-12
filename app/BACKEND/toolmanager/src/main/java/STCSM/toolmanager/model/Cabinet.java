@@ -1,4 +1,4 @@
-package stcsm.model;
+package STCSM.toolmanager.model;
 
 import jakarta.persistence.*;
 import lombok.AccessLevel;

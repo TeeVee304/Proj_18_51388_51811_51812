@@ -1,6 +1,6 @@
-package stcsm.repository;
+package STCSM.toolmanager.repository;
 
-import stcsm.model.Tool;
+import STCSM.toolmanager.model.Tool;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface ToolRepository extends JpaRepository<Tool, String> {}

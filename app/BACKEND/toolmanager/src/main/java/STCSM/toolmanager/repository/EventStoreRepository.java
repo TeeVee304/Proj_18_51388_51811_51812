@@ -1,6 +1,6 @@
-package stcsm.repository;
+package STCSM.toolmanager.repository;
 
-import stcsm.model.DomainEvent;
+import STCSM.toolmanager.model.DomainEvent;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;

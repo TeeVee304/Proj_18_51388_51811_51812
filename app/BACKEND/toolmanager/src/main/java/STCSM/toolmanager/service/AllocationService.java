@@ -1,12 +1,12 @@
-package stcsm.service;
+package STCSM.toolmanager.service;
 
-import stcsm.model.Allocation;
-import stcsm.model.AllocationID;
-import stcsm.model.Cabinet;
-import stcsm.model.Tool;
-import stcsm.repository.AllocationRepository;
-import stcsm.repository.CabinetRepository;
-import stcsm.repository.ToolRepository;
+import STCSM.toolmanager.model.Allocation;
+import STCSM.toolmanager.model.AllocationID;
+import STCSM.toolmanager.model.Cabinet;
+import STCSM.toolmanager.model.Tool;
+import STCSM.toolmanager.repository.AllocationRepository;
+import STCSM.toolmanager.repository.CabinetRepository;
+import STCSM.toolmanager.repository.ToolRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

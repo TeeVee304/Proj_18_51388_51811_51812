@@ -1,7 +1,7 @@
-package stcsm.service;
+package STCSM.toolmanager.service;
 
-import stcsm.model.Tool;
-import stcsm.repository.ToolRepository;
+import STCSM.toolmanager.model.Tool;
+import STCSM.toolmanager.repository.ToolRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

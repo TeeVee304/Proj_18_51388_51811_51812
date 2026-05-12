@@ -1,14 +1,14 @@
-package stcsm.service;
+package STCSM.toolmanager.service;
 
-import stcsm.client.CabinetHardwareClient;
-import stcsm.dto.CabinetLockResultDTO;
-import stcsm.dto.ClearanceReportDTO;
-import stcsm.dto.MissingToolDTO;
-import stcsm.model.Allocation;
-import stcsm.model.Cabinet;
-import stcsm.model.Tool;
-import stcsm.repository.AllocationRepository;
-import stcsm.repository.CabinetRepository;
+import STCSM.toolmanager.client.CabinetHardwareClient;
+import STCSM.toolmanager.dto.CabinetLockResultDTO;
+import STCSM.toolmanager.dto.ClearanceReportDTO;
+import STCSM.toolmanager.dto.MissingToolDTO;
+import STCSM.toolmanager.model.Allocation;
+import STCSM.toolmanager.model.Cabinet;
+import STCSM.toolmanager.model.Tool;
+import STCSM.toolmanager.repository.AllocationRepository;
+import STCSM.toolmanager.repository.CabinetRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;

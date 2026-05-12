@@ -1,15 +1,15 @@
-package stcsm.cqrs.handler;
+package STCSM.toolmanager.cqrs.handler;
 
-import stcsm.cqrs.command.ProcessCabinetCloseCommand;
-import stcsm.cqrs.event.ToolReturnedEvent;
-import stcsm.cqrs.event.ToolWithdrawnEvent;
-import stcsm.dto.CabinetCloseEventDTO;
-import stcsm.model.DomainEvent;
-import stcsm.repository.EventStoreRepository;
-import stcsm.repository.ToolRepository;
-import stcsm.repository.CollaboratorRepository;
-import stcsm.repository.CabinetRepository;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import STCSM.toolmanager.cqrs.command.ProcessCabinetCloseCommand;
+import STCSM.toolmanager.cqrs.event.ToolReturnedEvent;
+import STCSM.toolmanager.cqrs.event.ToolWithdrawnEvent;
+import STCSM.toolmanager.dto.CabinetCloseEventDTO;
+import STCSM.toolmanager.model.DomainEvent;
+import STCSM.toolmanager.repository.EventStoreRepository;
+import STCSM.toolmanager.repository.ToolRepository;
+import STCSM.toolmanager.repository.CollaboratorRepository;
+import STCSM.toolmanager.repository.CabinetRepository;
+import tools.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;

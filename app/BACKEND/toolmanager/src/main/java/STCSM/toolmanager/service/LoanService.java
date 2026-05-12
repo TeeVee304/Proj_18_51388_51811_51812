@@ -1,7 +1,7 @@
-package stcsm.service;
+package STCSM.toolmanager.service;
 
-import stcsm.model.Loan;
-import stcsm.repository.LoanRepository;
+import STCSM.toolmanager.model.Loan;
+import STCSM.toolmanager.repository.LoanRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 

@@ -1,7 +1,7 @@
-package stcsm.controller;
+package STCSM.toolmanager.controller;
 
-import stcsm.model.Collaborator;
-import stcsm.service.CollaboratorService;
+import STCSM.toolmanager.model.Collaborator;
+import STCSM.toolmanager.service.CollaboratorService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 

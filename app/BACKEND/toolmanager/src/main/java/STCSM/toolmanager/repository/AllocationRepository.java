@@ -1,7 +1,7 @@
-package stcsm.repository;
+package STCSM.toolmanager.repository;
 
-import stcsm.model.Allocation;
-import stcsm.model.AllocationID;
+import STCSM.toolmanager.model.Allocation;
+import STCSM.toolmanager.model.AllocationID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;

@@ -1,8 +1,8 @@
 // ToolController.java
-package stcsm.controller;
+package STCSM.toolmanager.controller;
 
-import stcsm.model.Tool;
-import stcsm.service.ToolService;
+import STCSM.toolmanager.model.Tool;
+import STCSM.toolmanager.service.ToolService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;

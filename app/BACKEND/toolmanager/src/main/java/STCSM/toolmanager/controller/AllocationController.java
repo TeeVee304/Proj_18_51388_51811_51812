@@ -1,9 +1,9 @@
-package stcsm.controller;
+package STCSM.toolmanager.controller;
 
-import stcsm.model.Allocation;
-import stcsm.model.Tool;
-import stcsm.service.AllocationService;
-import stcsm.dto.AllocationRequestDTO;
+import STCSM.toolmanager.model.Allocation;
+import STCSM.toolmanager.model.Tool;
+import STCSM.toolmanager.service.AllocationService;
+import STCSM.toolmanager.dto.AllocationRequestDTO;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 

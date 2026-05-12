@@ -1,7 +1,7 @@
-package stcsm.controller;
+package STCSM.toolmanager.controller;
 
-import stcsm.model.Loan;
-import stcsm.service.LoanService;
+import STCSM.toolmanager.model.Loan;
+import STCSM.toolmanager.service.LoanService;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;

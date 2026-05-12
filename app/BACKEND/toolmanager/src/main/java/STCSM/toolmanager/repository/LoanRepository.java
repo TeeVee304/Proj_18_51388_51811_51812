@@ -1,7 +1,7 @@
-package stcsm.repository;
+package STCSM.toolmanager.repository;
 
-import stcsm.model.Loan;
-import stcsm.model.LoanID;
+import STCSM.toolmanager.model.Loan;
+import STCSM.toolmanager.model.LoanID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;

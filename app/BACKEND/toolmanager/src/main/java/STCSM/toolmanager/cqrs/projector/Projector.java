@@ -1,14 +1,14 @@
-package stcsm.cqrs.projector;
+package STCSM.toolmanager.cqrs.projector;
 
-import stcsm.cqrs.event.ToolReturnedEvent;
-import stcsm.cqrs.event.ToolWithdrawnEvent;
-import stcsm.model.Collaborator;
-import stcsm.model.Loan;
-import stcsm.model.LoanID;
-import stcsm.model.Tool;
-import stcsm.repository.CollaboratorRepository;
-import stcsm.repository.LoanRepository;
-import stcsm.repository.ToolRepository;
+import STCSM.toolmanager.cqrs.event.ToolReturnedEvent;
+import STCSM.toolmanager.cqrs.event.ToolWithdrawnEvent;
+import STCSM.toolmanager.model.Collaborator;
+import STCSM.toolmanager.model.Loan;
+import STCSM.toolmanager.model.LoanID;
+import STCSM.toolmanager.model.Tool;
+import STCSM.toolmanager.repository.CollaboratorRepository;
+import STCSM.toolmanager.repository.LoanRepository;
+import STCSM.toolmanager.repository.ToolRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.event.EventListener;

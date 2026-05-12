@@ -1,4 +1,4 @@
-package stcsm.dto;
+package STCSM.toolmanager.dto;
 
 import java.util.List;
 

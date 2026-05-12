@@ -1,6 +1,6 @@
-package stcsm.cqrs.command;
+package STCSM.toolmanager.cqrs.command;
 
-import stcsm.dto.CabinetCloseEventDTO;
+import STCSM.toolmanager.dto.CabinetCloseEventDTO;
 
 public record ProcessCabinetCloseCommand(
         String cabinetId,

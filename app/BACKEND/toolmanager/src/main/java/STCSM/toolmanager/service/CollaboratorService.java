@@ -1,11 +1,11 @@
-package stcsm.service;
+package STCSM.toolmanager.service;
 
-import stcsm.dto.ExitClearanceResponseDTO;
-import stcsm.dto.PendingReturnDTO;
-import stcsm.model.Collaborator;
-import stcsm.model.Loan;
-import stcsm.repository.CollaboratorRepository;
-import stcsm.repository.LoanRepository;
+import STCSM.toolmanager.dto.ExitClearanceResponseDTO;
+import STCSM.toolmanager.dto.PendingReturnDTO;
+import STCSM.toolmanager.model.Collaborator;
+import STCSM.toolmanager.model.Loan;
+import STCSM.toolmanager.repository.CollaboratorRepository;
+import STCSM.toolmanager.repository.LoanRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
