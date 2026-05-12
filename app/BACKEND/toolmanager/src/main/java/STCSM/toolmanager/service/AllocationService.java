@@ -1,5 +1,6 @@
 package STCSM.toolmanager.service;
 
+import STCSM.toolmanager.cqrs.event.AdminActionEvent;
 import STCSM.toolmanager.model.Allocation;
 import STCSM.toolmanager.model.AllocationID;
 import STCSM.toolmanager.model.Cabinet;
@@ -9,6 +10,7 @@ import STCSM.toolmanager.repository.CabinetRepository;
 import STCSM.toolmanager.repository.ToolRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +24,7 @@ public class AllocationService {
     private final AllocationRepository allocationRepo;
     private final ToolRepository toolRepo;
     private final CabinetRepository cabinetRepo;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public Allocation allocate(String toolId, String cabinetId) {
@@ -45,7 +48,14 @@ public class AllocationService {
         allocation.setTool(tool);
         allocation.setCabinet(cabinet);
 
-        return allocationRepo.save(allocation);
+        Allocation saved = allocationRepo.save(allocation);
+        eventPublisher.publishEvent(new AdminActionEvent(
+                "TOOL_ALLOCATED", "Allocation",
+                toolId + "@" + cabinetId,
+                toPayload(toolId, cabinetId, id.getEntryDate(), null),
+                "system"
+        ));
+        return saved;
     }
 
     public List<Tool> getToolsInCabinet(String cabinetId) {
@@ -66,7 +76,25 @@ public class AllocationService {
             throw new IllegalStateException("Tool is not allocated to cabinet: " + cabinetId);
         }
 
-        allocation.setExitDate(LocalDateTime.now());
+        LocalDateTime exitDate = LocalDateTime.now();
+        allocation.setExitDate(exitDate);
         allocationRepo.save(allocation);
+
+        eventPublisher.publishEvent(new AdminActionEvent(
+                "TOOL_DEALLOCATED", "Allocation",
+                toolId + "@" + cabinetId,
+                toPayload(toolId, cabinetId, allocation.getId().getEntryDate(), exitDate),
+                "system"
+        ));
+    }
+
+    // --- Helpers ---
+
+    private String toPayload(String toolId, String cabinetId, LocalDateTime entryDate, LocalDateTime exitDate) {
+        String exitStr = exitDate != null ? "\"" + exitDate + "\"" : "null";
+        return String.format(
+                "{\"toolId\":\"%s\",\"cabinetId\":\"%s\",\"entryDate\":\"%s\",\"exitDate\":%s}",
+                toolId, cabinetId, entryDate, exitStr
+        );
     }
 }

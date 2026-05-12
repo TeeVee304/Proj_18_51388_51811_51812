@@ -2,10 +2,13 @@ package STCSM.toolmanager.model;
 
 import jakarta.persistence.*;
 import lombok.Data;
+import org.hibernate.annotations.SQLRestriction;
+import java.time.LocalDateTime;
 
 @Data
 @Entity
 @Table(name = "collaborator")
+@SQLRestriction("deleted_at IS NULL")
 public class Collaborator {
 
     @Id
@@ -23,6 +26,13 @@ public class Collaborator {
 
     @Column(nullable = false)
     private Boolean suspended;
+
+    /**
+     * Preenchido no momento de uma remoção lógica (soft delete).
+     * NULL indica que o colaborador está ativo no sistema.
+     */
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
 
     public enum Role { TECHNICIAN, SUPERVISOR }
 }

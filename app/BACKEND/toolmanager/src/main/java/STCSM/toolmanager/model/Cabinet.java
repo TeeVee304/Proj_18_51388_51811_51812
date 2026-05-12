@@ -5,6 +5,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.SQLRestriction;
 import java.time.LocalDateTime;
 
 /**
@@ -13,6 +14,7 @@ import java.time.LocalDateTime;
  */
 @Entity
 @Table(name = "cabinet")
+@SQLRestriction("deleted_at IS NULL")
 @Getter
 @Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -62,6 +64,13 @@ public class Cabinet {
      */
     @Column
     private LocalDateTime lastHeartbeat;
+
+    /**
+     * Preenchido no momento de uma remoção lógica (soft delete).
+     * NULL indica que o armário está ativo no sistema.
+     */
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
 
     /**
      * Enumeração dos estados de conetividade possíveis.

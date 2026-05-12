@@ -1,5 +1,6 @@
 package STCSM.toolmanager.service;
 
+import STCSM.toolmanager.cqrs.event.AdminActionEvent;
 import STCSM.toolmanager.dto.ExitClearanceResponseDTO;
 import STCSM.toolmanager.dto.PendingReturnDTO;
 import STCSM.toolmanager.model.Collaborator;
@@ -8,9 +9,11 @@ import STCSM.toolmanager.repository.CollaboratorRepository;
 import STCSM.toolmanager.repository.LoanRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -19,6 +22,7 @@ public class CollaboratorService {
 
     private final CollaboratorRepository repo;
     private final LoanRepository loanRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public List<Collaborator> getAll() {
         return repo.findAll();
@@ -31,7 +35,12 @@ public class CollaboratorService {
 
     @Transactional
     public Collaborator create(Collaborator collaborator) {
-        return repo.save(collaborator);
+        Collaborator saved = repo.save(collaborator);
+        eventPublisher.publishEvent(new AdminActionEvent(
+                "COLLABORATOR_CREATED", "Collaborator", saved.getId(),
+                toPayload(saved), "system"
+        ));
+        return saved;
     }
 
     @Transactional
@@ -40,15 +49,28 @@ public class CollaboratorService {
             throw new EntityNotFoundException("Collaborator not found with id: " + id);
         }
         updated.setId(id);
-        return repo.save(updated);
+        Collaborator saved = repo.save(updated);
+        eventPublisher.publishEvent(new AdminActionEvent(
+                "COLLABORATOR_UPDATED", "Collaborator", saved.getId(),
+                toPayload(saved), "system"
+        ));
+        return saved;
     }
 
+    /**
+     * Soft delete: marca o colaborador como eliminado sem remover o registo.
+     * Preserva a integridade referencial de empréstimos históricos (Loan).
+     */
     @Transactional
     public void delete(String id) {
-        if (!repo.existsById(id)) {
-            throw new EntityNotFoundException("Collaborator not found with id: " + id);
-        }
-        repo.deleteById(id);
+        Collaborator collaborator = repo.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Collaborator not found with id: " + id));
+        collaborator.setDeletedAt(LocalDateTime.now());
+        repo.save(collaborator);
+        eventPublisher.publishEvent(new AdminActionEvent(
+                "COLLABORATOR_DELETED", "Collaborator", id,
+                toPayload(collaborator), "system"
+        ));
     }
 
     public ExitClearanceResponseDTO checkExitClearance(String id) {
@@ -67,5 +89,14 @@ public class CollaboratorService {
                 .toList();
 
         return new ExitClearanceResponseDTO(id, pending.isEmpty(), pending);
+    }
+
+    // --- Helpers ---
+
+    private String toPayload(Collaborator c) {
+        return String.format(
+                "{\"id\":\"%s\",\"firstName\":\"%s\",\"lastName\":\"%s\",\"role\":\"%s\",\"suspended\":%b}",
+                c.getId(), c.getFirstName(), c.getLastName(), c.getRole(), c.getSuspended()
+        );
     }
 }

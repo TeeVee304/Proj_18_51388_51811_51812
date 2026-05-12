@@ -1,6 +1,7 @@
 package STCSM.toolmanager.service;
 
 import STCSM.toolmanager.client.CabinetHardwareClient;
+import STCSM.toolmanager.cqrs.event.AdminActionEvent;
 import STCSM.toolmanager.dto.CabinetLockResultDTO;
 import STCSM.toolmanager.dto.ClearanceReportDTO;
 import STCSM.toolmanager.dto.MissingToolDTO;
@@ -13,6 +14,7 @@ import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +30,7 @@ public class CabinetService {
     private final CabinetRepository cabinetRepo;
     private final CabinetHardwareClient hardwareClient;
     private final AllocationRepository allocationRepo;
+    private final ApplicationEventPublisher eventPublisher;
 
     public List<Cabinet> getAll() {
         return cabinetRepo.findAll();
@@ -40,7 +43,12 @@ public class CabinetService {
 
     @Transactional
     public Cabinet create(Cabinet cabinet) {
-        return cabinetRepo.save(cabinet);
+        Cabinet saved = cabinetRepo.save(cabinet);
+        eventPublisher.publishEvent(new AdminActionEvent(
+                "CABINET_CREATED", "Cabinet", saved.getId(),
+                toPayload(saved), "system"
+        ));
+        return saved;
     }
 
     @Transactional
@@ -49,15 +57,28 @@ public class CabinetService {
             throw new EntityNotFoundException("Cabinet not found with id: " + id);
         }
         updated.setId(id);
-        return cabinetRepo.save(updated);
+        Cabinet saved = cabinetRepo.save(updated);
+        eventPublisher.publishEvent(new AdminActionEvent(
+                "CABINET_UPDATED", "Cabinet", saved.getId(),
+                toPayload(saved), "system"
+        ));
+        return saved;
     }
 
+    /**
+     * Soft delete: marca o armário como eliminado sem remover o registo da base de dados.
+     * Preserva a integridade referencial de alocações e empréstimos históricos.
+     */
     @Transactional
     public void delete(String id) {
-        if (!cabinetRepo.existsById(id)) {
-            throw new EntityNotFoundException("Cabinet not found with id: " + id);
-        }
-        cabinetRepo.deleteById(id);
+        Cabinet cabinet = cabinetRepo.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Cabinet not found with id: " + id));
+        cabinet.setDeletedAt(LocalDateTime.now());
+        cabinetRepo.save(cabinet);
+        eventPublisher.publishEvent(new AdminActionEvent(
+                "CABINET_DELETED", "Cabinet", id,
+                toPayload(cabinet), "system"
+        ));
     }
 
     @Transactional
@@ -97,5 +118,14 @@ public class CabinetService {
                 .toList();
 
         return new ClearanceReportDTO(id, missing.isEmpty(), active.size(), missing);
+    }
+
+    // --- Helpers ---
+
+    private String toPayload(Cabinet c) {
+        return String.format(
+                "{\"id\":\"%s\",\"location\":\"%s\",\"macAddress\":\"%s\",\"capacity\":%d,\"networkStatus\":\"%s\"}",
+                c.getId(), c.getLocation(), c.getMacAddress(), c.getCapacity(), c.getNetworkStatus()
+        );
     }
 }
