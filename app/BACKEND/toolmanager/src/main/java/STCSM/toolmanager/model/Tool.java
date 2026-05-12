@@ -19,7 +19,7 @@ public class Tool {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private ToolStatus currentStatus;
+    private ToolStatus status;
 
     @Column(nullable = false)
     private LocalDateTime lastUpdated;

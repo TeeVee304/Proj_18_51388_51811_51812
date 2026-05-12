@@ -1,6 +1,6 @@
 package STCSM.toolmanager.cqrs.handler;
 
-import STCSM.toolmanager.cqrs.command.ProcessCabinetCloseCommand;
+import STCSM.toolmanager.cqrs.command.CabinetCloseCommand;
 import STCSM.toolmanager.cqrs.event.ToolReturnedEvent;
 import STCSM.toolmanager.cqrs.event.ToolWithdrawnEvent;
 import STCSM.toolmanager.dto.CabinetCloseEventDTO;
@@ -47,7 +47,7 @@ public class CommandHandler {
     }
 
     @Transactional
-    public void handle(ProcessCabinetCloseCommand command) {
+    public void handle(CabinetCloseCommand command) {
         String cabinetId = command.cabinetId();
         CabinetCloseEventDTO eventDTO = command.eventDTO();
 

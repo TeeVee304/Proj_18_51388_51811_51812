@@ -1,7 +1,7 @@
 package STCSM.toolmanager.service;
 
 import STCSM.toolmanager.cqrs.event.AdminActionEvent;
-import STCSM.toolmanager.dto.ExitClearanceResponseDTO;
+import STCSM.toolmanager.dto.CollaboratorClearanceDTO;
 import STCSM.toolmanager.dto.PendingReturnDTO;
 import STCSM.toolmanager.model.Collaborator;
 import STCSM.toolmanager.model.Loan;
@@ -20,22 +20,22 @@ import java.util.List;
 @RequiredArgsConstructor
 public class CollaboratorService {
 
-    private final CollaboratorRepository repo;
+    private final CollaboratorRepository collaboratorRepository;
     private final LoanRepository loanRepository;
     private final ApplicationEventPublisher eventPublisher;
 
     public List<Collaborator> getAll() {
-        return repo.findAll();
+        return collaboratorRepository.findAll();
     }
 
     public Collaborator getById(String id) {
-        return repo.findById(id)
+        return collaboratorRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Collaborator not found with id: " + id));
     }
 
     @Transactional
     public Collaborator create(Collaborator collaborator) {
-        Collaborator saved = repo.save(collaborator);
+        Collaborator saved = collaboratorRepository.save(collaborator);
         eventPublisher.publishEvent(new AdminActionEvent(
                 "COLLABORATOR_CREATED", "Collaborator", saved.getId(),
                 toPayload(saved), "system"
@@ -45,11 +45,11 @@ public class CollaboratorService {
 
     @Transactional
     public Collaborator update(String id, Collaborator updated) {
-        if (!repo.existsById(id)) {
+        if (!collaboratorRepository.existsById(id)) {
             throw new EntityNotFoundException("Collaborator not found with id: " + id);
         }
         updated.setId(id);
-        Collaborator saved = repo.save(updated);
+        Collaborator saved = collaboratorRepository.save(updated);
         eventPublisher.publishEvent(new AdminActionEvent(
                 "COLLABORATOR_UPDATED", "Collaborator", saved.getId(),
                 toPayload(saved), "system"
@@ -63,18 +63,18 @@ public class CollaboratorService {
      */
     @Transactional
     public void delete(String id) {
-        Collaborator collaborator = repo.findById(id)
+        Collaborator collaborator = collaboratorRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Collaborator not found with id: " + id));
         collaborator.setDeletedAt(LocalDateTime.now());
-        repo.save(collaborator);
+        collaboratorRepository.save(collaborator);
         eventPublisher.publishEvent(new AdminActionEvent(
                 "COLLABORATOR_DELETED", "Collaborator", id,
                 toPayload(collaborator), "system"
         ));
     }
 
-    public ExitClearanceResponseDTO checkExitClearance(String id) {
-        if (!repo.existsById(id)) {
+    public CollaboratorClearanceDTO checkExitClearance(String id) {
+        if (!collaboratorRepository.existsById(id)) {
             throw new EntityNotFoundException("Collaborator not found with id: " + id);
         }
 
@@ -88,7 +88,7 @@ public class CollaboratorService {
                 ))
                 .toList();
 
-        return new ExitClearanceResponseDTO(id, pending.isEmpty(), pending);
+        return new CollaboratorClearanceDTO(id, pending.isEmpty(), pending);
     }
 
     // --- Helpers ---

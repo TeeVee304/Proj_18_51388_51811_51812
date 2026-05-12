@@ -21,20 +21,20 @@ import java.util.List;
 @RequiredArgsConstructor
 public class AllocationService {
 
-    private final AllocationRepository allocationRepo;
-    private final ToolRepository toolRepo;
-    private final CabinetRepository cabinetRepo;
+    private final AllocationRepository allocationRepository;
+    private final ToolRepository toolRepository;
+    private final CabinetRepository cabinetRepository;
     private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public Allocation allocate(String toolId, String cabinetId) {
-        Tool tool = toolRepo.findById(toolId)
+        Tool tool = toolRepository.findById(toolId)
                 .orElseThrow(() -> new EntityNotFoundException("Tool not found: " + toolId));
 
-        Cabinet cabinet = cabinetRepo.findById(cabinetId)
+        Cabinet cabinet = cabinetRepository.findById(cabinetId)
                 .orElseThrow(() -> new EntityNotFoundException("Cabinet not found: " + cabinetId));
 
-        if (allocationRepo.findActiveAllocationByToolId(toolId).isPresent()) {
+        if (allocationRepository.findActiveAllocationByToolId(toolId).isPresent()) {
             throw new IllegalStateException("Tool is already allocated to a cabinet");
         }
 
@@ -48,7 +48,7 @@ public class AllocationService {
         allocation.setTool(tool);
         allocation.setCabinet(cabinet);
 
-        Allocation saved = allocationRepo.save(allocation);
+        Allocation saved = allocationRepository.save(allocation);
         eventPublisher.publishEvent(new AdminActionEvent(
                 "TOOL_ALLOCATED", "Allocation",
                 toolId + "@" + cabinetId,
@@ -59,17 +59,17 @@ public class AllocationService {
     }
 
     public List<Tool> getToolsInCabinet(String cabinetId) {
-        if (!cabinetRepo.existsById(cabinetId)) {
+        if (!cabinetRepository.existsById(cabinetId)) {
             throw new EntityNotFoundException("Cabinet not found: " + cabinetId);
         }
 
-        List<Allocation> active = allocationRepo.findActiveAllocationsByCabinetId(cabinetId);
+        List<Allocation> active = allocationRepository.findActiveAllocationsByCabinetId(cabinetId);
         return active.stream().map(Allocation::getTool).toList();
     }
 
     @Transactional
     public void deallocate(String toolId, String cabinetId) {
-        Allocation allocation = allocationRepo.findActiveAllocationByToolId(toolId)
+        Allocation allocation = allocationRepository.findActiveAllocationByToolId(toolId)
                 .orElseThrow(() -> new EntityNotFoundException("Active allocation not found for tool: " + toolId));
 
         if (!allocation.getId().getCabinetId().equals(cabinetId)) {
@@ -78,7 +78,7 @@ public class AllocationService {
 
         LocalDateTime exitDate = LocalDateTime.now();
         allocation.setExitDate(exitDate);
-        allocationRepo.save(allocation);
+        allocationRepository.save(allocation);
 
         eventPublisher.publishEvent(new AdminActionEvent(
                 "TOOL_DEALLOCATED", "Allocation",

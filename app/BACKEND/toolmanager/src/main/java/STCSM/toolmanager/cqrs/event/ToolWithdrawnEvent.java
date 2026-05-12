@@ -7,7 +7,7 @@ import java.time.LocalDateTime;
  *
  * @param toolId         Identificador único da ferramenta levantada.
  * @param cabinetId      Identificador do armário de onde a ferramenta foi extraída.
- * @param collaboratorId Identificador do técnico ou supervisor responsável pelo levantamento.
+ * @param collaboratorId Identificador do técnico ou admin responsável pelo levantamento.
  * @param timestamp      Momento exato em que a ação de levantamento foi registada no armário.
  */
 public record ToolWithdrawnEvent(

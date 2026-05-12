@@ -15,16 +15,16 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ShiftService {
 
-    private final ShiftRepository repo;
+    private final ShiftRepository shiftRepository;
     private final ApplicationEventPublisher eventPublisher;
 
     public List<Shift> getAll() {
-        return repo.findAll();
+        return shiftRepository.findAll();
     }
 
     @Transactional
     public Shift create(Shift shift) {
-        Shift saved = repo.save(shift);
+        Shift saved = shiftRepository.save(shift);
         eventPublisher.publishEvent(new AdminActionEvent(
                 "SHIFT_CREATED", "Shift", String.valueOf(saved.getId()),
                 toPayload(saved), "system"
@@ -38,13 +38,13 @@ public class ShiftService {
      */
     @Transactional
     public void delete(Integer id) {
-        Shift shift = repo.findById(id)
+        Shift shift = shiftRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Shift not found with id: " + id));
         eventPublisher.publishEvent(new AdminActionEvent(
                 "SHIFT_DELETED", "Shift", String.valueOf(id),
                 toPayload(shift), "system"
         ));
-        repo.deleteById(id);
+        shiftRepository.deleteById(id);
     }
 
     // --- Helpers ---

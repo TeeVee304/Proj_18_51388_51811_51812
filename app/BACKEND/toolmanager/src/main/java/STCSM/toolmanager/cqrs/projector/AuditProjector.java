@@ -19,13 +19,13 @@ import java.time.LocalDateTime;
  * Espelha o padrão do Projector operacional, mas para o domínio administrativo.
  */
 @Service
-public class AuditEventListener {
+public class AuditProjector {
 
-    private static final Logger log = LoggerFactory.getLogger(AuditEventListener.class);
+    private static final Logger log = LoggerFactory.getLogger(AuditProjector.class);
 
     private final AuditLogRepository auditLogRepository;
 
-    public AuditEventListener(AuditLogRepository auditLogRepository) {
+    public AuditProjector(AuditLogRepository auditLogRepository) {
         this.auditLogRepository = auditLogRepository;
     }
 

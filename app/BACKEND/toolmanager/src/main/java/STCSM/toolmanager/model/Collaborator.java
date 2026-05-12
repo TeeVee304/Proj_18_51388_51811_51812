@@ -34,5 +34,5 @@ public class Collaborator {
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
 
-    public enum Role { TECHNICIAN, SUPERVISOR }
+    public enum Role { TECHNICIAN, ADMIN }
 }

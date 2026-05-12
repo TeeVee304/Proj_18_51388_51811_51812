@@ -5,8 +5,8 @@ import STCSM.toolmanager.service.CabinetService;
 import STCSM.toolmanager.dto.CabinetCloseEventDTO;
 import STCSM.toolmanager.dto.CabinetOpenEventDTO;
 import STCSM.toolmanager.dto.CabinetLockResultDTO;
-import STCSM.toolmanager.dto.ClearanceReportDTO;
-import STCSM.toolmanager.cqrs.command.ProcessCabinetCloseCommand;
+import STCSM.toolmanager.dto.CabinetClearanceDTO;
+import STCSM.toolmanager.cqrs.command.CabinetCloseCommand;
 import STCSM.toolmanager.cqrs.handler.CommandHandler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -96,7 +96,7 @@ public class CabinetController {
             @RequestBody CabinetCloseEventDTO event) {
 
         try {
-            ProcessCabinetCloseCommand command = new ProcessCabinetCloseCommand(id, event);
+            CabinetCloseCommand command = new CabinetCloseCommand(id, event);
             commandHandler.handle(command);
             return ResponseEntity.accepted().body("Cabinet " + id + " close event accepted for processing.");
         } catch (IllegalArgumentException e) {
@@ -125,7 +125,7 @@ public class CabinetController {
      * Verifica se todas as ferramentas alocadas ao armário estão IN_CABINET.
      */
     @GetMapping("/{id}/clearance-report")
-    public ResponseEntity<ClearanceReportDTO> clearanceReport(@PathVariable String id) {
+    public ResponseEntity<CabinetClearanceDTO> clearanceReport(@PathVariable String id) {
         try {
             return ResponseEntity.ok(cabinetService.generateClearanceReport(id));
         } catch (Exception e) {

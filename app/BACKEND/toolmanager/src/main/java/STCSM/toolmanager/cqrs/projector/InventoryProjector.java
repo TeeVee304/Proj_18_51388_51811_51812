@@ -17,17 +17,17 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-public class Projector {
+public class InventoryProjector {
 
-    private static final Logger log = LoggerFactory.getLogger(Projector.class);
+    private static final Logger log = LoggerFactory.getLogger(InventoryProjector.class);
 
     private final ToolRepository toolRepository;
     private final LoanRepository loanRepository;
     private final CollaboratorRepository collaboratorRepository;
 
-    public Projector(ToolRepository toolRepository,
-                     LoanRepository loanRepository,
-                     CollaboratorRepository collaboratorRepository) {
+    public InventoryProjector(ToolRepository toolRepository,
+                              LoanRepository loanRepository,
+                              CollaboratorRepository collaboratorRepository) {
         this.toolRepository = toolRepository;
         this.loanRepository = loanRepository;
         this.collaboratorRepository = collaboratorRepository;
@@ -44,7 +44,7 @@ public class Projector {
 
         if (tool != null && collaborator != null) {
             // Update Tool status
-            tool.setCurrentStatus(Tool.ToolStatus.IN_USE);
+            tool.setStatus(Tool.ToolStatus.IN_USE);
             tool.setLastUpdated(event.timestamp());
             toolRepository.save(tool);
 
@@ -71,7 +71,7 @@ public class Projector {
         Tool tool = toolRepository.findById(event.toolId()).orElse(null);
         if (tool != null) {
             // Update Tool status
-            tool.setCurrentStatus(Tool.ToolStatus.IN_CABINET);
+            tool.setStatus(Tool.ToolStatus.IN_CABINET);
             tool.setLastUpdated(event.timestamp());
             toolRepository.save(tool);
 

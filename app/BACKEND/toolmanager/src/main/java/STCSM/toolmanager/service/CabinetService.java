@@ -2,8 +2,8 @@ package STCSM.toolmanager.service;
 
 import STCSM.toolmanager.client.CabinetHardwareClient;
 import STCSM.toolmanager.cqrs.event.AdminActionEvent;
+import STCSM.toolmanager.dto.CabinetClearanceDTO;
 import STCSM.toolmanager.dto.CabinetLockResultDTO;
-import STCSM.toolmanager.dto.ClearanceReportDTO;
 import STCSM.toolmanager.dto.MissingToolDTO;
 import STCSM.toolmanager.model.Allocation;
 import STCSM.toolmanager.model.Cabinet;
@@ -27,23 +27,23 @@ public class CabinetService {
 
     private static final Logger log = LoggerFactory.getLogger(CabinetService.class);
 
-    private final CabinetRepository cabinetRepo;
+    private final CabinetRepository cabinetRepository;
     private final CabinetHardwareClient hardwareClient;
-    private final AllocationRepository allocationRepo;
+    private final AllocationRepository allocationRepository;
     private final ApplicationEventPublisher eventPublisher;
 
     public List<Cabinet> getAll() {
-        return cabinetRepo.findAll();
+        return cabinetRepository.findAll();
     }
 
     public Cabinet getById(String id) {
-        return cabinetRepo.findById(id)
+        return cabinetRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Cabinet not found with id: " + id));
     }
 
     @Transactional
     public Cabinet create(Cabinet cabinet) {
-        Cabinet saved = cabinetRepo.save(cabinet);
+        Cabinet saved = cabinetRepository.save(cabinet);
         eventPublisher.publishEvent(new AdminActionEvent(
                 "CABINET_CREATED", "Cabinet", saved.getId(),
                 toPayload(saved), "system"
@@ -53,11 +53,11 @@ public class CabinetService {
 
     @Transactional
     public Cabinet update(String id, Cabinet updated) {
-        if (!cabinetRepo.existsById(id)) {
+        if (!cabinetRepository.existsById(id)) {
             throw new EntityNotFoundException("Cabinet not found with id: " + id);
         }
         updated.setId(id);
-        Cabinet saved = cabinetRepo.save(updated);
+        Cabinet saved = cabinetRepository.save(updated);
         eventPublisher.publishEvent(new AdminActionEvent(
                 "CABINET_UPDATED", "Cabinet", saved.getId(),
                 toPayload(saved), "system"
@@ -71,10 +71,10 @@ public class CabinetService {
      */
     @Transactional
     public void delete(String id) {
-        Cabinet cabinet = cabinetRepo.findById(id)
+        Cabinet cabinet = cabinetRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Cabinet not found with id: " + id));
         cabinet.setDeletedAt(LocalDateTime.now());
-        cabinetRepo.save(cabinet);
+        cabinetRepository.save(cabinet);
         eventPublisher.publishEvent(new AdminActionEvent(
                 "CABINET_DELETED", "Cabinet", id,
                 toPayload(cabinet), "system"
@@ -83,11 +83,11 @@ public class CabinetService {
 
     @Transactional
     public CabinetLockResultDTO lockCabinet(String id) {
-        Cabinet cabinet = cabinetRepo.findById(id)
+        Cabinet cabinet = cabinetRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Cabinet not found with id: " + id));
 
         cabinet.markOffline();
-        cabinetRepo.save(cabinet);
+        cabinetRepository.save(cabinet);
 
         String lockResult = hardwareClient.sendLockCommand(cabinet.getIpAddress(), id);
         return new CabinetLockResultDTO(cabinet, lockResult);
@@ -95,29 +95,29 @@ public class CabinetService {
 
     @Transactional
     public void registerHeartbeat(String id) {
-        Cabinet cabinet = cabinetRepo.findById(id)
+        Cabinet cabinet = cabinetRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Cabinet not found with id: " + id));
         cabinet.recordHeartbeat(LocalDateTime.now());
-        cabinetRepo.save(cabinet);
+        cabinetRepository.save(cabinet);
     }
 
-    public ClearanceReportDTO generateClearanceReport(String id) {
-        if (!cabinetRepo.existsById(id)) {
+    public CabinetClearanceDTO generateClearanceReport(String id) {
+        if (!cabinetRepository.existsById(id)) {
             throw new EntityNotFoundException("Cabinet not found with id: " + id);
         }
 
-        List<Allocation> active = allocationRepo.findActiveAllocationsByCabinetId(id);
+        List<Allocation> active = allocationRepository.findActiveAllocationsByCabinetId(id);
 
         List<MissingToolDTO> missing = active.stream()
-                .filter(a -> a.getTool().getCurrentStatus() != Tool.ToolStatus.IN_CABINET)
+                .filter(a -> a.getTool().getStatus() != Tool.ToolStatus.IN_CABINET)
                 .map(a -> new MissingToolDTO(
                         a.getTool().getId(),
                         a.getTool().getDescription(),
-                        a.getTool().getCurrentStatus().name()
+                        a.getTool().getStatus().name()
                 ))
                 .toList();
 
-        return new ClearanceReportDTO(id, missing.isEmpty(), active.size(), missing);
+        return new CabinetClearanceDTO(id, missing.isEmpty(), active.size(), missing);
     }
 
     // --- Helpers ---

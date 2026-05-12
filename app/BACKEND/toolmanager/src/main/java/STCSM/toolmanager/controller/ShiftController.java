@@ -10,26 +10,26 @@ import java.util.List;
 @RequestMapping("/shifts")
 public class ShiftController {
 
-    private final ShiftService service;
+    private final ShiftService shiftService;
 
-    public ShiftController(ShiftService service) {
-        this.service = service;
+    public ShiftController(ShiftService shiftService) {
+        this.shiftService = shiftService;
     }
 
     @GetMapping
     public List<Shift> getAll() {
-        return service.getAll();
+        return shiftService.getAll();
     }
 
     @PostMapping
     public Shift create(@RequestBody Shift shift) {
-        return service.create(shift);
+        return shiftService.create(shift);
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Integer id) {
         try {
-            service.delete(id);
+            shiftService.delete(id);
             return ResponseEntity.noContent().build();
         } catch (Exception e) {
             return ResponseEntity.notFound().build();

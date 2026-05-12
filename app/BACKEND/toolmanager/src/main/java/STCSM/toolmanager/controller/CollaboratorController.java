@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 /**
- * Controlador REST responsável pela gestão de Colaboradores (Técnicos e Supervisores).
+ * Controlador REST responsável pela gestão de Colaboradores (Técnicos e Admins).
  * <p>
  * Disponibiliza endpoints CRUD básicos para o registo e listagem de recursos humanos
  * elegíveis para interagir com os armários inteligentes.
@@ -17,10 +17,10 @@ import java.util.List;
 @RequestMapping("/collaborators")
 public class CollaboratorController {
 
-    private final CollaboratorService service;
+    private final CollaboratorService collaboratorService;
 
-    public CollaboratorController(CollaboratorService service) {
-        this.service = service;
+    public CollaboratorController(CollaboratorService collaboratorService) {
+        this.collaboratorService = collaboratorService;
     }
 
     /**
@@ -30,13 +30,13 @@ public class CollaboratorController {
      */
     @GetMapping
     public List<Collaborator> getAll() { 
-        return service.getAll(); 
+        return collaboratorService.getAll(); 
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<Collaborator> getById(@PathVariable String id) {
         try {
-            return ResponseEntity.ok(service.getById(id));
+            return ResponseEntity.ok(collaboratorService.getById(id));
         } catch (Exception e) {
             return ResponseEntity.notFound().build();
         }
@@ -44,13 +44,13 @@ public class CollaboratorController {
 
     @PostMapping
     public Collaborator create(@RequestBody Collaborator collaborator) {
-        return service.create(collaborator);
+        return collaboratorService.create(collaborator);
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<Collaborator> update(@PathVariable String id, @RequestBody Collaborator updated) {
         try {
-            return ResponseEntity.ok(service.update(id, updated));
+            return ResponseEntity.ok(collaboratorService.update(id, updated));
         } catch (Exception e) {
             return ResponseEntity.notFound().build();
         }
@@ -59,7 +59,7 @@ public class CollaboratorController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable String id) {
         try {
-            service.delete(id);
+            collaboratorService.delete(id);
             return ResponseEntity.noContent().build();
         } catch (Exception e) {
             return ResponseEntity.notFound().build();
@@ -74,7 +74,7 @@ public class CollaboratorController {
     @GetMapping("/{id}/exit-clearance")
     public ResponseEntity<?> exitClearance(@PathVariable String id) {
         try {
-            return ResponseEntity.ok(service.checkExitClearance(id));
+            return ResponseEntity.ok(collaboratorService.checkExitClearance(id));
         } catch (Exception e) {
             return ResponseEntity.notFound().build();
         }

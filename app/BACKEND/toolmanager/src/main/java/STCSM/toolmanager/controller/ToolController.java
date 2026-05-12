@@ -11,21 +11,21 @@ import java.util.List;
 @RequestMapping("/tools")
 public class ToolController {
 
-    private final ToolService service;
+    private final ToolService toolService;
 
-    public ToolController(ToolService service) {
-        this.service = service;
+    public ToolController(ToolService toolService) {
+        this.toolService = toolService;
     }
 
     @GetMapping
     public List<Tool> getAll() {
-        return service.getAll();
+        return toolService.getAll();
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<Tool> getById(@PathVariable String id) {
         try {
-            return ResponseEntity.ok(service.getById(id));
+            return ResponseEntity.ok(toolService.getById(id));
         } catch (Exception e) {
             return ResponseEntity.notFound().build();
         }
@@ -33,13 +33,13 @@ public class ToolController {
 
     @PostMapping
     public Tool create(@RequestBody Tool tool) {
-        return service.create(tool);
+        return toolService.create(tool);
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<Tool> update(@PathVariable String id, @RequestBody Tool updated) {
         try {
-            return ResponseEntity.ok(service.update(id, updated));
+            return ResponseEntity.ok(toolService.update(id, updated));
         } catch (Exception e) {
             return ResponseEntity.notFound().build();
         }
@@ -48,7 +48,7 @@ public class ToolController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable String id) {
         try {
-            service.delete(id);
+            toolService.delete(id);
             return ResponseEntity.noContent().build();
         } catch (Exception e) {
             return ResponseEntity.notFound().build();

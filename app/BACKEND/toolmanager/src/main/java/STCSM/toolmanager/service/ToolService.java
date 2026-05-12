@@ -16,21 +16,21 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ToolService {
 
-    private final ToolRepository repo;
+    private final ToolRepository toolRepository;
     private final ApplicationEventPublisher eventPublisher;
 
     public List<Tool> getAll() {
-        return repo.findAll();
+        return toolRepository.findAll();
     }
 
     public Tool getById(String id) {
-        return repo.findById(id)
+        return toolRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Tool not found with id: " + id));
     }
 
     @Transactional
     public Tool create(Tool tool) {
-        Tool saved = repo.save(tool);
+        Tool saved = toolRepository.save(tool);
         eventPublisher.publishEvent(new AdminActionEvent(
                 "TOOL_CREATED", "Tool", saved.getId(),
                 toPayload(saved), "system"
@@ -40,11 +40,11 @@ public class ToolService {
 
     @Transactional
     public Tool update(String id, Tool updated) {
-        if (!repo.existsById(id)) {
+        if (!toolRepository.existsById(id)) {
             throw new EntityNotFoundException("Tool not found with id: " + id);
         }
         updated.setId(id);
-        Tool saved = repo.save(updated);
+        Tool saved = toolRepository.save(updated);
         eventPublisher.publishEvent(new AdminActionEvent(
                 "TOOL_UPDATED", "Tool", saved.getId(),
                 toPayload(saved), "system"
@@ -58,10 +58,10 @@ public class ToolService {
      */
     @Transactional
     public void delete(String id) {
-        Tool tool = repo.findById(id)
+        Tool tool = toolRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Tool not found with id: " + id));
         tool.setDeletedAt(LocalDateTime.now());
-        repo.save(tool);
+        toolRepository.save(tool);
         eventPublisher.publishEvent(new AdminActionEvent(
                 "TOOL_DELETED", "Tool", id,
                 toPayload(tool), "system"
@@ -72,8 +72,8 @@ public class ToolService {
 
     private String toPayload(Tool t) {
         return String.format(
-                "{\"id\":\"%s\",\"description\":\"%s\",\"currentStatus\":\"%s\",\"lastUpdated\":\"%s\"}",
-                t.getId(), t.getDescription(), t.getCurrentStatus(), t.getLastUpdated()
+                "{\"id\":\"%s\",\"description\":\"%s\",\"status\":\"%s\",\"lastUpdated\":\"%s\"}",
+                t.getId(), t.getDescription(), t.getStatus(), t.getLastUpdated()
         );
     }
 }
