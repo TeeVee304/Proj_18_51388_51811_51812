@@ -17,7 +17,7 @@ Graças à contentorização (Docker), não é necessário instalar bases de dad
 
 **Passos:**
 1. Abrir um terminal na raiz do projeto (onde se encontra o ficheiro `docker-compose.yml`).
-2. Executar o comando para construir e orquestrar todos os serviços:
+2. Com o Docker Desktop aberto, executar o comando para construir e gerir todos os serviços:
    ```bash
    docker-compose up --build
    ```
@@ -39,7 +39,7 @@ Se preferir não usar Docker ou necessitar de alterar e depurar código nativame
 
 ### 2. Backend (API Spring Boot)
 1. Instale o Java JDK 17+.
-2. Abra o projeto contido em `app/BACKEND/toolmanager` numa IDE (IntelliJ, Eclipse) ou use o terminal.
+2. Abra o projeto contido em `app/BACKEND/src/main/java/STCSM/toolmanager` numa IDE (IntelliJ, Eclipse) ou use o terminal.
 3. Corra a aplicação (`ToolmanagerApplication.java`). A API ficará disponível em `http://localhost:8080`.
 
 ### 3. Frontend (Painel React)

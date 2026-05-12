@@ -33,10 +33,10 @@ except ImportError:
 # ─── CONFIGURAÇÃO ────────────────────────────────────────────────────────────
 
 API_BASE          = os.environ.get("BACKEND_URL", "http://localhost:8080")
-API_COLLABORATORS = f"{API_BASE}/collaborators"
+API_COLLABORATORS = f"{API_BASE}/employees"
 API_CABINETS      = f"{API_BASE}/cabinets"
 LOCK_SERVER_PORT  = 5000
-HR_SYNC_URL       = f"{API_BASE}/collaborators"
+HR_SYNC_URL       = f"{API_BASE}/employees"
 
 GREEN       = "#6DC02E"
 GREEN_DARK  = "#4a8a1e"
@@ -54,7 +54,7 @@ MOCK_COLLABORATORS = [
     {"id": "T001", "firstName": "Ana",    "lastName": "Silva",    "role": "TECHNICIAN"},
     {"id": "T002", "firstName": "Bruno",  "lastName": "Costa",    "role": "TECHNICIAN"},
     {"id": "T003", "firstName": "Diana",  "lastName": "Ferreira", "role": "TECHNICIAN"},
-    {"id": "S001", "firstName": "Carlos", "lastName": "Melo",     "role": "SUPERVISOR"},
+    {"id": "A001", "firstName": "Carlos", "lastName": "Melo",     "role": "ADMIN"},
 ]
 
 MOCK_CABINETS = [
@@ -97,8 +97,8 @@ MOCK_HR_COLLABORATORS = [
     {"id": "T001", "firstName": "Ana",    "lastName": "Silva",    "role": "TECHNICIAN"},
     {"id": "T002", "firstName": "Bruno",  "lastName": "Costa",    "role": "TECHNICIAN"},
     {"id": "T003", "firstName": "Diana",  "lastName": "Ferreira", "role": "TECHNICIAN"},
-    {"id": "S001", "firstName": "Carlos", "lastName": "Melo",     "role": "SUPERVISOR"},
-    {"id": "S002", "firstName": "Filipa", "lastName": "Nunes",    "role": "SUPERVISOR"},
+    {"id": "A001", "firstName": "Carlos", "lastName": "Melo",     "role": "ADMIN"},
+    {"id": "A002", "firstName": "Filipa", "lastName": "Nunes",    "role": "ADMIN"},
 ]
 
 # ─── FLASK ───────────────────────────────────────────────────────────────────
@@ -582,7 +582,7 @@ class CabinetSimulator(tk.Tk):
 
     def _send_open(self, cid, uid):
         url     = f"{API_CABINETS}/{cid}/events/open"
-        payload = {"collaboratorId": uid}
+        payload = {"employeeId": uid}
         self._log(f"-> A tentar enviar OPEN", color="blue")
         self._push_to_queue({
             "url": url,
@@ -601,7 +601,7 @@ class CabinetSimulator(tk.Tk):
                       for tid, var in self._tool_check_vars.items()]
 
         url     = f"{API_CABINETS}/{cid}/events/close"
-        payload = {"collaboratorId": uid, "tools": tools_list}
+        payload = {"employeeId": uid, "tools": tools_list}
 
         presentes  = sum(1 for t in tools_list if t["present"])
         levantadas = len(tools_list) - presentes
