@@ -14,9 +14,9 @@ public class ShiftAssignment {
     private ShiftAssignmentID id;
 
     @ManyToOne
-    @MapsId("collaboratorId")
-    @JoinColumn(name = "collaborator_id", nullable = false)
-    private Collaborator collaborator;
+    @MapsId("employeeId")
+    @JoinColumn(name = "employee_id", nullable = false)
+    private Employee employee;
 
     @ManyToOne
     @MapsId("shiftId")

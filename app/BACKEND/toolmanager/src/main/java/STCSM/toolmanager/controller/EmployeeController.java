@@ -1,56 +1,56 @@
 package STCSM.toolmanager.controller;
 
-import STCSM.toolmanager.model.Collaborator;
-import STCSM.toolmanager.service.CollaboratorService;
+import STCSM.toolmanager.model.Employee;
+import STCSM.toolmanager.service.EmployeeService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 /**
- * Controlador REST responsável pela gestão de Colaboradores (Técnicos e Admins).
+ * Controlador REST responsável pela gestão de Empregados (Técnicos e Admins).
  * <p>
  * Disponibiliza endpoints CRUD básicos para o registo e listagem de recursos humanos
  * elegíveis para interagir com os armários inteligentes.
  */
 @RestController
-@RequestMapping("/collaborators")
-public class CollaboratorController {
+@RequestMapping("/employees")
+public class EmployeeController {
 
-    private final CollaboratorService collaboratorService;
+    private final EmployeeService employeeService;
 
-    public CollaboratorController(CollaboratorService collaboratorService) {
-        this.collaboratorService = collaboratorService;
+    public EmployeeController(EmployeeService employeeService) {
+        this.employeeService = employeeService;
     }
 
     /**
-     * Obtém a listagem integral de colaboradores ativos e inativos no sistema.
+     * Obtém a listagem integral de empregados ativos e inativos no sistema.
      *
-     * @return Lista contendo todos os registos {@link Collaborator}.
+     * @return Lista contendo todos os registos {@link Employee}.
      */
     @GetMapping
-    public List<Collaborator> getAll() { 
-        return collaboratorService.getAll(); 
+    public List<Employee> getAll() { 
+        return employeeService.getAll(); 
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Collaborator> getById(@PathVariable String id) {
+    public ResponseEntity<Employee> getById(@PathVariable String id) {
         try {
-            return ResponseEntity.ok(collaboratorService.getById(id));
+            return ResponseEntity.ok(employeeService.getById(id));
         } catch (Exception e) {
             return ResponseEntity.notFound().build();
         }
     }
 
     @PostMapping
-    public Collaborator create(@RequestBody Collaborator collaborator) {
-        return collaboratorService.create(collaborator);
+    public Employee create(@RequestBody Employee employee) {
+        return employeeService.create(employee);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Collaborator> update(@PathVariable String id, @RequestBody Collaborator updated) {
+    public ResponseEntity<Employee> update(@PathVariable String id, @RequestBody Employee updated) {
         try {
-            return ResponseEntity.ok(collaboratorService.update(id, updated));
+            return ResponseEntity.ok(employeeService.update(id, updated));
         } catch (Exception e) {
             return ResponseEntity.notFound().build();
         }
@@ -59,7 +59,7 @@ public class CollaboratorController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable String id) {
         try {
-            collaboratorService.delete(id);
+            employeeService.delete(id);
             return ResponseEntity.noContent().build();
         } catch (Exception e) {
             return ResponseEntity.notFound().build();
@@ -67,14 +67,14 @@ public class CollaboratorController {
     }
 
     /**
-     * GET /collaborators/{id}/exit-clearance
+     * GET /employees/{id}/exit-clearance
      * Verifica se o técnico tem ferramentas por devolver.
      * canExit:false bloqueia a saída do hangar.
      */
     @GetMapping("/{id}/exit-clearance")
     public ResponseEntity<?> exitClearance(@PathVariable String id) {
         try {
-            return ResponseEntity.ok(collaboratorService.checkExitClearance(id));
+            return ResponseEntity.ok(employeeService.checkExitClearance(id));
         } catch (Exception e) {
             return ResponseEntity.notFound().build();
         }

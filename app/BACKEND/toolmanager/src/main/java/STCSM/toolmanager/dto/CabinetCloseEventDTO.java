@@ -5,7 +5,7 @@ import java.util.List;
 
 @Data
 public class CabinetCloseEventDTO {
-    private String collaboratorId;
+    private String employeeId;
     private List<ToolStatusDTO> tools;
 
     @Data

@@ -38,13 +38,13 @@ export const allocateTool       = (toolId, cabinetId) =>
 export const deallocateTool     = (toolId, cabinetId) =>
   api(`/allocations/${toolId}/${cabinetId}`, { method:"DELETE" });
 
-// ── Collaborators ─────────────────────────────────────────────────────────────
-export const getCollaborators   = ()           => api("/collaborators");
-export const getCollaborator    = (id)         => api(`/collaborators/${id}`);
-export const createCollaborator = (body)       => api("/collaborators", { method:"POST", body:JSON.stringify(body) });
-export const updateCollaborator = (id, body)   => api(`/collaborators/${id}`, { method:"PUT", body:JSON.stringify(body) });
-export const deleteCollaborator = (id)         => api(`/collaborators/${id}`, { method:"DELETE" });
-export const exitClearance      = (id)         => api(`/collaborators/${id}/exit-clearance`);
+// ── Employees ─────────────────────────────────────────────────────────────────
+export const getEmployees       = ()           => api("/employees");
+export const getEmployee        = (id)         => api(`/employees/${id}`);
+export const createEmployee     = (body)       => api("/employees", { method:"POST", body:JSON.stringify(body) });
+export const updateEmployee     = (id, body)   => api(`/employees/${id}`, { method:"PUT", body:JSON.stringify(body) });
+export const deleteEmployee     = (id)         => api(`/employees/${id}`, { method:"DELETE" });
+export const exitClearance      = (id)         => api(`/employees/${id}/exit-clearance`);
 
 // ── Loans ─────────────────────────────────────────────────────────────────────
 export const getLoans           = ()           => api("/loans");

@@ -19,7 +19,7 @@ public class AuditLog {
     @Column(nullable = false)
     private String actionType;
 
-    /** Nome da entidade afetada, ex.: Tool, Cabinet, Collaborator. */
+    /** Nome da entidade afetada, ex.: Tool, Cabinet, Employee. */
     @Column(nullable = false)
     private String entityType;
 

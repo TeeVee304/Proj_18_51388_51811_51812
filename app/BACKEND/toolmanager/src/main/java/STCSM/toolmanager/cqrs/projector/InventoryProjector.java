@@ -2,11 +2,11 @@ package STCSM.toolmanager.cqrs.projector;
 
 import STCSM.toolmanager.cqrs.event.ToolReturnedEvent;
 import STCSM.toolmanager.cqrs.event.ToolWithdrawnEvent;
-import STCSM.toolmanager.model.Collaborator;
+import STCSM.toolmanager.model.Employee;
 import STCSM.toolmanager.model.Loan;
 import STCSM.toolmanager.model.LoanID;
 import STCSM.toolmanager.model.Tool;
-import STCSM.toolmanager.repository.CollaboratorRepository;
+import STCSM.toolmanager.repository.EmployeeRepository;
 import STCSM.toolmanager.repository.LoanRepository;
 import STCSM.toolmanager.repository.ToolRepository;
 import org.slf4j.Logger;
@@ -23,14 +23,14 @@ public class InventoryProjector {
 
     private final ToolRepository toolRepository;
     private final LoanRepository loanRepository;
-    private final CollaboratorRepository collaboratorRepository;
+    private final EmployeeRepository employeeRepository;
 
     public InventoryProjector(ToolRepository toolRepository,
                               LoanRepository loanRepository,
-                              CollaboratorRepository collaboratorRepository) {
+                              EmployeeRepository employeeRepository) {
         this.toolRepository = toolRepository;
         this.loanRepository = loanRepository;
-        this.collaboratorRepository = collaboratorRepository;
+        this.employeeRepository = employeeRepository;
     }
 
     @Async
@@ -40,9 +40,9 @@ public class InventoryProjector {
         log.info("Projecting ToolWithdrawnEvent for tool {}", event.toolId());
 
         Tool tool = toolRepository.findById(event.toolId()).orElse(null);
-        Collaborator collaborator = collaboratorRepository.findById(event.collaboratorId()).orElse(null);
+        Employee employee = employeeRepository.findById(event.employeeId()).orElse(null);
 
-        if (tool != null && collaborator != null) {
+        if (tool != null && employee != null) {
             // Update Tool status
             tool.setStatus(Tool.ToolStatus.IN_USE);
             tool.setLastUpdated(event.timestamp());
@@ -51,13 +51,13 @@ public class InventoryProjector {
             // Create Loan
             LoanID loanId = new LoanID();
             loanId.setToolId(tool.getId());
-            loanId.setCollaboratorId(collaborator.getId());
+            loanId.setEmployeeId(employee.getId());
             loanId.setWithdrawalDate(event.timestamp());
 
             Loan loan = new Loan();
             loan.setId(loanId);
             loan.setTool(tool);
-            loan.setCollaborator(collaborator);
+            loan.setEmployee(employee);
             loanRepository.save(loan);
         }
     }

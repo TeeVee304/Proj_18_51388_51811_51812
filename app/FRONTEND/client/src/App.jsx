@@ -3,7 +3,7 @@ import {
   GREEN, HERO_MAP,
   IconSearch, IconUser, IconTool, IconCabinet, IconUsers, IconClipboard, IconSwap,
 } from "./Shared";
-import { getCabinets, getTools, getCollaborators } from "./api";
+import { getCabinets, getTools, getEmployees } from "./api";
 import Dashboard from "./pages/Dashboard";
 import Closets   from "./pages/Closets";
 import Tools     from "./pages/Tools";
@@ -29,7 +29,7 @@ export default function App() {
 
   const reload = useCallback(async () => {
     try {
-      const [t, c, u] = await Promise.all([getTools(), getCabinets(), getCollaborators()]);
+      const [t, c, u] = await Promise.all([getTools(), getCabinets(), getEmployees()]);
       setTools(t);
       setCabinets(c);
       setUsers(u);

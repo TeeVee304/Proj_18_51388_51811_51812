@@ -14,8 +14,8 @@ public class AuthMethod {
     private String credentialId;
 
     @ManyToOne
-    @JoinColumn(name = "collaborator_id", nullable = false)
-    private Collaborator collaborator;
+    @JoinColumn(name = "employee_id", nullable = false)
+    private Employee employee;
 
     @Column(nullable = false)
     private LocalDateTime issuedAt;

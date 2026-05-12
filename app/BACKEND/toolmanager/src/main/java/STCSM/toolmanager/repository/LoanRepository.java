@@ -13,8 +13,8 @@ public interface LoanRepository extends JpaRepository<Loan, LoanID> {
     @Query("SELECT l FROM Loan l WHERE l.id.toolId = :toolId AND l.returnDate IS NULL")
     Optional<Loan> findOpenLoanByToolId(@Param("toolId") String toolId);
 
-    @Query("SELECT l FROM Loan l WHERE l.id.collaboratorId = :collaboratorId AND l.returnDate IS NULL")
-    List<Loan> findOpenLoansByCollaboratorId(@Param("collaboratorId") String collaboratorId);
+    @Query("SELECT l FROM Loan l WHERE l.id.employeeId = :employeeId AND l.returnDate IS NULL")
+    List<Loan> findOpenLoansByEmployeeId(@Param("employeeId") String employeeId);
 
     @Query("SELECT l FROM Loan l WHERE l.returnDate IS NULL")
     List<Loan> findAllOpenLoans();

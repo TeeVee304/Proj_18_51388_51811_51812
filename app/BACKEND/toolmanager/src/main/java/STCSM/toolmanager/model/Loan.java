@@ -18,9 +18,9 @@ public class Loan {
     private Tool tool;
 
     @ManyToOne
-    @MapsId("collaboratorId")
-    @JoinColumn(name = "collaborator_id", nullable = false)
-    private Collaborator collaborator;
+    @MapsId("employeeId")
+    @JoinColumn(name = "employee_id", nullable = false)
+    private Employee employee;
 
     private LocalDateTime returnDate;
 }

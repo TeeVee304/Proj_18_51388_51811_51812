@@ -7,7 +7,7 @@
 DELETE FROM loan;
 DELETE FROM allocation;
 DELETE FROM tool;
-DELETE FROM collaborator;
+DELETE FROM employee;
 DELETE FROM cabinet;
 
 -- ── ARMÁRIOS ─────────────────────────────────────────────────
@@ -17,12 +17,12 @@ INSERT INTO cabinet (id, location, mac_address, capacity, network_status, ip_add
   ('B1', 'Hangar 2 — Estruturas', 'AA:BB:CC:DD:EE:03',  8, 'ONLINE', NULL),
   ('B2', 'Hangar 2 — Motores',    'AA:BB:CC:DD:EE:04',  8, 'ONLINE', NULL);
 
--- ── COLABORADORES ────────────────────────────────────────────
-INSERT INTO collaborator (id, first_name, last_name, role, suspended) VALUES
+-- ── EMPREGADOS (Técnicos e Administradores) ──────────────────
+INSERT INTO employee (id, first_name, last_name, role, suspended) VALUES
   ('T001', 'Ana',    'Silva',    'TECHNICIAN', false),
   ('T002', 'Bruno',  'Costa',    'TECHNICIAN', false),
   ('T003', 'Diana',  'Ferreira', 'TECHNICIAN', false),
-  ('S001', 'Carlos', 'Melo',     'SUPERVISOR', false);
+  ('A001', 'Carlos', 'Melo',     'ADMIN',      false);
 
 -- ── FERRAMENTAS ──────────────────────────────────────────────
 -- Armário A1 (6 ferramentas)
@@ -89,7 +89,7 @@ INSERT INTO allocation (tool_id, cabinet_id, entry_date) VALUES
 -- ── VERIFICAÇÃO ──────────────────────────────────────────────
 SELECT 'Cabinets' as tabela, COUNT(*) as total FROM cabinet
 UNION ALL
-SELECT 'Collaborators', COUNT(*) FROM collaborator
+SELECT 'Employees', COUNT(*) FROM employee
 UNION ALL
 SELECT 'Tools', COUNT(*) FROM tool
 UNION ALL

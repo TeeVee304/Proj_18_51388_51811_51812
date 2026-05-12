@@ -74,7 +74,7 @@ export default function History() {
     .filter(l => {
       const q = search.toLowerCase();
       if (!q) return true;
-      const name = `${l.collaborator?.firstName || ""} ${l.collaborator?.lastName || ""}`.toLowerCase();
+      const name = `${l.employee?.firstName || ""} ${l.employee?.lastName || ""}`.toLowerCase();
       const desc = (l.tool?.description || "").toLowerCase();
       const id   = (l.tool?.id || "").toLowerCase();
       return name.includes(q) || desc.includes(q) || id.includes(q);
@@ -179,7 +179,7 @@ export default function History() {
                     </div>
                     <div style={{display:"flex",alignItems:"center",gap:12,marginTop:3,flexWrap:"wrap"}}>
                       <span style={{display:"flex",alignItems:"center",gap:4,fontSize:12,color:"#aaa",fontWeight:600}}>
-                        <IconUser/>{l.collaborator?.firstName} {l.collaborator?.lastName}
+                        <IconUser/>{l.employee?.firstName} {l.employee?.lastName}
                       </span>
                       <span style={{display:"flex",alignItems:"center",gap:4,fontSize:12,color:"#aaa",fontWeight:600}}>
                         <IconTool/>ID: {l.tool?.id || l.id?.toolId}

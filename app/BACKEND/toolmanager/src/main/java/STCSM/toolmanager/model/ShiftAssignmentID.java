@@ -8,7 +8,7 @@ import java.time.LocalDate;
 @Data
 @Embeddable
 public class ShiftAssignmentID implements Serializable {
-    private String collaboratorId;
+    private String employeeId;
     private Integer shiftId;
     private LocalDate assignmentDate;
 }

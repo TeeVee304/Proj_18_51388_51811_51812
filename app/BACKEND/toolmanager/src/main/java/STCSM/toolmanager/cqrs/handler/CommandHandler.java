@@ -7,7 +7,7 @@ import STCSM.toolmanager.dto.CabinetCloseEventDTO;
 import STCSM.toolmanager.model.DomainEvent;
 import STCSM.toolmanager.repository.EventStoreRepository;
 import STCSM.toolmanager.repository.ToolRepository;
-import STCSM.toolmanager.repository.CollaboratorRepository;
+import STCSM.toolmanager.repository.EmployeeRepository;
 import STCSM.toolmanager.repository.CabinetRepository;
 import tools.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
@@ -29,20 +29,20 @@ public class CommandHandler {
     
     // We only use these repositories for validation in the Command Handler
     private final CabinetRepository cabinetRepository;
-    private final CollaboratorRepository collaboratorRepository;
+    private final EmployeeRepository employeeRepository;
     private final ToolRepository toolRepository;
 
     public CommandHandler(EventStoreRepository eventStoreRepository,
                           ApplicationEventPublisher eventPublisher,
                           ObjectMapper objectMapper,
                           CabinetRepository cabinetRepository,
-                          CollaboratorRepository collaboratorRepository,
+                          EmployeeRepository employeeRepository,
                           ToolRepository toolRepository) {
         this.eventStoreRepository = eventStoreRepository;
         this.eventPublisher = eventPublisher;
         this.objectMapper = objectMapper;
         this.cabinetRepository = cabinetRepository;
-        this.collaboratorRepository = collaboratorRepository;
+        this.employeeRepository = employeeRepository;
         this.toolRepository = toolRepository;
     }
 
@@ -55,8 +55,8 @@ public class CommandHandler {
         if (!cabinetRepository.existsById(cabinetId)) {
             throw new IllegalArgumentException("Cabinet not found: " + cabinetId);
         }
-        if (!collaboratorRepository.existsById(eventDTO.getCollaboratorId())) {
-            throw new IllegalArgumentException("Collaborator not found: " + eventDTO.getCollaboratorId());
+        if (!employeeRepository.existsById(eventDTO.getEmployeeId())) {
+            throw new IllegalArgumentException("Employee not found: " + eventDTO.getEmployeeId());
         }
 
         LocalDateTime now = LocalDateTime.now();
@@ -73,7 +73,7 @@ public class CommandHandler {
                     ToolWithdrawnEvent withdrawnEvent = new ToolWithdrawnEvent(
                             toolStatus.getToolId(),
                             cabinetId,
-                            eventDTO.getCollaboratorId(),
+                            eventDTO.getEmployeeId(),
                             now
                     );
                     saveAndPublish(toolStatus.getToolId(), withdrawnEvent, "ToolWithdrawnEvent", now);
@@ -81,7 +81,7 @@ public class CommandHandler {
                     ToolReturnedEvent returnedEvent = new ToolReturnedEvent(
                             toolStatus.getToolId(),
                             cabinetId,
-                            eventDTO.getCollaboratorId(),
+                            eventDTO.getEmployeeId(),
                             now
                     );
                     saveAndPublish(toolStatus.getToolId(), returnedEvent, "ToolReturnedEvent", now);

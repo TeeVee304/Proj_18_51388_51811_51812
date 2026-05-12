@@ -88,7 +88,7 @@ public class CabinetController {
             @PathVariable String id,
             @RequestBody CabinetOpenEventDTO event) {
 
-        return ResponseEntity.ok("Cabinet " + id + " opened by " + event.getCollaboratorId());
+        return ResponseEntity.ok("Cabinet " + id + " opened by " + event.getEmployeeId());
     }
     @PostMapping("/{id}/events/close")
     public ResponseEntity<String> cabinetClosed(

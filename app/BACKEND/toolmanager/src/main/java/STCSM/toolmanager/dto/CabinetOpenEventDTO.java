@@ -4,5 +4,5 @@ import lombok.Data;
 
 @Data
 public class CabinetOpenEventDTO {
-    private String collaboratorId;
+    private String employeeId;
 }

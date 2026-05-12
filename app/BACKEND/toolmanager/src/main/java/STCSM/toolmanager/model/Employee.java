@@ -7,9 +7,9 @@ import java.time.LocalDateTime;
 
 @Data
 @Entity
-@Table(name = "collaborator")
+@Table(name = "employee")
 @SQLRestriction("deleted_at IS NULL")
-public class Collaborator {
+public class Employee {
 
     @Id
     private String id;

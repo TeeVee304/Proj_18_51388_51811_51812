@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { GREEN, ORANGE, ini, Modal, Field, inputStyle, btnGreen } from "../Shared";
-import { createCollaborator, deleteCollaborator } from "../api";
+import { GREEN, ini, Modal, Field, inputStyle, btnGreen } from "../Shared";
+import { createEmployee, deleteEmployee } from "../api";
 
 export default function Users({ users, tools, reload }) {
   const [modal,   setModal]   = useState(false);
@@ -13,7 +13,7 @@ export default function Users({ users, tools, reload }) {
     if (!form.id.trim() || !form.firstName.trim() || !form.lastName.trim())
       return alert("Preenche ID, nome e apelido.");
     try {
-      await createCollaborator({
+      await createEmployee({
         id: form.id.trim().toUpperCase(),
         firstName: form.firstName.trim(),
         lastName: form.lastName.trim(),
@@ -24,15 +24,15 @@ export default function Users({ users, tools, reload }) {
       setForm({ id:"", firstName:"", lastName:"", role:"TECHNICIAN" });
       setModal(false);
     } catch (e) {
-      alert("Erro ao criar técnico: " + e.message);
+      alert("Erro ao criar utilizador: " + e.message);
     }
   };
 
   const handleDelete = async (id) => {
-    if (!confirm("Remover colaborador " + id + "?")) return;
+    if (!confirm("Remover empregado " + id + "?")) return;
     setLoad(id, true);
     try {
-      await deleteCollaborator(id);
+      await deleteEmployee(id);
       await reload();
     } catch (e) {
       alert("Erro ao remover: " + e.message);
@@ -41,31 +41,29 @@ export default function Users({ users, tools, reload }) {
     }
   };
 
-  const roleLabel = (r) => r === "SUPERVISOR" ? "Supervisor" : "Técnico";
-  const roleBg    = (r) => r === "SUPERVISOR" ? "#f0f4ff" : "#f5f5f5";
-  const roleColor = (r) => r === "SUPERVISOR" ? "#3b5bdb" : "#555";
+  const roleLabel = (r) => r === "ADMIN" ? "Administrador" : "Técnico";
+  const roleBg    = (r) => r === "ADMIN" ? "#f0f4ff" : "#f5f5f5";
+  const roleColor = (r) => r === "ADMIN" ? "#3b5bdb" : "#555";
 
   return (
     <>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:22}}>
         <div>
-          <h2 style={{fontSize:22,fontWeight:900}}>Técnicos e Supervisores</h2>
-          <p style={{fontSize:13,color:"#aaa",marginTop:3,fontWeight:500}}>Gestão de colaboradores</p>
+          <h2 style={{fontSize:22,fontWeight:900}}>Técnicos e Administradores</h2>
+          <p style={{fontSize:13,color:"#aaa",marginTop:3,fontWeight:500}}>Gestão de empregados</p>
         </div>
-        <button onClick={() => setModal(true)} style={btnGreen}>+ Novo Técnico</button>
+        <button onClick={() => setModal(true)} style={btnGreen}>+ Novo Empregado</button>
       </div>
 
       {users.length === 0 && (
         <div style={{background:"white",borderRadius:14,padding:48,textAlign:"center",boxShadow:"0 2px 8px rgba(0,0,0,.07)"}}>
           <div style={{fontSize:32,marginBottom:10,color:"#ddd"}}>👤</div>
-          <div style={{fontSize:15,fontWeight:800,color:"#ccc"}}>Sem colaboradores registados</div>
+          <div style={{fontSize:15,fontWeight:800,color:"#ccc"}}>Sem empregados registados</div>
         </div>
       )}
 
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(260px,1fr))",gap:20}}>
         {users.map(u => {
-          // Ferramentas IN_USE associadas a este colaborador via loans (não disponível aqui sem /loans)
-          // O dashboard de ferramentas em uso usa currentStatus no backend
           const fullName = `${u.firstName} ${u.lastName}`;
           return (
             <div key={u.id} className="ucard" style={{background:"white",borderRadius:14,boxShadow:"0 2px 8px rgba(0,0,0,.07)",padding:24,position:"relative"}}>
@@ -96,7 +94,7 @@ export default function Users({ users, tools, reload }) {
         })}
       </div>
 
-      <Modal open={modal} onClose={() => setModal(false)} title="Novo Colaborador">
+      <Modal open={modal} onClose={() => setModal(false)} title="Novo Empregado">
         <Field label="ID">
           <input value={form.id} onChange={e => setForm(f => ({...f, id:e.target.value}))} placeholder="ex: T004" style={inputStyle}/>
         </Field>
@@ -109,10 +107,10 @@ export default function Users({ users, tools, reload }) {
         <Field label="Função">
           <select value={form.role} onChange={e => setForm(f => ({...f, role:e.target.value}))} style={inputStyle}>
             <option value="TECHNICIAN">Técnico</option>
-            <option value="SUPERVISOR">Supervisor</option>
+            <option value="ADMIN">Administrador</option>
           </select>
         </Field>
-        <button onClick={handleAdd} style={{width:"100%",padding:13,fontSize:14,...btnGreen}}>Adicionar Colaborador</button>
+        <button onClick={handleAdd} style={{width:"100%",padding:13,fontSize:14,...btnGreen}}>Adicionar Empregado</button>
       </Modal>
     </>
   );

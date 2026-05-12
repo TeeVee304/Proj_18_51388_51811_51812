@@ -9,6 +9,6 @@ import java.time.LocalDateTime;
 @Embeddable
 public class LoanID implements Serializable {
     private String toolId;
-    private String collaboratorId;
+    private String employeeId;
     private LocalDateTime withdrawalDate;
 }
