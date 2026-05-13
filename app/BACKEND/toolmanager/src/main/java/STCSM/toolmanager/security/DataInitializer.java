@@ -11,11 +11,9 @@ import org.springframework.stereotype.Component;
 
 /**
  * Runs at startup. Creates default SUPERVISOR user if none exists.
- *
  * This guarantees the BCrypt hash ALWAYS matches the password — no manual
  * SQL hash generation needed.
- *
- * ⚠️ In production: remove or replace this with a secure onboarding flow.
+ * In production: remove or replace this with a secure onboarding flow.
  */
 @Component
 public class DataInitializer implements ApplicationRunner {
@@ -44,9 +42,9 @@ public class DataInitializer implements ApplicationRunner {
             supervisor.setRole(Collaborator.Role.SUPERVISOR);
             supervisor.setSuspended(false);
             repository.save(supervisor);
-            log.info("✅ Default supervisor created: username='supervisor' / password='supervisor123'");
         }
 
+        System.out.println("HASH: " + passwordEncoder.encode("supervisor123"));
         // Technician test users (no dashboard access — hardware HMAC only)
         createTechnicianIfMissing("T001", "Ana",   "Silva",   "ana.silva");
         createTechnicianIfMissing("T002", "Bruno", "Costa",   "bruno.costa");
@@ -64,7 +62,6 @@ public class DataInitializer implements ApplicationRunner {
             tech.setRole(Collaborator.Role.TECHNICIAN);
             tech.setSuspended(false);
             repository.save(tech);
-            log.info("✅ Technician created: id='{}' username='{}'", id, username);
         }
     }
 }

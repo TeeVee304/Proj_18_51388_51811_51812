@@ -10,19 +10,20 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
+
+import java.util.Base64;
+import java.util.concurrent.TimeUnit;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 
-/**
- * Filter for Hardware/Cabinet events.
- * 
- * Instead of JWT, it uses HMAC SHA-256 to verify message integrity and origin.
- * If valid, it assigns ROLE_TECHNICIAN to the request.
- */
+
 @Component
 public class HmacSecurityFilter extends OncePerRequestFilter {
 
@@ -30,28 +31,41 @@ public class HmacSecurityFilter extends OncePerRequestFilter {
     private final HmacService hmacService;
     private final AuditService auditService;
     private final String sharedSecret;
+    private final Cache<String, Boolean> usedNonces = Caffeine.newBuilder().expireAfterWrite(5, TimeUnit.MINUTES).maximumSize(10_000).build();
 
-    public HmacSecurityFilter(HmacService hmacService, 
-                              AuditService auditService,
-                              @Value("${stcsm.security.hmac-secret}") String sharedSecret) {
+    public HmacSecurityFilter(HmacService hmacService, AuditService auditService, @Value("${stcsm.security.hmac-secret}") String sharedSecret) {
         this.hmacService = hmacService;
         this.auditService = auditService;
         this.sharedSecret = sharedSecret;
     }
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
-            throws ServletException, IOException {
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
+
+        // Se já estiver autenticado (por JWT), ignoramos a verificação HMAC (permite Swagger e Dashboard)
+        if (SecurityContextHolder.getContext().getAuthentication() != null &&
+            SecurityContextHolder.getContext().getAuthentication().isAuthenticated()) {
+            filterChain.doFilter(request, response);
+            return;
+        }
 
         String path = request.getRequestURI();
         String signature = request.getHeader("X-STC-Signature");
         String timestamp = request.getHeader("X-STC-Timestamp");
-        
-        if (path.startsWith("/cabinets") || path.startsWith("/collaborators")) {
-            logger.info("HMAC Check - Path: {}, Sig: {}, TS: {}", path, signature, timestamp);
-        }
+        String nonce = request.getHeader("X-STC-Nonce"); // para prevenir uso de mesmo pedido HMAC reenviado N vezes
+        System.out.println("\nX-STC-Signature: " + signature);
+        System.out.println("\nX-STC-timestamp: " + timestamp);
+        System.out.println("\nX-STC-nonce: " + nonce);
 
-        // Apply HMAC check if headers are present
+
+        if (path.startsWith("/cabinets") || path.startsWith("/collaborators")) {
+            if (signature == null || timestamp == null || nonce == null) {
+                auditService.log("HARDWARE", "SECURITY_FAILURE", path, "FAILURE", "Missing HMAC headers", request);
+                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                response.getWriter().write("Missing HMAC headers");
+                return;
+            }
+        }
         if (signature != null && timestamp != null) {
             CachedBodyHttpServletRequest wrappedRequest = new CachedBodyHttpServletRequest(request);
 
@@ -73,32 +87,47 @@ public class HmacSecurityFilter extends OncePerRequestFilter {
                 return;
             }
 
-            String body = new String(wrappedRequest.getCachedBody(), StandardCharsets.UTF_8);
-            String dataToVerify = timestamp + body;
-            
+
+            if (nonce == null || nonce.isBlank()) {
+                auditService.log("HARDWARE", "SECURITY_FAILURE", path, "FAILURE", "Missing nonce", request);
+                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                response.getWriter().write("Missing X-STC-Nonce");
+                return;
+            }
+            if (usedNonces.getIfPresent(nonce) != null) {
+                auditService.log("HARDWARE", "SECURITY_FAILURE", path, "FAILURE", "Replay detected: nonce=" + nonce, request);
+                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                response.getWriter().write("Replay detected");
+                return;
+            }
+
+
+            byte[] bodyBytes = wrappedRequest.getCachedBody();
+
+            String body = new String(bodyBytes, StandardCharsets.UTF_8);
+
+            String dataToVerify = timestamp + nonce + body;
+
+
+            System.out.println("\n----BACKEND DATA = " + dataToVerify);
+            System.out.println("\n-----RECEIVED SIGN = " + signature);
+
             if (hmacService.verifyHmac(dataToVerify, sharedSecret, signature)) {
+                usedNonces.put(nonce, Boolean.TRUE);
                 logger.info("HMAC validation success for path: {}", path);
-                // We could also audit the success here if desired, but usually we audit the specific event in the controller.
-                
-                // HMAC is valid! We set the security context so Spring Security sees this as authenticated.
-                // We use a dummy principal "HARDWARE" and role "TECHNICIAN".
-                UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
-                        "HARDWARE", 
-                        null, 
-                        Collections.singletonList(new SimpleGrantedAuthority("ROLE_TECHNICIAN"))
-                );
+
+                UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken("HARDWARE", null, Collections.singletonList(new SimpleGrantedAuthority("ROLE_TECHNICIAN")));
                 SecurityContextHolder.getContext().setAuthentication(auth);
-                
+
                 filterChain.doFilter(wrappedRequest, response);
             } else {
                 logger.error("HMAC validation failure for path: {}. Signature: {}. Timestamp: {}", path, signature, timestamp);
                 auditService.log("HARDWARE", "SECURITY_FAILURE", path, "FAILURE", "Invalid HMAC signature", request);
                 response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                 response.getWriter().write("Invalid HMAC Signature");
-                return; // INTERRUPT EXECUTION HERE
+                return;
             }
         } else {
-            // No HMAC headers, proceed to other filters (like JWT)
             filterChain.doFilter(request, response);
         }
     }

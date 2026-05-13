@@ -1,5 +1,8 @@
-package STCSM.toolmanager.security;
+package STCSM.toolmanager.security.config;
 
+import STCSM.toolmanager.security.CustomUserDetailsService;
+import STCSM.toolmanager.security.HmacSecurityFilter;
+import STCSM.toolmanager.security.JwtAuthenticationFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -8,6 +11,7 @@ import org.springframework.security.config.annotation.authentication.configurati
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -59,7 +63,10 @@ public class SecurityConfig {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(List.of("http://localhost:5173", "http://localhost:3000"));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(List.of("*"));
+        config.setAllowedHeaders(List.of(
+                "Authorization", "Content-Type",
+                "X-STC-Signature", "X-STC-Timestamp", "X-STC-Nonce"
+        ));
         config.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
@@ -67,24 +74,35 @@ public class SecurityConfig {
         return source;
     }
 
+
+    //filtros que permite o envio de pedidos e pacotes
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
-            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-            .csrf(csrf -> csrf.disable())
-            .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .authenticationProvider(authenticationProvider())
-            .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/auth/login").permitAll()
-                .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll() // permite o sweggerUI, mas por defeito deve se tirar
-                // Hardware events, cabinet data and collaborator list require TECHNICIAN or SUPERVISOR role
-                .requestMatchers("/cabinets", "/cabinets/**", "/collaborators", "/collaborators/**").hasAnyRole("TECHNICIAN", "SUPERVISOR")
-                // Dashboard and other management require SUPERVISOR role (set by JWT filter)
-                .anyRequest().hasRole("SUPERVISOR")
-            )
-            // HMAC first (hardware), then JWT (dashboard)
-            .addFilterBefore(hmacFilter, UsernamePasswordAuthenticationFilter.class)
-            .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                .csrf(AbstractHttpConfigurer::disable)
+                .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .headers(headers -> headers
+                        .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'self'"))
+                        .httpStrictTransportSecurity(hsts -> hsts
+                                .includeSubDomains(true)
+                                .maxAgeInSeconds(31536000))
+                )
+                .authenticationProvider(authenticationProvider())
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/auth/login").permitAll()
+                        .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll() // permite o sweggerUI, mas por defeito deve se tirar
+
+
+                        // Hardware events, cabinet data and collaborator list require TECHNICIAN or SUPERVISOR role
+                        .requestMatchers("/cabinets", "/cabinets/**", "/collaborators", "/collaborators/**").hasAnyRole("TECHNICIAN", "SUPERVISOR")
+
+                        // Dashboard and other management require SUPERVISOR role (set by JWT filter)
+                        .anyRequest().hasRole("SUPERVISOR")
+                )
+                // JWT first (dashboard/swagger), then HMAC (hardware)
+                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(hmacFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }

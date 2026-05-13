@@ -37,7 +37,10 @@ public class CustomUserDetailsService implements UserDetailsService {
         if (collaborator.getRole() != Collaborator.Role.SUPERVISOR) {
             throw new UsernameNotFoundException("Access denied — only SUPERVISOR can login");
         }
-
+        System.out.println("Loading user: " + username);
+        System.out.println("Found: " + collaborator.getUsername() + " role: " + collaborator.getRole());
+        System.out.println("Password match test: " + (collaborator.getPassword() != null));
+        System.out.println("Password hash from DB: " + collaborator.getPassword());
         return new User(
                 collaborator.getUsername(),
                 collaborator.getPassword(),

@@ -23,6 +23,7 @@ import threading
 import hmac
 import hashlib
 import os
+import uuid, hmac, hashlib, base64, time
 
 try:
     from flask import Flask, request as flask_request, jsonify
@@ -39,18 +40,20 @@ API_CABINETS = f"{API_BASE}/cabinets"
 LOCK_SERVER_PORT = 5000
 HR_SYNC_URL = f"{API_BASE}/collaborators"
 
-# Carregar Segredo HMAC do .env se existir
-def _load_hmac_secret():
-    default_secret = "stcsm_default_hmac_secret_change_me"
-    env_path = os.path.join(os.path.dirname(__file__), "..", "..", ".env")
-    if os.path.exists(env_path):
-        with open(env_path, "r") as f:
-            for line in f:
-                if line.startswith("HMAC_SECRET="):
-                    return line.split("=")[1].strip()
-    return os.getenv("HMAC_SECRET", default_secret)
+def _load_hmac_secret() -> str:
+    secret = os.getenv("HMAC_SECRET", "")
+    if not secret:
+        raise RuntimeError("Variavel de ambiente HMAC_SECRET nao definida.")
+    return secret
 
 HMAC_SECRET = _load_hmac_secret()
+
+print("HMAC_SECRET desencriptado:", repr(HMAC_SECRET))
+
+# HMAC_SECRET = "813fa00fd73d97a9fc27b4f514e50bc5d38939a6b61fed27d66bbe029b5ad94631c715b64a677fd3aaf58283648c960b03b80383d3221d03ec39cfb1d0c52b30"
+#ERRO ESTA NA CAHVE QUE NÃO É DESENCRIPTADA
+
+
 
 GREEN = "#6DC02E"
 GREEN_DARK = "#4a8a1e"
@@ -349,23 +352,6 @@ class CabinetSimulator(tk.Tk):
             return None
         return val.split("—")[0].strip()
 
-    def _fetch_cabinet_tools(self, cid):
-        url = f"{API_CABINETS}/{cid}/tools"
-        try:
-            timestamp = str(int(datetime.now().timestamp() * 1000))
-            signature = self._generate_hmac(timestamp, "") # GET has no body
-            headers = {"X-STC-Signature": signature, "X-STC-Timestamp": timestamp}
-
-            r = requests.get(url, timeout=3, headers=headers)
-            r.raise_for_status()
-            tools = r.json()
-            self.after(0, lambda: self._update_tools_ui(cid, tools, True))
-        except Exception as e:
-            err_msg = str(e)
-            tools = MOCK_CABINET_TOOLS.get(cid, [])
-            self.after(0, lambda: self._update_tools_ui(cid, tools, False))
-            self.after(0, lambda: self._log(f"  /cabinets/{cid}/tools mock ({err_msg})", color="orange"))
-
     def _update_tools_ui(self, cid, tools, from_api):
         self.current_tools = tools
         src = "API" if from_api else "mock"
@@ -434,14 +420,45 @@ class CabinetSimulator(tk.Tk):
         self._log("A carregar dados...", color="grey")
         threading.Thread(target=self._fetch_global, daemon=True).start()
 
+    def _hmac_get_headers(self, body=""):
+        timestamp = str(int(time.time() * 1000))
+        nonce = str(uuid.uuid4())
+        signature = self._generate_hmac(timestamp, nonce, body)
+        return {
+            "X-STC-Signature": signature,
+            "X-STC-Timestamp": timestamp,
+            "X-STC-Nonce": nonce,
+        }
+
+    def _generate_hmac(self, timestamp, nonce, body):
+        data = f"{timestamp}{nonce}{body}"
+        signature = hmac.new(
+            HMAC_SECRET.encode("utf-8"),
+            data.encode("utf-8"),
+            hashlib.sha256
+        ).digest()
+        print("\n SEGREDO HAMAAAC----", HMAC_SECRET)
+        return base64.b64encode(signature).decode("utf-8")
+
+    def _fetch_cabinet_tools(self, cid):
+        url = f"{API_CABINETS}/{cid}/tools"
+        try:
+            r = requests.get(url, timeout=3, headers=self._hmac_get_headers())
+            r.raise_for_status()
+            tools = r.json()
+            self.after(0, lambda: self._update_tools_ui(cid, tools, True))
+        except Exception as e:
+            err_msg = str(e)
+            tools = MOCK_CABINET_TOOLS.get(cid, [])
+            self.after(0, lambda: self._update_tools_ui(cid, tools, False))
+            self.after(0, lambda: self._log(f"  /cabinets/{cid}/tools mock ({err_msg})", color="orange"))
+
     def _fetch_global(self):
         all_ok = True
 
         # Helper for GET with HMAC
         def get_with_hmac(url):
-            ts = str(int(datetime.now().timestamp() * 1000))
-            sig = self._generate_hmac(ts, "")
-            return requests.get(url, timeout=3, headers={"X-STC-Signature": sig, "X-STC-Timestamp": ts})
+            return requests.get(url, timeout=3, headers=self._hmac_get_headers())
 
         try:
             r = get_with_hmac(API_COLLABORATORS)
@@ -528,16 +545,6 @@ class CabinetSimulator(tk.Tk):
         self.after(0, lambda: self._log(f"  RH sync: {added} novos colaboradores", color="green"))
         self.after(0, self._load_data_from_api)
 
-    def _generate_hmac(self, timestamp, body):
-        data = f"{timestamp}{body}"
-        signature = hmac.new(
-            HMAC_SECRET.encode("utf-8"),
-            data.encode("utf-8"),
-            hashlib.sha256
-        ).digest()
-        import base64
-        return base64.b64encode(signature).decode("utf-8")
-
     # ─── ENVIAR EVENTO ───────────────────────────────────────────────────────
 
     def _send_event(self):
@@ -591,21 +598,29 @@ class CabinetSimulator(tk.Tk):
 
     def _do_post(self, url, payload, refresh_cid):
         try:
-            # Importante: usar separators=(',', ':') para evitar espacos no JSON (formato canonico)
             body = json.dumps(payload, separators=(',', ':'))
-            timestamp = str(int(datetime.now().timestamp() * 1000))
-            signature = self._generate_hmac(timestamp, body)
+            print("\n---------SIMULADOR BODY", body)
 
+            timestamp = str(int(time.time() * 1000))
+            print("\n---------SIMULADOR timespamp", timestamp)
+
+            nonce = str(uuid.uuid4())
+            print("\n---------SIMULADOR nonce", nonce)
+
+            signature = self._generate_hmac(timestamp, nonce, body)
+            print("\n----------SIMULADOR signature", signature)
+
+            print("\n-------CLIENT DATA COMPLETA CONCATENAO", f"{timestamp}{nonce}{body}")
             headers = {
                 "Content-Type": "application/json",
                 "X-STC-Signature": signature,
-                "X-STC-Timestamp": timestamp
+                "X-STC-Timestamp": timestamp,
+                "X-STC-Nonce": nonce,
             }
 
             r = requests.post(url, data=body, timeout=5, headers=headers)
             if r.status_code in (200, 201):
                 self.after(0, lambda: self._log(f"  OK HTTP {r.status_code}: {r.text[:120]}", color="green"))
-                # Apos close, recarrega ferramentas para mostrar status atualizado
                 if refresh_cid:
                     self.after(800, lambda: self._fetch_cabinet_tools(refresh_cid))
             else:

@@ -1,5 +1,6 @@
 package STCSM.toolmanager.controller;
 
+import STCSM.toolmanager.dto.CollaboratorDTO;
 import STCSM.toolmanager.model.Collaborator;
 import STCSM.toolmanager.model.Loan;
 import STCSM.toolmanager.repository.CollaboratorRepository;
@@ -24,12 +25,15 @@ public class CollaboratorController {
     }
 
     @GetMapping
-    public List<Collaborator> getAll() { return repo.findAll(); }
+    @PreAuthorize("hasAnyRole('SUPERVISOR', 'TECHNICIAN')")
+    public List<CollaboratorDTO> getAll() {
+        return repo.findAll().stream().map(CollaboratorDTO::from).toList();
+    }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Collaborator> getById(@PathVariable String id) {
-        return repo.findById(id).map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    @PreAuthorize("hasAnyRole('SUPERVISOR', 'TECHNICIAN')")
+    public ResponseEntity<CollaboratorDTO> getById(@PathVariable String id) {
+        return repo.findById(id).map(c -> ResponseEntity.ok(CollaboratorDTO.from(c))).orElse(ResponseEntity.notFound().build());
     }
 
     @PostMapping
@@ -51,6 +55,8 @@ public class CollaboratorController {
         return ResponseEntity.noContent().build();
     }
 
+
+
     /**
      * GET /collaborators/{id}/exit-clearance
      * Verifica se o técnico tem ferramentas por devolver.
@@ -62,13 +68,7 @@ public class CollaboratorController {
 
         List<Loan> openLoans = loanRepository.findOpenLoansByCollaboratorId(id);
 
-        List<Map<String, String>> pending = openLoans.stream()
-                .map(l -> Map.of(
-                        "toolId",          l.getTool().getId(),
-                        "description",     l.getTool().getDescription(),
-                        "withdrawalDate",  l.getId().getWithdrawalDate().toString()
-                ))
-                .toList();
+        List<Map<String, String>> pending = openLoans.stream().map(l -> Map.of("toolId", l.getTool().getId(), "description", l.getTool().getDescription(), "withdrawalDate", l.getId().getWithdrawalDate().toString())).toList();
 
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("collaboratorId", id);

@@ -6,6 +6,7 @@ import STCSM.toolmanager.dto.CabinetCloseEventDTO;
 import STCSM.toolmanager.dto.CabinetOpenEventDTO;
 import STCSM.toolmanager.security.AuditService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
@@ -123,10 +124,10 @@ public class CabinetController {
     }
 
     @PostMapping("/{id}/events/open")
-    @PreAuthorize("hasRole('TECHNICIAN')") 
+    @PreAuthorize("hasAnyRole('TECHNICIAN', 'SUPERVISOR')") 
     public ResponseEntity<String> cabinetOpened(
             @PathVariable String id,
-            @RequestBody CabinetOpenEventDTO event) {
+            @Valid @RequestBody CabinetOpenEventDTO event) {
 
         if (!repo.existsById(id)) return ResponseEntity.notFound().build();
         if (!collaboratorRepository.existsById(event.getCollaboratorId())) {
@@ -139,10 +140,10 @@ public class CabinetController {
     }
 
     @PostMapping("/{id}/events/close")
-    @PreAuthorize("hasRole('TECHNICIAN')") 
+    @PreAuthorize("hasAnyRole('TECHNICIAN', 'SUPERVISOR')") 
     public ResponseEntity<String> cabinetClosed(
             @PathVariable String id,
-            @RequestBody CabinetCloseEventDTO event) {
+            @Valid @RequestBody CabinetCloseEventDTO event) {
 
         if (!repo.existsById(id)) return ResponseEntity.notFound().build();
 

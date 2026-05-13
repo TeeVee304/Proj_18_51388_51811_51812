@@ -1,160 +1,351 @@
-import { useState } from "react";
-import { login } from "../api";
-import { GREEN } from "../Shared";
+import {useState} from "react";
+import {login} from "../api";
 
-export default function Login({ onLoginSuccess }) {
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+// TAP Air Portugal official palette (flytap.com)
+const GREEN = "#4CAF1A";
+const GREEN_DARK = "#3A8E12";
+const DARK = "#1A1A1A";
+const GRAY_TEXT = "#6B7280";
+const BORDER = "#E5E7EB";
+const BG_LEFT = "#F0F7EB";
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError("");
-    setLoading(true);
+const styles = {
+    body: {
+        margin: 0,
+        padding: 0,
+        minHeight: "100vh",
+        display: "flex",
+        fontFamily: "'Mulish', sans-serif",
+        background: "#FFFFFF",
+    },
 
-    try {
-      const data = await login(username, password);
-      localStorage.setItem("stcsm_token", data.token);
-      localStorage.setItem("stcsm_user", JSON.stringify({ 
-        username: data.username, 
-        role: data.role 
-      }));
-      onLoginSuccess(data);
-    } catch (err) {
-      setError(err.message || "Falha na autenticação");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return (
-    <div style={{
-      minHeight: "100vh",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      background: "linear-gradient(135deg, #163008 0%, #0a1a04 100%)",
-      fontFamily: "'Mulish', sans-serif"
-    }}>
-      <div style={{
-        background: "white",
-        padding: "40px",
-        borderRadius: "24px",
-        boxShadow: "0 20px 60px rgba(0,0,0,0.3)",
-        width: "100%",
-        maxWidth: "400px",
+    // ── Left panel ────────────────────────────────────────
+    leftPanel: {
+        flex: 1,
+        background: BG_LEFT,
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "space-between",
+        padding: "40px 56px",
         position: "relative",
-        overflow: "hidden"
-      }}>
-        {/* Acento de Design */}
-        <div style={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          width: "100%",
-          height: "6px",
-          background: GREEN
-        }} />
+        overflow: "hidden",
+    }, leftDecorCircle: {
+        position: "absolute",
+        bottom: "-120px",
+        left: "-80px",
+        width: "420px",
+        height: "420px",
+        borderRadius: "50%",
+        background: "rgba(76,175,26,0.10)",
+        pointerEvents: "none",
+    }, leftDecorCircle2: {
+        position: "absolute",
+        top: "-60px",
+        right: "-100px",
+        width: "280px",
+        height: "280px",
+        borderRadius: "50%",
+        background: "rgba(76,175,26,0.07)",
+        pointerEvents: "none",
+    }, leftBrand: {
+        display: "flex", alignItems: "center", gap: "10px", position: "relative", zIndex: 1,
+    }, logoImg: {
+        height: "44px", objectFit: "contain",
+    }, brandSeparator: {
+        width: "1px", height: "28px", background: "#C8DFB8",
+    }, brandText: {
+        display: "flex", flexDirection: "column", lineHeight: 1.2,
+    }, brandName: {
+        fontSize: "12px", fontWeight: 800, color: DARK, letterSpacing: "1.5px", textTransform: "uppercase",
+    }, brandSub: {
+        fontSize: "10px",
+        fontWeight: 600,
+        color: GREEN_DARK,
+        letterSpacing: "1px",
+        textTransform: "uppercase",
+        marginTop: "1px",
+    }, leftHero: {
+        flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", position: "relative", zIndex: 1,
+    }, heroChip: {
+        display: "inline-flex",
+        alignItems: "center",
+        gap: "6px",
+        background: "rgba(76,175,26,0.14)",
+        color: GREEN_DARK,
+        fontSize: "11px",
+        fontWeight: 800,
+        letterSpacing: "1.5px",
+        textTransform: "uppercase",
+        padding: "5px 12px",
+        borderRadius: "100px",
+        marginBottom: "24px",
+        width: "fit-content",
+    }, chipDot: {
+        width: "6px", height: "6px", borderRadius: "50%", background: GREEN, flexShrink: 0,
+    }, heroTitle: {
+        fontSize: "46px", fontWeight: 900, color: DARK, lineHeight: 1.1, marginBottom: "20px", letterSpacing: "-1px",
+    }, heroTitleAccent: {
+        color: GREEN,
+    }, heroDesc: {
+        fontSize: "15px", color: GRAY_TEXT, fontWeight: 400, lineHeight: 1.7, maxWidth: "360px",
+    }, leftFooter: {
+        fontSize: "11px", color: "#9CA3AF", fontWeight: 600, position: "relative", zIndex: 1,
+    },
 
-        <div style={{ textAlign: "center", marginBottom: "32px" }}>
-          <img
-            src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhI3nCEjr5r7Q44CgrE6rAWzW7kgXsxtBQ-bnwk6GNdrY6Fg18VpkJ5RynIa4iQPIKbW4tlFndnODJdILrHLNhe-Z_bMoVHLcd7AySxUqcZeBQTjiyMC9Kg-q1X3X8pepA8Vb3KkxOzpN8/s1600/logo_TAP_ME.gif"
-            style={{ height: "48px", marginBottom: "16px" }}
-            alt="TAP ME"
-          />
-          <h2 style={{ fontSize: "24px", fontWeight: 900, color: "#1A1A1A", margin: 0 }}>STCSM Manager</h2>
-          <p style={{ color: "#888", fontSize: "14px", marginTop: "8px", fontWeight: 600 }}>Identifique-se para aceder ao sistema</p>
-        </div>
+    // ── Right panel ───────────────────────────────────────
+    rightPanel: {
+        width: "460px",
+        minHeight: "100vh",
+        background: "#FFFFFF",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "center",
+        padding: "56px 52px",
+        borderLeft: "1px solid " + BORDER,
+        position: "relative",
+    }, topBar: {
+        position: "absolute", top: 0, left: 0, right: 0, height: "4px", background: GREEN,
+    }, formHeader: {
+        marginBottom: "36px",
+    }, formLabel: {
+        fontSize: "11px",
+        fontWeight: 800,
+        color: GREEN,
+        letterSpacing: "2px",
+        textTransform: "uppercase",
+        marginBottom: "8px",
+    }, formTitle: {
+        fontSize: "26px", fontWeight: 900, color: DARK, lineHeight: 1.2, letterSpacing: "-0.5px",
+    }, fieldGroup: {
+        marginBottom: "18px",
+    }, label: {
+        display: "block",
+        fontSize: "11px",
+        fontWeight: 800,
+        color: "#9CA3AF",
+        letterSpacing: "1.5px",
+        textTransform: "uppercase",
+        marginBottom: "8px",
+    }, input: {
+        width: "100%",
+        padding: "13px 16px",
+        background: "#F9FAFB",
+        border: "1.5px solid " + BORDER,
+        borderRadius: "10px",
+        fontFamily: "'Mulish', sans-serif",
+        fontSize: "15px",
+        fontWeight: 600,
+        color: DARK,
+        outline: "none",
+        boxSizing: "border-box",
+        transition: "border-color 0.2s, background 0.2s, box-shadow 0.2s",
+    }, inputFocus: {
+        borderColor: GREEN, background: "#FFFFFF", boxShadow: "0 0 0 3px rgba(76,175,26,0.12)",
+    }, errorBox: {
+        background: "#FEF2F2",
+        border: "1.5px solid #FECACA",
+        borderLeft: "3px solid #EF4444",
+        padding: "11px 14px",
+        borderRadius: "8px",
+        fontSize: "13px",
+        color: "#B91C1C",
+        fontWeight: 700,
+        marginBottom: "4px",
+    }, btnSubmit: {
+        width: "100%",
+        padding: "15px 20px",
+        background: GREEN,
+        color: "#FFFFFF",
+        border: "none",
+        borderRadius: "10px",
+        fontFamily: "'Mulish', sans-serif",
+        fontSize: "15px",
+        fontWeight: 900,
+        letterSpacing: "0.5px",
+        cursor: "pointer",
+        marginTop: "28px",
+        transition: "background 0.2s, transform 0.15s, box-shadow 0.2s",
+        boxShadow: "0 4px 14px rgba(76,175,26,0.30)",
+    }, divider: {
+        height: "1px", background: BORDER, margin: "28px 0",
+    }, rightFooter: {
+        display: "flex", alignItems: "center", justifyContent: "space-between",
+    }, versionTag: {
+        fontSize: "11px", color: "#D1D5DB", fontWeight: 700,
+    }, badge: {
+        display: "flex",
+        alignItems: "center",
+        gap: "5px",
+        fontSize: "11px",
+        color: "#9CA3AF",
+        fontWeight: 700,
+        background: "#F3F4F6",
+        padding: "4px 10px",
+        borderRadius: "100px",
+    }, badgeDot: {
+        width: "5px", height: "5px", borderRadius: "50%", background: GREEN, flexShrink: 0,
+    },
+};
 
-        <form onSubmit={handleSubmit}>
-          <div style={{ marginBottom: "20px" }}>
-            <label style={{ display: "block", fontSize: "12px", fontWeight: 800, color: "#AAA", textTransform: "uppercase", marginBottom: "8px", letterSpacing: "0.5px" }}>Utilizador</label>
-            <input
-              type="text"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              required
-              style={{
-                width: "100%",
-                padding: "14px 18px",
-                borderRadius: "12px",
-                border: "2px solid #EEE",
-                outline: "none",
-                fontSize: "15px",
-                fontWeight: 600,
-                transition: "border-color 0.2s"
-              }}
-              onFocus={(e) => e.target.style.borderColor = GREEN}
-              onBlur={(e) => e.target.style.borderColor = "#EEE"}
-            />
-          </div>
+function Login({onLoginSuccess}) {
+    const [username, setUsername] = useState("");
+    const [password, setPassword] = useState("");
+    const [error, setError] = useState("");
+    const [loading, setLoading] = useState(false);
+    const [focusedField, setFocusedField] = useState(null);
 
-          <div style={{ marginBottom: "24px" }}>
-            <label style={{ display: "block", fontSize: "12px", fontWeight: 800, color: "#AAA", textTransform: "uppercase", marginBottom: "8px", letterSpacing: "0.5px" }}>Palavra-passe</label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              style={{
-                width: "100%",
-                padding: "14px 18px",
-                borderRadius: "12px",
-                border: "2px solid #EEE",
-                outline: "none",
-                fontSize: "15px",
-                fontWeight: 600,
-                transition: "border-color 0.2s"
-              }}
-              onFocus={(e) => e.target.style.borderColor = GREEN}
-              onBlur={(e) => e.target.style.borderColor = "#EEE"}
-            />
-          </div>
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        setError("");
 
-          {error && (
-            <div style={{
-              background: "#FEECEC",
-              color: "#E53535",
-              padding: "12px",
-              borderRadius: "8px",
-              fontSize: "13px",
-              fontWeight: 700,
-              marginBottom: "20px",
-              textAlign: "center",
-              border: "1px solid #FCA5A5"
-            }}>
-              {error}
+        if (!username || !password) {
+            setError("Preencha todos os campos.");
+            return;
+        }
+
+        setLoading(true);
+        try {
+            const data = await login(username, password);
+            localStorage.setItem("stcsm_token", data.token);
+            localStorage.setItem("stcsm_user", JSON.stringify({
+                username: data.username, role: data.role,
+            }));
+            onLoginSuccess(data);
+        } catch (err) {
+            setError(err.message || "Credenciais inválidas. Contacte o administrador.");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const inputStyle = (field) => ({
+        ...styles.input, ...(focusedField === field ? styles.inputFocus : {}),
+    });
+
+    return (<>
+        <link
+            href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;600;700;800;900&display=swap"
+            rel="stylesheet"
+        />
+        <div style={styles.body}>
+
+            {/* ── Left panel ── */}
+            <div style={styles.leftPanel}>
+                <div style={styles.leftDecorCircle}/>
+                <div style={styles.leftDecorCircle2}/>
+
+                <div style={styles.leftBrand}>
+                    <img
+                        src="/logoMaintenance.png"
+                        alt="TAP Air Portugal"
+                        style={styles.logoImg}
+                    />
+                    <div style={styles.brandSeparator}/>
+                    <div style={styles.brandText}>
+                        <span style={styles.brandName}>Air Portugal</span>
+                        <span style={styles.brandSub}>Operations Platform</span>
+                    </div>
+                </div>
+
+                <div style={styles.leftHero}>
+                    <div style={styles.heroChip}>
+                        <span style={styles.chipDot}/>
+                        Sistema Interno
+                    </div>
+                    <h1 style={styles.heroTitle}>
+                        STCSM<br/>
+                        <span style={styles.heroTitleAccent}>Manager</span>
+                    </h1>
+                    <p style={styles.heroDesc}>
+                        Plataforma de gestão operacional reservada a colaboradores autorizados da TAP Air Portugal.
+                    </p>
+                </div>
+
+                <div style={styles.leftFooter}>
+                    © 2025 TAP Air Portugal S.A. — Uso interno exclusivo
+                </div>
             </div>
-          )}
 
-          <button
-            type="submit"
-            disabled={loading}
-            style={{
-              width: "100%",
-              background: GREEN,
-              color: "white",
-              border: "none",
-              padding: "16px",
-              borderRadius: "12px",
-              fontSize: "16px",
-              fontWeight: 800,
-              cursor: loading ? "not-allowed" : "pointer",
-              transition: "transform 0.2s, background 0.2s",
-              opacity: loading ? 0.7 : 1
-            }}
-            onMouseOver={(e) => !loading && (e.target.style.transform = "translateY(-2px)")}
-            onMouseOut={(e) => !loading && (e.target.style.transform = "translateY(0)")}
-          >
-            {loading ? "A entrar..." : "Entrar no Sistema"}
-          </button>
-        </form>
+            {/* ── Right panel ── */}
+            <div style={styles.rightPanel}>
+                <div style={styles.topBar}/>
 
-        <div style={{ textAlign: "center", marginTop: "32px", fontSize: "12px", color: "#BBB", fontWeight: 600 }}>
-          v3.0.4 Premium Enterprise Edition
+                <div style={styles.formHeader}>
+                    <p style={styles.formLabel}>Autenticação</p>
+                    <h2 style={styles.formTitle}>Aceder ao Sistema</h2>
+                </div>
+
+                <form onSubmit={handleSubmit} noValidate>
+                    <div style={styles.fieldGroup}>
+                        <label htmlFor="username" style={styles.label}>Utilizador</label>
+                        <input
+                            id="username"
+                            type="text"
+                            value={username}
+                            autoComplete="username"
+                            placeholder="ID ou nome de utilizador"
+                            onChange={(e) => setUsername(e.target.value)}
+                            onFocus={() => setFocusedField("username")}
+                            onBlur={() => setFocusedField(null)}
+                            style={inputStyle("username")}
+                        />
+                    </div>
+
+                    <div style={styles.fieldGroup}>
+                        <label htmlFor="password" style={styles.label}>Palavra-passe</label>
+                        <input
+                            id="password"
+                            type="password"
+                            value={password}
+                            autoComplete="current-password"
+                            placeholder="••••••••••"
+                            onChange={(e) => setPassword(e.target.value)}
+                            onFocus={() => setFocusedField("password")}
+                            onBlur={() => setFocusedField(null)}
+                            style={inputStyle("password")}
+                        />
+                    </div>
+
+                    {error && <div style={styles.errorBox}>{error}</div>}
+
+                    <button
+                        type="submit"
+                        disabled={loading}
+                        style={{
+                            ...styles.btnSubmit,
+                            background: loading ? "#9CA3AF" : GREEN,
+                            cursor: loading ? "not-allowed" : "pointer",
+                            boxShadow: loading ? "none" : "0 4px 14px rgba(76,175,26,0.30)",
+                        }}
+                        onMouseOver={(e) => {
+                            if (!loading) {
+                                e.currentTarget.style.background = GREEN_DARK;
+                                e.currentTarget.style.transform = "translateY(-1px)";
+                            }
+                        }}
+                        onMouseOut={(e) => {
+                            if (!loading) {
+                                e.currentTarget.style.background = GREEN;
+                                e.currentTarget.style.transform = "translateY(0)";
+                            }
+                        }}
+                    >
+                        {loading ? "A autenticar…" : "Entrar no Sistema"}
+                    </button>
+                </form>
+
+                <div style={styles.divider}/>
+
+                <div style={styles.rightFooter}>
+                    <span style={styles.versionTag}>v3.0.4 Premium Enterprise</span>
+                    <span style={styles.badge}>
+              <span style={styles.badgeDot}/>
+              Área Restrita
+            </span>
+                </div>
+            </div>
+
         </div>
-      </div>
-    </div>
-  );
+    </>);
 }
+export default Login;
