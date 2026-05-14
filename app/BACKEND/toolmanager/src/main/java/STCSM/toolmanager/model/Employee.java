@@ -20,6 +20,12 @@ public class Employee {
     @Column(nullable = false)
     private String lastName;
 
+    @Column(unique = true)
+    private String username;
+
+    @Column
+    private String password;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Role role;

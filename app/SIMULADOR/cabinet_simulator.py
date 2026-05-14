@@ -2,12 +2,12 @@
 TAP Maintenance — Simulador de Armário Inteligente
 Componente 4 — LEIM-STC-SM-Projeto-18  |  Checkpoint 5
 
-Fluxo de teste completo:
-  1. Seleciona armário  →  carrega ferramentas DESSE armário via GET /cabinets/{id}/tools
+Fluxo de teste completo com suporte HMAC-SHA256:
+  1. Seleciona armário  →  carrega ferramentas DESSE armário via GET /cabinets/{id}/tools (autenticado por HMAC)
   2. Seleciona técnico
-  3. Envia evento OPEN   →  POST /cabinets/{id}/events/open
+  3. Envia evento OPEN   →  POST /cabinets/{id}/events/open (autenticado por HMAC)
   4. Muda para CLOSE, desmarca ferramentas levantadas
-  5. Envia evento CLOSE  →  POST /cabinets/{id}/events/close (payload completo do armário)
+  5. Envia evento CLOSE  →  POST /cabinets/{id}/events/close (payload completo do armário, autenticado por HMAC)
   6. Dashboard React atualiza status das ferramentas
 
 Dependências:
@@ -22,6 +22,10 @@ from datetime import datetime
 import threading
 import time
 import os
+import hmac
+import hashlib
+import uuid
+import base64
 
 try:
     # pyrefly: ignore [missing-import]
@@ -30,13 +34,19 @@ try:
 except ImportError:
     FLASK_AVAILABLE = False
 
-# ─── CONFIGURAÇÃO ────────────────────────────────────────────────────────────
+# ─── CONFIGURAÇÃO E SEGURANÇA ────────────────────────────────────────────────
 
 API_BASE          = os.environ.get("BACKEND_URL", "http://localhost:8080")
 API_COLLABORATORS = f"{API_BASE}/employees"
 API_CABINETS      = f"{API_BASE}/cabinets"
 LOCK_SERVER_PORT  = 5000
 HR_SYNC_URL       = f"{API_BASE}/employees"
+
+def _load_hmac_secret() -> str:
+    secret = os.getenv("HMAC_SECRET", "4B6C9D2E1F3A5B7C9D0E2F4A6B8C0D1E3F5A7B9C1D3E5F7A9B1C3D5E7F9A1C3E")
+    return secret
+
+HMAC_SECRET = _load_hmac_secret()
 
 GREEN       = "#6DC02E"
 GREEN_DARK  = "#4a8a1e"
@@ -128,7 +138,7 @@ def _run_flask(app):
     logging.getLogger("werkzeug").setLevel(logging.ERROR)
     app.run(host="0.0.0.0", port=LOCK_SERVER_PORT, threaded=True)
 
-# ─── JANELA PRINCIPAL ─────────────────────────────────────────────────────────
+# ─── JANELA PRINCIPAL E LÓGICA DE SIMULAÇÃO ──────────────────────────────────
 
 class CabinetSimulator(tk.Tk):
     def __init__(self):
@@ -153,6 +163,27 @@ class CabinetSimulator(tk.Tk):
         self._start_lock_server()
         self._start_background_tasks()
         self._load_data_from_api()
+
+    # --- FUNÇÕES DE SEGURANÇA HMAC ---
+    def _generate_hmac(self, timestamp: str, nonce: str, body: str) -> str:
+        data = f"{timestamp}{nonce}{body}"
+        signature = hmac.new(
+            HMAC_SECRET.encode("utf-8"),
+            data.encode("utf-8"),
+            hashlib.sha256
+        ).digest()
+        return base64.b64encode(signature).decode("utf-8")
+
+    def _hmac_get_headers(self, body: str = "") -> dict:
+        timestamp = str(int(time.time() * 1000))
+        nonce = str(uuid.uuid4())
+        signature = self._generate_hmac(timestamp, nonce, body)
+        return {
+            "Content-Type": "application/json",
+            "X-STC-Signature": signature,
+            "X-STC-Timestamp": timestamp,
+            "X-STC-Nonce": nonce,
+        }
 
     # --- STORE-AND-FORWARD & HEARTBEAT ---
     def _load_queue(self):
@@ -185,7 +216,7 @@ class CabinetSimulator(tk.Tk):
             cid = self._selected_cabinet_id()
             if cid:
                 try:
-                    requests.post(f"{API_CABINETS}/{cid}/heartbeat", timeout=2)
+                    requests.post(f"{API_CABINETS}/{cid}/heartbeat", timeout=2, headers=self._hmac_get_headers())
                 except Exception:
                     pass
             time.sleep(5)
@@ -195,8 +226,9 @@ class CabinetSimulator(tk.Tk):
             if self.event_queue:
                 event = self.event_queue[0]
                 try:
-                    r = requests.post(event["url"], json=event["payload"], timeout=5,
-                                      headers={"Content-Type": "application/json"})
+                    body_str = json.dumps(event["payload"], separators=(',', ':'))
+                    r = requests.post(event["url"], data=body_str, timeout=5,
+                                      headers=self._hmac_get_headers(body_str))
                     if r.status_code in (200, 201, 202):
                         self.after(0, lambda e=event: self._log(f"  SYNC OK: POST {e['url'].split('/cabinets/')[-1]}", color="green"))
                         self.event_queue.pop(0)
@@ -379,7 +411,7 @@ class CabinetSimulator(tk.Tk):
         for v in self._tool_check_vars.values():
             v.set(value)
 
-    # ─── MUDANCA DE ARMARIO ──────────────────────────────────────────────────
+    # ─── MUDANÇA DE ARMÁRIO ──────────────────────────────────────────────────
 
     def _on_cabinet_change(self, event=None):
         cid = self._selected_cabinet_id()
@@ -398,7 +430,7 @@ class CabinetSimulator(tk.Tk):
     def _fetch_cabinet_tools(self, cid):
         url = f"{API_CABINETS}/{cid}/tools"
         try:
-            r = requests.get(url, timeout=3)
+            r = requests.get(url, timeout=3, headers=self._hmac_get_headers())
             r.raise_for_status()
             tools = r.json()
             self.after(0, lambda: self._update_tools_ui(cid, tools, True))
@@ -429,7 +461,6 @@ class CabinetSimulator(tk.Tk):
         for tool in self.current_tools:
             tid    = tool["id"]
             status = tool.get("currentStatus", "IN_CABINET")
-            # Se ja esta IN_USE, a checkbox vem desmarcada (ferramenta fora)
             default = (status != "IN_USE")
             var = tk.BooleanVar(value=default)
             self._tool_check_vars[tid] = var
@@ -478,17 +509,17 @@ class CabinetSimulator(tk.Tk):
         all_ok = True
 
         try:
-            r = requests.get(API_COLLABORATORS, timeout=3)
+            r = requests.get(API_COLLABORATORS, timeout=3, headers=self._hmac_get_headers())
             r.raise_for_status()
             self.collaborators = r.json()
             self._log(f"  {len(self.collaborators)} colaboradores", color="green")
         except Exception as e:
             self.collaborators = MOCK_COLLABORATORS
-            self._log(f"  /collaborators mock ({e})", color="orange")
+            self._log(f"  /employees mock ({e})", color="orange")
             all_ok = False
 
         try:
-            r = requests.get(API_CABINETS, timeout=3)
+            r = requests.get(API_CABINETS, timeout=3, headers=self._hmac_get_headers())
             r.raise_for_status()
             self.cabinets = r.json()
             self._log(f"  {len(self.cabinets)} armarios", color="green")
@@ -530,7 +561,7 @@ class CabinetSimulator(tk.Tk):
 
     def _do_hr_sync(self):
         try:
-            r = requests.get(HR_SYNC_URL, timeout=3)
+            r = requests.get(HR_SYNC_URL, timeout=3, headers=self._hmac_get_headers())
             r.raise_for_status()
             hr = r.json()
         except Exception as e:
@@ -538,7 +569,7 @@ class CabinetSimulator(tk.Tk):
             self.after(0, lambda: self._log(f"  RH mock ({e})", color="orange"))
 
         try:
-            existing = {c["id"] for c in requests.get(API_COLLABORATORS, timeout=3).json()}
+            existing = {c["id"] for c in requests.get(API_COLLABORATORS, timeout=3, headers=self._hmac_get_headers()).json()}
         except Exception:
             existing = {c["id"] for c in self.collaborators}
 
@@ -546,11 +577,12 @@ class CabinetSimulator(tk.Tk):
         for p in hr:
             if p["id"] not in existing:
                 try:
-                    rr = requests.post(API_COLLABORATORS, json={
+                    body_str = json.dumps({
                         "id": p["id"], "firstName": p["firstName"],
                         "lastName": p["lastName"], "role": p.get("role", "TECHNICIAN"),
                         "suspended": False,
-                    }, timeout=3)
+                    }, separators=(',', ':'))
+                    rr = requests.post(API_COLLABORATORS, data=body_str, timeout=3, headers=self._hmac_get_headers(body_str))
                     if rr.status_code in (200, 201):
                         added += 1
                 except Exception:

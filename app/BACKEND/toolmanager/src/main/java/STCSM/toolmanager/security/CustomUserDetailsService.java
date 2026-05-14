@@ -1,0 +1,46 @@
+package STCSM.toolmanager.security;
+
+import STCSM.toolmanager.model.Employee;
+import STCSM.toolmanager.repository.EmployeeRepository;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.stereotype.Service;
+
+import java.util.Collections;
+
+/**
+ * Loads users from the employee table in the DB.
+ * Only ADMIN role can login to the dashboard interface.
+ */
+@Service
+public class CustomUserDetailsService implements UserDetailsService {
+
+    private final EmployeeRepository repository;
+
+    public CustomUserDetailsService(EmployeeRepository repository) {
+        this.repository = repository;
+    }
+
+    @Override
+    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
+        Employee employee = repository.findByUsername(username)
+                .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
+
+        if (Boolean.TRUE.equals(employee.getSuspended())) {
+            throw new UsernameNotFoundException("Account suspended: " + username);
+        }
+
+        if (employee.getRole() != Employee.Role.ADMIN) {
+            throw new UsernameNotFoundException("Access denied — only ADMIN can login");
+        }
+
+        return new User(
+                employee.getUsername(),
+                employee.getPassword() != null ? employee.getPassword() : "",
+                Collections.singletonList(new SimpleGrantedAuthority("ROLE_ADMIN"))
+        );
+    }
+}

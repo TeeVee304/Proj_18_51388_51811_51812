@@ -2,18 +2,33 @@ const BASE = "http://localhost:8080";
 
 // ── Utilitário ────────────────────────────────────────────────────────────────
 async function api(path, options = {}) {
+  const token = localStorage.getItem("stcsm_token");
+  const headers = {
+    "Content-Type": "application/json",
+    ...(token && { "Authorization": `Bearer ${token}` })
+  };
+
   const res = await fetch(`${BASE}${path}`, {
-    headers: { "Content-Type": "application/json" },
     ...options,
+    headers: { ...headers, ...options.headers }
   });
+
+  if (res.status === 401) {
+    localStorage.removeItem("stcsm_token");
+    window.dispatchEvent(new Event("stcsm:unauthorized"));
+  }
+
   if (!res.ok) {
     const text = await res.text();
     throw new Error(`HTTP ${res.status}: ${text}`);
   }
-  // 204 No Content não tem body
   if (res.status === 204) return null;
   return res.json();
 }
+
+// ── Auth ──────────────────────────────────────────────────────────────────────
+export const login = (username, password) =>
+  api("/auth/login", { method: "POST", body: JSON.stringify({ username, password }) });
 
 // ── Cabinets ──────────────────────────────────────────────────────────────────
 export const getCabinets        = ()           => api("/cabinets");

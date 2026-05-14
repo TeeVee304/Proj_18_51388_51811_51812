@@ -1,8 +1,10 @@
 package STCSM.toolmanager.controller;
 
+import STCSM.toolmanager.dto.EmployeeDTO;
 import STCSM.toolmanager.model.Employee;
 import STCSM.toolmanager.service.EmployeeService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -10,11 +12,12 @@ import java.util.List;
 /**
  * Controlador REST responsável pela gestão de Empregados (Técnicos e Admins).
  * <p>
- * Disponibiliza endpoints CRUD básicos para o registo e listagem de recursos humanos
+ * Disponibiliza endpoints CRUD protegidos para o registo e listagem de recursos humanos
  * elegíveis para interagir com os armários inteligentes.
  */
 @RestController
 @RequestMapping("/employees")
+@PreAuthorize("hasRole('ADMIN')")
 public class EmployeeController {
 
     private final EmployeeService employeeService;
@@ -24,33 +27,33 @@ public class EmployeeController {
     }
 
     /**
-     * Obtém a listagem integral de empregados ativos e inativos no sistema.
-     *
-     * @return Lista contendo todos os registos {@link Employee}.
+     * Obtém a listagem integral de empregados filtrada em DTOs para omissão de passwords.
      */
     @GetMapping
-    public List<Employee> getAll() { 
-        return employeeService.getAll(); 
+    @PreAuthorize("hasAnyRole('ADMIN', 'TECHNICIAN')")
+    public List<EmployeeDTO> getAll() { 
+        return employeeService.getAll().stream().map(EmployeeDTO::from).toList(); 
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Employee> getById(@PathVariable String id) {
+    @PreAuthorize("hasAnyRole('ADMIN', 'TECHNICIAN')")
+    public ResponseEntity<EmployeeDTO> getById(@PathVariable String id) {
         try {
-            return ResponseEntity.ok(employeeService.getById(id));
+            return ResponseEntity.ok(EmployeeDTO.from(employeeService.getById(id)));
         } catch (Exception e) {
             return ResponseEntity.notFound().build();
         }
     }
 
     @PostMapping
-    public Employee create(@RequestBody Employee employee) {
-        return employeeService.create(employee);
+    public EmployeeDTO create(@RequestBody Employee employee) {
+        return EmployeeDTO.from(employeeService.create(employee));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Employee> update(@PathVariable String id, @RequestBody Employee updated) {
+    public ResponseEntity<EmployeeDTO> update(@PathVariable String id, @RequestBody Employee updated) {
         try {
-            return ResponseEntity.ok(employeeService.update(id, updated));
+            return ResponseEntity.ok(EmployeeDTO.from(employeeService.update(id, updated)));
         } catch (Exception e) {
             return ResponseEntity.notFound().build();
         }
@@ -72,6 +75,7 @@ public class EmployeeController {
      * canExit:false bloqueia a saída do hangar.
      */
     @GetMapping("/{id}/exit-clearance")
+    @PreAuthorize("hasAnyRole('ADMIN', 'TECHNICIAN')")
     public ResponseEntity<?> exitClearance(@PathVariable String id) {
         try {
             return ResponseEntity.ok(employeeService.checkExitClearance(id));

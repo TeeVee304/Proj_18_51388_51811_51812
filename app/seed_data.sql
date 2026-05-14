@@ -9,6 +9,7 @@ DELETE FROM allocation;
 DELETE FROM tool;
 DELETE FROM employee;
 DELETE FROM cabinet;
+DELETE FROM security_audit_log;
 
 -- ── ARMÁRIOS ─────────────────────────────────────────────────
 INSERT INTO cabinet (id, location, mac_address, capacity, network_status, ip_address) VALUES
@@ -18,11 +19,11 @@ INSERT INTO cabinet (id, location, mac_address, capacity, network_status, ip_add
   ('B2', 'Hangar 2 — Motores',    'AA:BB:CC:DD:EE:04',  8, 'ONLINE', NULL);
 
 -- ── EMPREGADOS (Técnicos e Administradores) ──────────────────
-INSERT INTO employee (id, first_name, last_name, role, suspended) VALUES
-  ('T001', 'Ana',    'Silva',    'TECHNICIAN', false),
-  ('T002', 'Bruno',  'Costa',    'TECHNICIAN', false),
-  ('T003', 'Diana',  'Ferreira', 'TECHNICIAN', false),
-  ('A001', 'Carlos', 'Melo',     'ADMIN',      false);
+INSERT INTO employee (id, first_name, last_name, username, password, role, suspended) VALUES
+  ('T001', 'Ana',    'Silva',    'ana.silva',   NULL, 'TECHNICIAN', false),
+  ('T002', 'Bruno',  'Costa',    'bruno.costa', NULL, 'TECHNICIAN', false),
+  ('T003', 'Diana',  'Ferreira', 'diana.f',     NULL, 'TECHNICIAN', false),
+  ('A001', 'Carlos', 'Melo',     'admin',       '$2a$12$RO3OaZ9R72Wk4Z6P8.f1a.p3M3yPMyqH6q9L2gIqB7n5kY/Yh6/QO', 'ADMIN', false);
 
 -- ── FERRAMENTAS ──────────────────────────────────────────────
 -- Armário A1 (6 ferramentas)

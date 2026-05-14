@@ -10,6 +10,7 @@ import Tools     from "./pages/Tools";
 import Users     from "./pages/Users";
 import Alerts    from "./pages/Alerts";
 import History   from "./pages/History";
+import Login     from "./pages/Login";
 
 const NAV_ITEMS = [
   { id:"dashboard", label:"Dashboard"   },
@@ -25,23 +26,57 @@ export default function App() {
   const [cabinets,  setCabinets]  = useState([]);
   const [users,     setUsers]     = useState([]);
   const [tab,       setTab]       = useState("dashboard");
-  const [apiOnline, setApiOnline] = useState(null); // null=a verificar, true, false
+  const [apiOnline, setApiOnline] = useState(null);
+  const [user,      setUser]      = useState(null);
+
+  useEffect(() => {
+    const saved = localStorage.getItem("stcsm_user");
+    if (saved) setUser(JSON.parse(saved));
+  }, []);
+
+  const handleLogout = useCallback(() => {
+    localStorage.removeItem("stcsm_token");
+    localStorage.removeItem("stcsm_user");
+    setUser(null);
+  }, []);
+
+  useEffect(() => {
+    const handleUnauth = () => handleLogout();
+    window.addEventListener("stcsm:unauthorized", handleUnauth);
+    return () => window.removeEventListener("stcsm:unauthorized", handleUnauth);
+  }, [handleLogout]);
 
   const reload = useCallback(async () => {
+    if (!localStorage.getItem("stcsm_token")) return;
     try {
       const [t, c, u] = await Promise.all([getTools(), getCabinets(), getEmployees()]);
       setTools(t);
       setCabinets(c);
       setUsers(u);
       setApiOnline(true);
-    } catch {
-      setApiOnline(false);
+    } catch (err) {
+      if (err?.message?.includes("401")) {
+        handleLogout();
+      } else {
+        setApiOnline(false);
+      }
     }
-  }, []);
+  }, [handleLogout]);
 
-  useEffect(() => { reload(); }, [reload]);
+  useEffect(() => {
+    if (user) reload();
+  }, [reload, user]);
+
+  const handleLoginSuccess = (userData) => {
+    setUser({ username: userData.username, role: userData.role });
+  };
 
   const go = (id) => { setTab(id); window.scrollTo({ top: 0, behavior: "smooth" }); };
+
+  if (!user) {
+    return <Login onLoginSuccess={handleLoginSuccess} />;
+  }
+
   const [heroTitle, heroSub] = HERO_MAP[tab];
 
   return (
@@ -116,10 +151,14 @@ export default function App() {
 
             {/* Right — status API */}
             <div style={{display:"flex",alignItems:"center",gap:6,flexShrink:0}}>
+              <div style={{marginRight:12,textAlign:"right"}}>
+                <div style={{fontSize:12,fontWeight:800,color:"#1A1A1A"}}>{user.username}</div>
+                <div style={{fontSize:10,fontWeight:700,color:GREEN,textTransform:"uppercase"}}>{user.role}</div>
+              </div>
               <button className="icon-btn" onClick={reload} title="Recarregar dados" style={{width:34,height:34,borderRadius:"50%",border:"none",background:"#f5f5f5",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}>
                 <IconSearch/>
               </button>
-              <button className="icon-btn" style={{width:34,height:34,borderRadius:"50%",border:"none",background:"#f5f5f5",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}>
+              <button className="icon-btn" onClick={handleLogout} title="Sair da sessão" style={{width:34,height:34,borderRadius:"50%",border:"none",background:"#fdeaea",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",color:"#E53535"}}>
                 <IconUser/>
               </button>
               {apiOnline === null && (
