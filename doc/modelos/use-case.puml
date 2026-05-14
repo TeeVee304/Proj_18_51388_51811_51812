@@ -1,0 +1,48 @@
+@startuml
+!theme plain
+skinparam strictuml true
+left to right direction
+skinparam packageStyle rectangle
+skinparam defaultFontName Calibri
+skinparam BackgroundColor #F3F3F3
+skinparam rectangle {
+    BackgroundColor #D7E8EB
+    BorderColor #D7E8EB
+}
+skinparam usecase {
+    BackgroundColor AADFF7
+    BorderColor DarkSlateGray
+}
+
+' Atores Primários
+actor "Técnico" as T
+actor "Administrador" as S
+
+' Atores Secundários (Sistemas Externos)
+actor "\nCancela" as Cancela <<Sistema Externo>>
+actor "\nArmário" as Armario <<Sistema Externo>>
+
+rectangle "Sistema de Gestão Central \npara Smart Tool Cabinets" {
+    usecase "Sair do Hangar" as UC01
+    usecase "Retirar ou Devolver \nFerramenta" as UC02
+    usecase "Consultar Alocação\nde Ferramenta" as UC07
+    usecase "Emitir Clearance Report" as UC03
+    usecase "Gerir Ativos" as UC06
+}
+
+' Relações UC01
+T --> UC01 
+UC01 --> Cancela 
+
+' Relações UC02
+T --> UC02 
+UC02 --> Armario 
+
+' Relações UC03 e UC06
+S --> UC03
+S --> UC06
+
+' Relações UC07
+T --> UC07
+S --> UC07 
+@enduml
