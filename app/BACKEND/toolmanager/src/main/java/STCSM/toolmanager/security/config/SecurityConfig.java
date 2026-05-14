@@ -47,8 +47,7 @@ public class SecurityConfig {
 
     @Bean
     public DaoAuthenticationProvider authenticationProvider() {
-        DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
-        provider.setUserDetailsService(userDetailsService);
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
         provider.setPasswordEncoder(passwordEncoder());
         return provider;
     }
@@ -99,7 +98,7 @@ public class SecurityConfig {
                 )
                 // Filter ordering: JWT Bearer first, then HMAC signatures
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
-                .addFilterBefore(hmacFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterAfter(hmacFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }

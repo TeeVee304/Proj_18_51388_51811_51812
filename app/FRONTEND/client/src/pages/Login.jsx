@@ -266,7 +266,7 @@ function Login({onLoginSuccess}) {
 
                 <div style={styles.leftBrand}>
                     <img
-                        src="/logoMaintenance.png"
+                        src="/tap-icon.png"
                         alt="TAP Air Portugal"
                         style={styles.logoImg}
                     />
@@ -367,7 +367,7 @@ function Login({onLoginSuccess}) {
                 <div style={styles.divider}/>
 
                 <div style={styles.rightFooter}>
-                    <span style={styles.versionTag}>v3.0.5 Premium Enterprise</span>
+                    <span style={styles.versionTag}>v3.0.5</span>
                     <span style={styles.badge}>
                         <span style={styles.badgeDot}/>
                         Área Restrita

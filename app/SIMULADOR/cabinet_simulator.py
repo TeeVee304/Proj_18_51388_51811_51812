@@ -213,12 +213,14 @@ class CabinetSimulator(tk.Tk):
 
     def _heartbeat_loop(self):
         while True:
-            cid = self._selected_cabinet_id()
-            if cid:
-                try:
-                    requests.post(f"{API_CABINETS}/{cid}/heartbeat", timeout=2, headers=self._hmac_get_headers())
-                except Exception:
-                    pass
+            cabinets_to_ping = self.cabinets if self.cabinets else MOCK_CABINETS
+            for cab in cabinets_to_ping:
+                cid = cab.get("id")
+                if cid:
+                    try:
+                        requests.post(f"{API_CABINETS}/{cid}/heartbeat", timeout=2, headers=self._hmac_get_headers())
+                    except Exception:
+                        pass
             time.sleep(5)
 
     def _sync_loop(self):
