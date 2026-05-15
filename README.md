@@ -28,6 +28,15 @@ Graças à contentorização (Docker), não é necessário instalar bases de dad
 
 ---
 
+## Credenciais de Acesso (Painel Administrativo)
+
+Após iniciar o Backend e o Frontend, utilize as seguintes credenciais para entrar no sistema:
+
+- **Utilizador:** `admin`
+- **Palavra-passe:** `admin123`
+
+---
+
 ## Como Correr o Projeto em Modo de Desenvolvimento
 
 Se preferir não usar Docker ou necessitar de alterar e depurar código nativamente, siga os passos clássicos de arranque:
@@ -39,7 +48,7 @@ Se preferir não usar Docker ou necessitar de alterar e depurar código nativame
 
 ### 2. Backend (API Spring Boot)
 1. Instale o Java JDK 17+.
-2. Abra o projeto contido em `app/BACKEND/src/main/java/STCSM/toolmanager` numa IDE (IntelliJ, Eclipse) ou use o terminal.
+2. Abra o projeto contido em `app/BACKEND/toolmanager` numa IDE (IntelliJ, Eclipse) ou use o terminal. Certifique-se de abrir a pasta que contém o ficheiro `pom.xml`.
 3. Corra a aplicação (`ToolmanagerApplication.java`). A API ficará disponível em `http://localhost:8080`.
 
 ### 3. Frontend (Painel React)
