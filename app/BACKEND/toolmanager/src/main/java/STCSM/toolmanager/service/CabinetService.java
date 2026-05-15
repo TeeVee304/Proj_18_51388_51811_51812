@@ -2,14 +2,16 @@ package STCSM.toolmanager.service;
 
 import STCSM.toolmanager.client.CabinetHardwareClient;
 import STCSM.toolmanager.cqrs.event.AdminActionEvent;
-import STCSM.toolmanager.dto.CabinetClearanceDTO;
+import STCSM.toolmanager.dto.ClearanceReportDTO;
 import STCSM.toolmanager.dto.CabinetLockResultDTO;
 import STCSM.toolmanager.dto.MissingToolDTO;
 import STCSM.toolmanager.model.Allocation;
 import STCSM.toolmanager.model.Cabinet;
+import STCSM.toolmanager.model.ClearanceReport;
 import STCSM.toolmanager.model.Tool;
 import STCSM.toolmanager.repository.AllocationRepository;
 import STCSM.toolmanager.repository.CabinetRepository;
+import STCSM.toolmanager.repository.ClearanceReportRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
@@ -30,6 +32,7 @@ public class CabinetService {
     private final CabinetRepository cabinetRepository;
     private final CabinetHardwareClient hardwareClient;
     private final AllocationRepository allocationRepository;
+    private final ClearanceReportRepository clearanceReportRepository;
     private final ApplicationEventPublisher eventPublisher;
 
     public List<Cabinet> getAll() {
@@ -101,7 +104,8 @@ public class CabinetService {
         cabinetRepository.save(cabinet);
     }
 
-    public CabinetClearanceDTO generateClearanceReport(String id) {
+    @Transactional
+    public ClearanceReportDTO generateClearanceReport(String id, String generatedBy) {
         if (!cabinetRepository.existsById(id)) {
             throw new EntityNotFoundException("Cabinet not found with id: " + id);
         }
@@ -117,7 +121,19 @@ public class CabinetService {
                 ))
                 .toList();
 
-        return new CabinetClearanceDTO(id, missing.isEmpty(), active.size(), missing);
+        boolean cleared = missing.isEmpty();
+        ClearanceReport report = ClearanceReport.create(id, generatedBy, cleared, active.size(), missing.size());
+        clearanceReportRepository.save(report);
+
+        return new ClearanceReportDTO(
+                report.getId(),
+                report.getCabinetId(),
+                report.getGeneratedAt(),
+                report.getGeneratedBy(),
+                report.isCleared(),
+                report.getTotalAllocated(),
+                missing
+        );
     }
 
     // --- Helpers ---

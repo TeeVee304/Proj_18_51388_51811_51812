@@ -27,7 +27,7 @@ INSERT INTO employee (id, first_name, last_name, username, password, role, suspe
 
 -- ── FERRAMENTAS ──────────────────────────────────────────────
 -- Armário A1 (6 ferramentas)
-INSERT INTO tool (id, description, current_status, last_updated) VALUES
+INSERT INTO tool (id, description, status, last_updated) VALUES
   ('TOOL-A1-01', 'Chave de Roquete 3/8',    'IN_CABINET', NOW()),
   ('TOOL-A1-02', 'Torquímetro 20-100 Nm',   'IN_CABINET', NOW()),
   ('TOOL-A1-03', 'Multímetro Digital',       'IN_CABINET', NOW()),
@@ -36,21 +36,21 @@ INSERT INTO tool (id, description, current_status, last_updated) VALUES
   ('TOOL-A1-06', 'Lanterna LED',              'IN_CABINET', NOW());
 
 -- Armário A2 (4 ferramentas)
-INSERT INTO tool (id, description, current_status, last_updated) VALUES
+INSERT INTO tool (id, description, status, last_updated) VALUES
   ('TOOL-A2-01', 'Berbequim Elétrico',        'IN_CABINET', NOW()),
   ('TOOL-A2-02', 'Nível de Bolha',            'IN_CABINET', NOW()),
   ('TOOL-A2-03', 'Fita Métrica 5m',           'IN_CABINET', NOW()),
   ('TOOL-A2-04', 'Espelho de Inspecção',       'IN_CABINET', NOW());
 
 -- Armário B1 (4 ferramentas)
-INSERT INTO tool (id, description, current_status, last_updated) VALUES
+INSERT INTO tool (id, description, status, last_updated) VALUES
   ('TOOL-B1-01', 'Alicate de Corte',          'IN_CABINET', NOW()),
   ('TOOL-B1-02', 'Chave Estrela T40',          'IN_CABINET', NOW()),
   ('TOOL-B1-03', 'Osciloscópio Portátil',      'IN_CABINET', NOW()),
   ('TOOL-B1-04', 'Medidor de Espessura',       'IN_CABINET', NOW());
 
 -- Armário B2 (4 ferramentas)
-INSERT INTO tool (id, description, current_status, last_updated) VALUES
+INSERT INTO tool (id, description, status, last_updated) VALUES
   ('TOOL-B2-01', 'Chave de Caixa 13mm',       'IN_CABINET', NOW()),
   ('TOOL-B2-02', 'Chave de Caixa 17mm',       'IN_CABINET', NOW()),
   ('TOOL-B2-03', 'Roquete 1/2',               'IN_CABINET', NOW()),

@@ -6,7 +6,7 @@ import STCSM.toolmanager.security.AuditService;
 import STCSM.toolmanager.dto.CabinetCloseEventDTO;
 import STCSM.toolmanager.dto.CabinetOpenEventDTO;
 import STCSM.toolmanager.dto.CabinetLockResultDTO;
-import STCSM.toolmanager.dto.CabinetClearanceDTO;
+import STCSM.toolmanager.dto.ClearanceReportDTO;
 import STCSM.toolmanager.cqrs.command.CabinetCloseCommand;
 import STCSM.toolmanager.cqrs.handler.CommandHandler;
 import jakarta.servlet.http.HttpServletRequest;
@@ -158,9 +158,18 @@ public class CabinetController {
      * Verifica se todas as ferramentas alocadas ao armário estão IN_CABINET.
      */
     @GetMapping("/{id}/clearance-report")
-    public ResponseEntity<CabinetClearanceDTO> clearanceReport(@PathVariable String id) {
+    public ResponseEntity<ClearanceReportDTO> clearanceReport(@PathVariable String id) {
         try {
-            return ResponseEntity.ok(cabinetService.generateClearanceReport(id));
+            String actor = SecurityContextHolder.getContext().getAuthentication().getName();
+            ClearanceReportDTO report = cabinetService.generateClearanceReport(id, actor);
+            
+            if (report.cleared()) {
+                auditService.log(actor, "EMIT_CLEARANCE_REPORT", "CABINET_" + id, "SUCCESS", "Cabinet successfully cleared.", request);
+            } else {
+                auditService.log(actor, "EMIT_CLEARANCE_REPORT", "CABINET_" + id, "FAILURE", "Cabinet clearance failed. " + report.missingTools().size() + " missing tools.", request);
+            }
+            
+            return ResponseEntity.ok(report);
         } catch (Exception e) {
             return ResponseEntity.notFound().build();
         }
