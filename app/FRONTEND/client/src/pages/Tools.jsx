@@ -1,17 +1,7 @@
 import { useState } from "react";
 import { GREEN, Modal, Field, inputStyle, btnGreen } from "../Shared";
 import { createTool, deleteTool, allocateTool } from "../api";
-
-const STATUS_MAP = {
-  IN_CABINET: ["#edfada","#3a8a0e","Disponível"],
-  IN_USE:     ["#fff4eb","#c85a00","Em Uso"],
-  MISSING:    ["#fdeaea","#b81b1b","Desaparecida"],
-};
-
-function Badge({ status }) {
-  const [bg, color, label] = STATUS_MAP[status] || ["#eee","#999","?"];
-  return <span style={{fontSize:11,fontWeight:800,padding:"4px 10px",borderRadius:999,whiteSpace:"nowrap",background:bg,color}}>{label}</span>;
-}
+import ToolStatusBadge from "../components/ToolStatusBadge";
 
 export default function Tools({ tools, cabinets, reload }) {
   const [modal,   setModal]   = useState(false);
@@ -83,7 +73,7 @@ export default function Tools({ tools, cabinets, reload }) {
               <tr key={t.id}>
                 <td style={{padding:"12px 18px",borderTop:"1px solid #f5f5f5",fontSize:11,color:"#999",fontWeight:800,fontFamily:"monospace"}}>{t.id}</td>
                 <td style={{padding:"12px 18px",borderTop:"1px solid #f5f5f5",fontSize:14,fontWeight:700}}>{t.description}</td>
-                <td style={{padding:"12px 18px",borderTop:"1px solid #f5f5f5"}}><Badge status={t.currentStatus}/></td>
+                <td style={{padding:"12px 18px",borderTop:"1px solid #f5f5f5"}}><ToolStatusBadge status={t.currentStatus}/></td>
                 <td style={{padding:"12px 18px",borderTop:"1px solid #f5f5f5",fontSize:12,color:"#aaa",fontWeight:600}}>
                   {t.lastUpdated ? new Date(t.lastUpdated).toLocaleString("pt-PT") : "—"}
                 </td>

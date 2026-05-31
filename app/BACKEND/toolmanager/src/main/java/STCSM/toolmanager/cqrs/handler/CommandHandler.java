@@ -6,10 +6,10 @@ import STCSM.toolmanager.cqrs.event.ToolWithdrawnEvent;
 import STCSM.toolmanager.dto.CabinetCloseEventDTO;
 import STCSM.toolmanager.model.DomainEvent;
 import STCSM.toolmanager.repository.EventStoreRepository;
-import STCSM.toolmanager.repository.ToolRepository;
-import STCSM.toolmanager.repository.EmployeeRepository;
-import STCSM.toolmanager.repository.CabinetRepository;
-import tools.jackson.databind.ObjectMapper;
+import STCSM.toolmanager.service.CabinetService;
+import STCSM.toolmanager.service.EmployeeService;
+import STCSM.toolmanager.service.ToolService;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
@@ -27,23 +27,22 @@ public class CommandHandler {
     private final ApplicationEventPublisher eventPublisher;
     private final ObjectMapper objectMapper;
     
-    // We only use these repositories for validation in the Command Handler
-    private final CabinetRepository cabinetRepository;
-    private final EmployeeRepository employeeRepository;
-    private final ToolRepository toolRepository;
+    private final CabinetService cabinetService;
+    private final EmployeeService employeeService;
+    private final ToolService toolService;
 
     public CommandHandler(EventStoreRepository eventStoreRepository,
                           ApplicationEventPublisher eventPublisher,
                           ObjectMapper objectMapper,
-                          CabinetRepository cabinetRepository,
-                          EmployeeRepository employeeRepository,
-                          ToolRepository toolRepository) {
+                          CabinetService cabinetService,
+                          EmployeeService employeeService,
+                          ToolService toolService) {
         this.eventStoreRepository = eventStoreRepository;
         this.eventPublisher = eventPublisher;
         this.objectMapper = objectMapper;
-        this.cabinetRepository = cabinetRepository;
-        this.employeeRepository = employeeRepository;
-        this.toolRepository = toolRepository;
+        this.cabinetService = cabinetService;
+        this.employeeService = employeeService;
+        this.toolService = toolService;
     }
 
     @Transactional
@@ -52,10 +51,10 @@ public class CommandHandler {
         CabinetCloseEventDTO eventDTO = command.eventDTO();
 
         // 1. Validate
-        if (!cabinetRepository.existsById(cabinetId)) {
+        if (!cabinetService.exists(cabinetId)) {
             throw new IllegalArgumentException("Cabinet not found: " + cabinetId);
         }
-        if (!employeeRepository.existsById(eventDTO.getEmployeeId())) {
+        if (!employeeService.exists(eventDTO.getEmployeeId())) {
             throw new IllegalArgumentException("Employee not found: " + eventDTO.getEmployeeId());
         }
 
@@ -63,7 +62,7 @@ public class CommandHandler {
 
         // 2. Process tools and generate events
         for (CabinetCloseEventDTO.ToolStatusDTO toolStatus : eventDTO.getTools()) {
-            if (!toolRepository.existsById(toolStatus.getToolId())) {
+            if (!toolService.exists(toolStatus.getToolId())) {
                 log.warn("Tool ID {} does not exist. Skipping.", toolStatus.getToolId());
                 continue;
             }

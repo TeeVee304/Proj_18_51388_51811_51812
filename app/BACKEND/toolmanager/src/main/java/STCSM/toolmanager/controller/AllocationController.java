@@ -1,13 +1,9 @@
 package STCSM.toolmanager.controller;
 
-import STCSM.toolmanager.model.Allocation;
-import STCSM.toolmanager.model.Tool;
 import STCSM.toolmanager.service.AllocationService;
 import STCSM.toolmanager.dto.AllocationRequestDTO;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 public class AllocationController {
@@ -32,20 +28,6 @@ public class AllocationController {
             return ResponseEntity.ok(allocationService.allocate(request.toolId(), request.cabinetId()));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
-        }
-    }
-
-    /**
-     * GET /cabinets/{id}/tools
-     * Lista ferramentas atualmente alocadas ao armário (exitDate IS NULL).
-     */
-    @GetMapping("/cabinets/{id}/tools")
-    public ResponseEntity<?> getToolsInCabinet(@PathVariable String id) {
-        try {
-            List<Tool> tools = allocationService.getToolsInCabinet(id);
-            return ResponseEntity.ok(tools);
-        } catch (Exception e) {
-            return ResponseEntity.notFound().build();
         }
     }
 

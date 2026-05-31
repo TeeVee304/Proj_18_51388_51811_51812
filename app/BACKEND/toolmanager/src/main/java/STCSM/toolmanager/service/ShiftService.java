@@ -3,6 +3,7 @@ package STCSM.toolmanager.service;
 import STCSM.toolmanager.cqrs.event.AdminActionEvent;
 import STCSM.toolmanager.model.Shift;
 import STCSM.toolmanager.repository.ShiftRepository;
+import STCSM.toolmanager.infrastructure.JsonPayloadSerializer;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -17,6 +18,7 @@ public class ShiftService {
 
     private final ShiftRepository shiftRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final JsonPayloadSerializer jsonPayloadSerializer;
 
     public List<Shift> getAll() {
         return shiftRepository.findAll();
@@ -27,7 +29,7 @@ public class ShiftService {
         Shift saved = shiftRepository.save(shift);
         eventPublisher.publishEvent(new AdminActionEvent(
                 "SHIFT_CREATED", "Shift", String.valueOf(saved.getId()),
-                toPayload(saved), "system"
+                jsonPayloadSerializer.serialize(saved), "system"
         ));
         return saved;
     }
@@ -42,17 +44,8 @@ public class ShiftService {
                 .orElseThrow(() -> new EntityNotFoundException("Shift not found with id: " + id));
         eventPublisher.publishEvent(new AdminActionEvent(
                 "SHIFT_DELETED", "Shift", String.valueOf(id),
-                toPayload(shift), "system"
+                jsonPayloadSerializer.serialize(shift), "system"
         ));
         shiftRepository.deleteById(id);
-    }
-
-    // --- Helpers ---
-
-    private String toPayload(Shift s) {
-        return String.format(
-                "{\"id\":%d,\"designation\":\"%s\",\"startTime\":\"%s\",\"endTime\":\"%s\"}",
-                s.getId(), s.getDesignation(), s.getStartTime(), s.getEndTime()
-        );
     }
 }

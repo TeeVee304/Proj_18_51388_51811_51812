@@ -3,6 +3,7 @@ package STCSM.toolmanager.service;
 import STCSM.toolmanager.cqrs.event.AdminActionEvent;
 import STCSM.toolmanager.model.Tool;
 import STCSM.toolmanager.repository.ToolRepository;
+import STCSM.toolmanager.infrastructure.JsonPayloadSerializer;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -18,6 +19,7 @@ public class ToolService {
 
     private final ToolRepository toolRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final JsonPayloadSerializer jsonPayloadSerializer;
 
     public List<Tool> getAll() {
         return toolRepository.findAll();
@@ -28,12 +30,16 @@ public class ToolService {
                 .orElseThrow(() -> new EntityNotFoundException("Tool not found with id: " + id));
     }
 
+    public boolean exists(String id) {
+        return toolRepository.existsById(id);
+    }
+
     @Transactional
     public Tool create(Tool tool) {
         Tool saved = toolRepository.save(tool);
         eventPublisher.publishEvent(new AdminActionEvent(
                 "TOOL_CREATED", "Tool", saved.getId(),
-                toPayload(saved), "system"
+                jsonPayloadSerializer.serialize(saved), "system"
         ));
         return saved;
     }
@@ -47,7 +53,7 @@ public class ToolService {
         Tool saved = toolRepository.save(updated);
         eventPublisher.publishEvent(new AdminActionEvent(
                 "TOOL_UPDATED", "Tool", saved.getId(),
-                toPayload(saved), "system"
+                jsonPayloadSerializer.serialize(saved), "system"
         ));
         return saved;
     }
@@ -64,16 +70,7 @@ public class ToolService {
         toolRepository.save(tool);
         eventPublisher.publishEvent(new AdminActionEvent(
                 "TOOL_DELETED", "Tool", id,
-                toPayload(tool), "system"
+                jsonPayloadSerializer.serialize(tool), "system"
         ));
-    }
-
-    // --- Helpers ---
-
-    private String toPayload(Tool t) {
-        return String.format(
-                "{\"id\":\"%s\",\"description\":\"%s\",\"status\":\"%s\",\"lastUpdated\":\"%s\"}",
-                t.getId(), t.getDescription(), t.getStatus(), t.getLastUpdated()
-        );
     }
 }

@@ -2,32 +2,6 @@
 export const GREEN  = "#6DC02E";
 export const ORANGE = "#F97316";
 
-// ── Dados iniciais ────────────────────────────────────────────────────────────
-export const INITIAL_TOOLS = [
-  {id:1,name:"Chave de Caixa 13mm",status:"available",cabinet:"A1",slot:1,user:null},
-  {id:2,name:"Chave de Caixa 17mm",status:"out",cabinet:"A1",slot:2,user:"J. Santos"},
-  {id:3,name:"Alicate Universal",status:"available",cabinet:"A1",slot:3,user:null},
-  {id:4,name:"Roquete 3/8",status:"out",cabinet:"A2",slot:1,user:"M. Costa"},
-  {id:5,name:"Chave de Torque",status:"available",cabinet:"A2",slot:2,user:null},
-  {id:6,name:"Lanterna LED",status:"available",cabinet:"A2",slot:3,user:null},
-  {id:7,name:"Alicate de Corte",status:"maintenance",cabinet:"B1",slot:1,user:null},
-  {id:8,name:"Chave de Fendas PH2",status:"available",cabinet:"B1",slot:2,user:null},
-  {id:9,name:"Chave Estrela T40",status:"available",cabinet:"B2",slot:1,user:null},
-  {id:10,name:"Espelho de Inspecção",status:"out",cabinet:"B2",slot:2,user:"P. Ferreira"},
-];
-
-export const INITIAL_CABINETS = [
-  {id:"A1",hangar:"Hangar 1",locked:true},
-  {id:"A2",hangar:"Hangar 1",locked:true},
-  {id:"B1",hangar:"Hangar 2",locked:false},
-  {id:"B2",hangar:"Hangar 2",locked:true},
-];
-
-export const INITIAL_USERS = [
-  {id:1,name:"João Santos",code:"JS01",dept:"Airframe"},
-  {id:2,name:"Maria Costa",code:"MC02",dept:"Engines"},
-  {id:3,name:"Pedro Ferreira",code:"PF03",dept:"Avionics"},
-];
 
 export const HERO_MAP = {
   dashboard: ["Gestão de\nFerramentas", "Sistema centralizado de armários inteligentes TAP Maintenance"],
@@ -59,20 +33,7 @@ export const IconGrid      = () => <svg viewBox="0 0 24 24" fill="none" stroke={
 export const IconCheck     = () => <svg viewBox="0 0 24 24" fill="none" stroke="#3a8a0e" strokeWidth="1.8" width="22" height="22" style={{display:"block"}}><polyline points="20 6 9 17 4 12"/></svg>;
 export const IconWarning   = () => <svg viewBox="0 0 24 24" fill="none" stroke="#b81b1b" strokeWidth="1.8" width="22" height="22" style={{display:"block"}}><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>;
 
-// ── Componentes pequenos reutilizáveis ────────────────────────────────────────
-export const Badge = ({ status }) => {
-  const map = {
-    available:   ["#edfada","#3a8a0e","Disponível"],
-    out:         ["#fff4eb","#c85a00","Em Uso"],
-    maintenance: ["#fdeaea","#b81b1b","Manutenção"],
-  };
-  const [bg, color, label] = map[status] || ["#eee","#999","?"];
-  return (
-    <span style={{fontSize:11,fontWeight:800,padding:"4px 10px",borderRadius:999,whiteSpace:"nowrap",background:bg,color}}>
-      {label}
-    </span>
-  );
-};
+
 
 export const Modal = ({ open, onClose, title, children }) => {
   if (!open) return null;

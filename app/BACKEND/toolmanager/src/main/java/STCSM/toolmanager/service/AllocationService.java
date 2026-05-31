@@ -8,6 +8,7 @@ import STCSM.toolmanager.model.Tool;
 import STCSM.toolmanager.repository.AllocationRepository;
 import STCSM.toolmanager.repository.CabinetRepository;
 import STCSM.toolmanager.repository.ToolRepository;
+import STCSM.toolmanager.infrastructure.JsonPayloadSerializer;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -25,6 +26,9 @@ public class AllocationService {
     private final ToolRepository toolRepository;
     private final CabinetRepository cabinetRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final JsonPayloadSerializer jsonPayloadSerializer;
+
+    private record AllocationPayload(String toolId, String cabinetId, LocalDateTime entryDate, LocalDateTime exitDate) {}
 
     @Transactional
     public Allocation allocate(String toolId, String cabinetId) {
@@ -52,7 +56,7 @@ public class AllocationService {
         eventPublisher.publishEvent(new AdminActionEvent(
                 "TOOL_ALLOCATED", "Allocation",
                 toolId + "@" + cabinetId,
-                toPayload(toolId, cabinetId, id.getEntryDate(), null),
+                jsonPayloadSerializer.serialize(new AllocationPayload(toolId, cabinetId, id.getEntryDate(), null)),
                 "system"
         ));
         return saved;
@@ -83,18 +87,8 @@ public class AllocationService {
         eventPublisher.publishEvent(new AdminActionEvent(
                 "TOOL_DEALLOCATED", "Allocation",
                 toolId + "@" + cabinetId,
-                toPayload(toolId, cabinetId, allocation.getId().getEntryDate(), exitDate),
+                jsonPayloadSerializer.serialize(new AllocationPayload(toolId, cabinetId, allocation.getId().getEntryDate(), exitDate)),
                 "system"
         ));
-    }
-
-    // --- Helpers ---
-
-    private String toPayload(String toolId, String cabinetId, LocalDateTime entryDate, LocalDateTime exitDate) {
-        String exitStr = exitDate != null ? "\"" + exitDate + "\"" : "null";
-        return String.format(
-                "{\"toolId\":\"%s\",\"cabinetId\":\"%s\",\"entryDate\":\"%s\",\"exitDate\":%s}",
-                toolId, cabinetId, entryDate, exitStr
-        );
     }
 }

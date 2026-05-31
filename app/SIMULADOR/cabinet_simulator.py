@@ -43,7 +43,12 @@ LOCK_SERVER_PORT  = 5000
 HR_SYNC_URL       = f"{API_BASE}/employees"
 
 def _load_hmac_secret() -> str:
-    secret = os.getenv("HMAC_SECRET", "4B6C9D2E1F3A5B7C9D0E2F4A6B8C0D1E3F5A7B9C1D3E5F7A9B1C3D5E7F9A1C3E")
+    secret = os.getenv("HMAC_SECRET")
+    if not secret:
+        raise RuntimeError(
+            "HMAC_SECRET environment variable is required. "
+            "Set it before starting the simulator."
+        )
     return secret
 
 HMAC_SECRET = _load_hmac_secret()
@@ -60,11 +65,12 @@ BLUE        = "#1565C0"
 
 # ─── MOCK DATA ───────────────────────────────────────────────────────────────
 
-MOCK_COLLABORATORS = [
+MOCK_EMPLOYEES = [
     {"id": "T001", "firstName": "Ana",    "lastName": "Silva",    "role": "TECHNICIAN"},
     {"id": "T002", "firstName": "Bruno",  "lastName": "Costa",    "role": "TECHNICIAN"},
     {"id": "T003", "firstName": "Diana",  "lastName": "Ferreira", "role": "TECHNICIAN"},
     {"id": "A001", "firstName": "Carlos", "lastName": "Melo",     "role": "ADMIN"},
+    {"id": "A002", "firstName": "Filipa", "lastName": "Nunes",    "role": "ADMIN"},
 ]
 
 MOCK_CABINETS = [
@@ -103,13 +109,7 @@ MOCK_CABINET_TOOLS = {
     ],
 }
 
-MOCK_HR_COLLABORATORS = [
-    {"id": "T001", "firstName": "Ana",    "lastName": "Silva",    "role": "TECHNICIAN"},
-    {"id": "T002", "firstName": "Bruno",  "lastName": "Costa",    "role": "TECHNICIAN"},
-    {"id": "T003", "firstName": "Diana",  "lastName": "Ferreira", "role": "TECHNICIAN"},
-    {"id": "A001", "firstName": "Carlos", "lastName": "Melo",     "role": "ADMIN"},
-    {"id": "A002", "firstName": "Filipa", "lastName": "Nunes",    "role": "ADMIN"},
-]
+# Unified mock employees used as fallbacks
 
 # ─── FLASK ───────────────────────────────────────────────────────────────────
 
@@ -516,7 +516,7 @@ class CabinetSimulator(tk.Tk):
             self.collaborators = r.json()
             self._log(f"  {len(self.collaborators)} colaboradores", color="green")
         except Exception as e:
-            self.collaborators = MOCK_COLLABORATORS
+            self.collaborators = MOCK_EMPLOYEES
             self._log(f"  /employees mock ({e})", color="orange")
             all_ok = False
 
@@ -567,7 +567,7 @@ class CabinetSimulator(tk.Tk):
             r.raise_for_status()
             hr = r.json()
         except Exception as e:
-            hr = MOCK_HR_COLLABORATORS
+            hr = MOCK_EMPLOYEES
             self.after(0, lambda: self._log(f"  RH mock ({e})", color="orange"))
 
         try:

@@ -1,14 +1,14 @@
 package STCSM.toolmanager.model;
 
 import jakarta.persistence.*;
-import lombok.Data;
+import lombok.Getter;
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "domain_event", uniqueConstraints = {
     @UniqueConstraint(columnNames = {"aggregateId", "aggregateVersion"})
 })
-@Data
+@Getter
 public class DomainEvent {
 
     @Id

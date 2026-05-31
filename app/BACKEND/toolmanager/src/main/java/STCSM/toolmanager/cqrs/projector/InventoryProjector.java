@@ -42,24 +42,35 @@ public class InventoryProjector {
         Tool tool = toolRepository.findById(event.toolId()).orElse(null);
         Employee employee = employeeRepository.findById(event.employeeId()).orElse(null);
 
-        if (tool != null && employee != null) {
-            // Update Tool status
+        if (tool == null) {
+            log.error("InventoryProjector: Tool {} not found for event ToolWithdrawnEvent. Read model will diverge.", event.toolId());
+            return;
+        }
+
+        if (employee == null) {
+            log.warn("InventoryProjector: Employee {} not found. Proceeding with tool status update only.", event.employeeId());
             tool.setStatus(Tool.ToolStatus.IN_USE);
             tool.setLastUpdated(event.timestamp());
             toolRepository.save(tool);
-
-            // Create Loan
-            LoanID loanId = new LoanID();
-            loanId.setToolId(tool.getId());
-            loanId.setEmployeeId(employee.getId());
-            loanId.setWithdrawalDate(event.timestamp());
-
-            Loan loan = new Loan();
-            loan.setId(loanId);
-            loan.setTool(tool);
-            loan.setEmployee(employee);
-            loanRepository.save(loan);
+            return;
         }
+
+        // Update Tool status
+        tool.setStatus(Tool.ToolStatus.IN_USE);
+        tool.setLastUpdated(event.timestamp());
+        toolRepository.save(tool);
+
+        // Create Loan
+        LoanID loanId = new LoanID();
+        loanId.setToolId(tool.getId());
+        loanId.setEmployeeId(employee.getId());
+        loanId.setWithdrawalDate(event.timestamp());
+
+        Loan loan = new Loan();
+        loan.setId(loanId);
+        loan.setTool(tool);
+        loan.setEmployee(employee);
+        loanRepository.save(loan);
     }
 
     @Async
@@ -69,17 +80,24 @@ public class InventoryProjector {
         log.info("Projecting ToolReturnedEvent for tool {}", event.toolId());
 
         Tool tool = toolRepository.findById(event.toolId()).orElse(null);
-        if (tool != null) {
-            // Update Tool status
-            tool.setStatus(Tool.ToolStatus.IN_CABINET);
-            tool.setLastUpdated(event.timestamp());
-            toolRepository.save(tool);
+        if (tool == null) {
+            log.error("InventoryProjector: Tool {} not found for event ToolReturnedEvent. Read model will diverge.", event.toolId());
+            return;
+        }
 
-            // Close active loan
-            loanRepository.findOpenLoanByToolId(tool.getId()).ifPresent(loan -> {
+        // Update Tool status
+        tool.setStatus(Tool.ToolStatus.IN_CABINET);
+        tool.setLastUpdated(event.timestamp());
+        toolRepository.save(tool);
+
+        // Close active loan
+        loanRepository.findOpenLoanByToolId(tool.getId()).ifPresentOrElse(
+            loan -> {
                 loan.setReturnDate(event.timestamp());
                 loanRepository.save(loan);
-            });
-        }
+            },
+            () -> log.warn("InventoryProjector: No active loan found for tool {} to close.", tool.getId())
+        );
     }
+
 }

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { GREEN, ORANGE, Modal, Field, inputStyle, btnGreen } from "../Shared";
 import { createCabinet, lockCabinet, deleteCabinet, getCabinetTools, updateCabinet } from "../api";
+import ToolStatusBadge from "../components/ToolStatusBadge";
 
 export default function Closets({ cabinets, setCabinets, reload }) {
   const [expanded,      setExpanded]      = useState({});
@@ -199,16 +200,12 @@ export default function Closets({ cabinets, setCabinets, reload }) {
                 <div style={{marginTop:12,paddingTop:12,borderTop:"1px solid #E8E8E8"}}>
                   {ct.length === 0
                     ? <p style={{fontSize:13,color:"#ccc",fontWeight:600}}>Sem ferramentas alocadas.</p>
-                    : ct.map(t => {
-                        const statusMap = { IN_CABINET:["#edfada","#3a8a0e","Disponível"], IN_USE:["#fff4eb","#c85a00","Em Uso"], MISSING:["#fdeaea","#b81b1b","Desaparecida"] };
-                        const [bg, color, label] = statusMap[t.currentStatus] || ["#eee","#999","?"];
-                        return (
-                          <div key={t.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"7px 0",fontSize:13,fontWeight:600,borderBottom:"1px solid #f8f8f8"}}>
-                            <span>{t.description}</span>
-                            <span style={{fontSize:11,fontWeight:800,padding:"3px 10px",borderRadius:999,background:bg,color}}>{label}</span>
-                          </div>
-                        );
-                      })
+                    : ct.map(t => (
+                        <div key={t.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"7px 0",fontSize:13,fontWeight:600,borderBottom:"1px solid #f8f8f8"}}>
+                          <span>{t.description}</span>
+                          <ToolStatusBadge status={t.currentStatus}/>
+                        </div>
+                      ))
                   }
                 </div>
               )}

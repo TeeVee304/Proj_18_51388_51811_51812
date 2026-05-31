@@ -1,8 +1,7 @@
 package STCSM.toolmanager.controller;
 
 import STCSM.toolmanager.model.AuditLog;
-import STCSM.toolmanager.repository.AuditLogRepository;
-import org.springframework.data.domain.Sort;
+import STCSM.toolmanager.service.AuditLogService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -16,10 +15,10 @@ import java.util.List;
 @RequestMapping("/audit-logs")
 public class AuditLogController {
 
-    private final AuditLogRepository auditLogRepository;
+    private final AuditLogService auditLogService;
 
-    public AuditLogController(AuditLogRepository auditLogRepository) {
-        this.auditLogRepository = auditLogRepository;
+    public AuditLogController(AuditLogService auditLogService) {
+        this.auditLogService = auditLogService;
     }
 
     /**
@@ -28,7 +27,7 @@ public class AuditLogController {
      */
     @GetMapping
     public List<AuditLog> getAll() {
-        return auditLogRepository.findAll(Sort.by(Sort.Direction.DESC, "timestamp"));
+        return auditLogService.getAll();
     }
 
     /**
@@ -41,8 +40,7 @@ public class AuditLogController {
             @PathVariable String entityType,
             @PathVariable String entityId) {
 
-        List<AuditLog> entries = auditLogRepository
-                .findByEntityTypeAndEntityIdOrderByTimestampAsc(entityType, entityId);
+        List<AuditLog> entries = auditLogService.getByEntity(entityType, entityId);
 
         return entries.isEmpty()
                 ? ResponseEntity.notFound().build()

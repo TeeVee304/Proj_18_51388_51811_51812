@@ -1,16 +1,14 @@
 package STCSM.toolmanager.controller;
 
-import STCSM.toolmanager.model.*;
+import STCSM.toolmanager.dto.*;
+import STCSM.toolmanager.model.Cabinet;
+import STCSM.toolmanager.model.Tool;
 import STCSM.toolmanager.service.CabinetService;
 import STCSM.toolmanager.service.AllocationService;
-import STCSM.toolmanager.security.AuditService;
-import STCSM.toolmanager.dto.CabinetCloseEventDTO;
-import STCSM.toolmanager.dto.CabinetOpenEventDTO;
-import STCSM.toolmanager.dto.CabinetLockResultDTO;
-import STCSM.toolmanager.dto.ClearanceReportDTO;
 import STCSM.toolmanager.cqrs.command.CabinetCloseCommand;
 import STCSM.toolmanager.cqrs.handler.CommandHandler;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
@@ -21,6 +19,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.List;
+import java.util.Map;
+import java.util.LinkedHashMap;
 
 @RestController
 @RequestMapping("/cabinets")
@@ -30,66 +30,47 @@ public class CabinetController {
     private static final Logger log = LoggerFactory.getLogger(CabinetController.class);
 
     private final CabinetService cabinetService;
-    private final AllocationService allocationService;
     private final CommandHandler commandHandler;
-    private final AuditService auditService;
+    private final AllocationService allocationService;
     private final HttpServletRequest request;
 
     public CabinetController(CabinetService cabinetService,
-                             AllocationService allocationService,
                              CommandHandler commandHandler,
-                             AuditService auditService,
+                             AllocationService allocationService,
                              HttpServletRequest request) {
         this.cabinetService = cabinetService;
-        this.allocationService = allocationService;
         this.commandHandler = commandHandler;
-        this.auditService = auditService;
+        this.allocationService = allocationService;
         this.request = request;
     }
 
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'TECHNICIAN')")
-    public List<Cabinet> getAll() { 
-        return cabinetService.getAll(); 
+    public List<CabinetDTO> getAll() { 
+        return cabinetService.getAll().stream().map(CabinetDTO::from).toList(); 
     }
 
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN', 'TECHNICIAN')")
-    public ResponseEntity<Cabinet> getById(@PathVariable String id) {
+    public ResponseEntity<CabinetDTO> getById(@PathVariable String id) {
         try {
-            return ResponseEntity.ok(cabinetService.getById(id));
+            return ResponseEntity.ok(CabinetDTO.from(cabinetService.getById(id)));
         } catch (Exception e) {
             return ResponseEntity.notFound().build();
         }
     }
 
-    @GetMapping("/{id}/tools")
-    @PreAuthorize("hasAnyRole('ADMIN', 'TECHNICIAN')")
-    public ResponseEntity<List<java.util.Map<String, Object>>> getToolsForCabinet(@PathVariable String id) {
-        try {
-            List<Tool> tools = allocationService.getToolsInCabinet(id);
-            List<java.util.Map<String, Object>> result = tools.stream().map(t -> {
-                java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
-                m.put("id", t.getId());
-                m.put("description", t.getDescription());
-                m.put("currentStatus", t.getStatus().name());
-                return m;
-            }).toList();
-            return ResponseEntity.ok(result);
-        } catch (jakarta.persistence.EntityNotFoundException e) {
-            return ResponseEntity.notFound().build();
-        }
-    }
-
     @PostMapping
-    public Cabinet create(@RequestBody Cabinet cabinet) { 
-        return cabinetService.create(cabinet); 
+    public ResponseEntity<CabinetDTO> create(@Valid @RequestBody CreateCabinetRequest cabinetReq) { 
+        Cabinet cabinet = cabinetService.create(cabinetReq);
+        return ResponseEntity.status(HttpStatus.CREATED).body(CabinetDTO.from(cabinet));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Cabinet> update(@PathVariable String id, @RequestBody Cabinet updated) {
+    public ResponseEntity<CabinetDTO> update(@PathVariable String id, @Valid @RequestBody UpdateCabinetRequest updatedReq) {
         try {
-            return ResponseEntity.ok(cabinetService.update(id, updated));
+            Cabinet cabinet = cabinetService.update(id, updatedReq);
+            return ResponseEntity.ok(CabinetDTO.from(cabinet));
         } catch (Exception e) {
             return ResponseEntity.notFound().build();
         }
@@ -105,24 +86,11 @@ public class CabinetController {
         }
     }
 
-    /**
-     * PUT /cabinets/{id}/lock
-     *
-     * 1. Muda networkStatus para OFFLINE na BD.
-     * 2. Se o armário tiver ipAddress definido, envia PUT http://{ip}:5000/lock
-     *    ao simulador/Raspberry Pi para trancagem física remota.
-     * 3. Retorna o cabinet atualizado com informação sobre o resultado remoto e regista no AuditLog de Segurança.
-     */
     @PutMapping("/{id}/lock")
     public ResponseEntity<CabinetLockResultDTO> lock(@PathVariable String id) {
         try {
-            CabinetLockResultDTO result = cabinetService.lockCabinet(id);
             String actor = SecurityContextHolder.getContext().getAuthentication().getName();
-            if (result.remoteLock() != null && result.remoteLock().startsWith("ok")) {
-                auditService.log(actor, "REMOTE_LOCK", "CABINET_" + id, "SUCCESS", "Remote lock command sent successfully", request);
-            } else {
-                auditService.log(actor, "REMOTE_LOCK", "CABINET_" + id, "FAILURE", "Remote lock failed: " + result.remoteLock(), request);
-            }
+            CabinetLockResultDTO result = cabinetService.lockCabinet(id, actor, request);
             return ResponseEntity.ok(result);
         } catch (Exception e) {
             return ResponseEntity.notFound().build();
@@ -135,7 +103,7 @@ public class CabinetController {
             @PathVariable String id,
             @RequestBody CabinetOpenEventDTO event) {
 
-        auditService.log(id, "CABINET_OPEN", "CABINET_" + id, "SUCCESS", "Opened by " + event.getEmployeeId(), request);
+        cabinetService.registerCabinetOpen(id, event, request);
         return ResponseEntity.ok("Cabinet " + id + " opened by " + event.getEmployeeId());
     }
 
@@ -148,18 +116,18 @@ public class CabinetController {
         try {
             CabinetCloseCommand command = new CabinetCloseCommand(id, event);
             commandHandler.handle(command);
-            auditService.log(id, "CABINET_CLOSE", "CABINET_" + id, "SUCCESS", "Closed by " + event.getEmployeeId() + ". Inventory updated via CQRS.", request);
+            cabinetService.logCabinetCloseSuccess(id, event.getEmployeeId(), request);
             return ResponseEntity.accepted().body("Cabinet " + id + " close event accepted for processing.");
         } catch (IllegalArgumentException e) {
-            auditService.log(id, "CABINET_CLOSE_ATTEMPT", "CABINET_" + id, "FAILURE", e.getMessage(), request);
+            cabinetService.logCabinetCloseFailure(id, e.getMessage(), request);
             return ResponseEntity.badRequest().body(e.getMessage());
         } catch (DataIntegrityViolationException e) {
             log.warn("Concurrency conflict for cabinet {}: {}", id, e.getMessage());
-            auditService.log(id, "CABINET_CLOSE_ATTEMPT", "CABINET_" + id, "FAILURE", "Concurrency conflict detected", request);
+            cabinetService.logCabinetCloseFailure(id, "Concurrency conflict detected", request);
             return ResponseEntity.status(HttpStatus.CONFLICT).body("Concurrency conflict detected. Please retry.");
         } catch (Exception e) {
             log.error("Error processing close event for cabinet {}", id, e);
-            auditService.log(id, "CABINET_CLOSE_ATTEMPT", "CABINET_" + id, "FAILURE", "Internal failure processing event", request);
+            cabinetService.logCabinetCloseFailure(id, "Internal failure processing event", request);
             return ResponseEntity.internalServerError().body("Failed to process event.");
         }
     }
@@ -175,23 +143,35 @@ public class CabinetController {
         }
     }
 
-    /**
-     * GET /cabinets/{id}/clearance-report
-     * Verifica se todas as ferramentas alocadas ao armário estão IN_CABINET.
-     */
     @GetMapping("/{id}/clearance-report")
     public ResponseEntity<ClearanceReportDTO> clearanceReport(@PathVariable String id) {
         try {
             String actor = SecurityContextHolder.getContext().getAuthentication().getName();
-            ClearanceReportDTO report = cabinetService.generateClearanceReport(id, actor);
-            
-            if (report.cleared()) {
-                auditService.log(actor, "EMIT_CLEARANCE_REPORT", "CABINET_" + id, "SUCCESS", "Cabinet successfully cleared.", request);
-            } else {
-                auditService.log(actor, "EMIT_CLEARANCE_REPORT", "CABINET_" + id, "FAILURE", "Cabinet clearance failed. " + report.missingTools().size() + " missing tools.", request);
-            }
-            
+            ClearanceReportDTO report = cabinetService.generateClearanceReport(id, actor, request);
             return ResponseEntity.ok(report);
+        } catch (Exception e) {
+            return ResponseEntity.notFound().build();
+        }
+    }
+
+    /**
+     * GET /cabinets/{id}/tools
+     * Lista ferramentas atualmente alocadas ao armário (exitDate IS NULL).
+     * Movido de AllocationController para CabinetController por razões de coesão do domínio.
+     */
+    @GetMapping("/{id}/tools")
+    @PreAuthorize("hasAnyRole('ADMIN', 'TECHNICIAN')")
+    public ResponseEntity<?> getToolsInCabinet(@PathVariable String id) {
+        try {
+            List<Tool> tools = allocationService.getToolsInCabinet(id);
+            List<Map<String, Object>> result = tools.stream().map(t -> {
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("id", t.getId());
+                m.put("description", t.getDescription());
+                m.put("currentStatus", t.getStatus().name());
+                return m;
+            }).toList();
+            return ResponseEntity.ok(result);
         } catch (Exception e) {
             return ResponseEntity.notFound().build();
         }

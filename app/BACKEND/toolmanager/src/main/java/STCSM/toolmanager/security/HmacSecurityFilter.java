@@ -40,6 +40,12 @@ public class HmacSecurityFilter extends OncePerRequestFilter {
         this.sharedSecret = sharedSecret;
     }
 
+    private static final java.util.Set<String> HMAC_REQUIRED_PATHS = java.util.Set.of("/cabinets", "/employees");
+
+    private boolean requiresHmac(String path) {
+        return HMAC_REQUIRED_PATHS.stream().anyMatch(path::startsWith);
+    }
+
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) 
             throws ServletException, IOException {
@@ -62,7 +68,7 @@ public class HmacSecurityFilter extends OncePerRequestFilter {
         String timestamp = request.getHeader("X-STC-Timestamp");
         String nonce = request.getHeader("X-STC-Nonce");
 
-        if (path.startsWith("/cabinets") || path.startsWith("/employees")) {
+        if (requiresHmac(path)) {
             if (signature == null || timestamp == null || nonce == null) {
                 auditService.log("HARDWARE", "SECURITY_FAILURE", path, "FAILURE", "Missing HMAC headers", request);
                 response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
