@@ -13,6 +13,9 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/**
+ * Controller for managing employees.
+ */
 @RestController
 @RequestMapping("/employees")
 @PreAuthorize("hasRole('ADMIN')")
@@ -24,12 +27,21 @@ public class EmployeeController {
         this.employeeService = employeeService;
     }
 
+    /**
+     * Gets all employees.
+     * @return List of all employees.
+     */
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'TECHNICIAN')")
     public List<EmployeeDTO> getAll() { 
         return employeeService.getAll().stream().map(EmployeeDTO::from).toList(); 
     }
 
+    /**
+     * Gets an employee by ID.
+     * @param id The employee ID.
+     * @return The employee data.
+     */
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN', 'TECHNICIAN')")
     public ResponseEntity<EmployeeDTO> getById(@PathVariable String id) {
@@ -40,12 +52,23 @@ public class EmployeeController {
         }
     }
 
+    /**
+     * Creates a new employee.
+     * @param employeeReq The employee creation request.
+     * @return The created employee.
+     */
     @PostMapping
     public ResponseEntity<EmployeeDTO> create(@Valid @RequestBody CreateEmployeeRequest employeeReq) {
         Employee employee = employeeService.create(employeeReq);
         return ResponseEntity.status(HttpStatus.CREATED).body(EmployeeDTO.from(employee));
     }
 
+    /**
+     * Updates an existing employee.
+     * @param id The employee ID.
+     * @param updatedReq The employee update request.
+     * @return The updated employee.
+     */
     @PutMapping("/{id}")
     public ResponseEntity<EmployeeDTO> update(@PathVariable String id, @Valid @RequestBody UpdateEmployeeRequest updatedReq) {
         try {
@@ -56,6 +79,11 @@ public class EmployeeController {
         }
     }
 
+    /**
+     * Deletes an employee.
+     * @param id The employee ID.
+     * @return No content.
+     */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable String id) {
         try {
@@ -66,6 +94,11 @@ public class EmployeeController {
         }
     }
 
+    /**
+     * Checks exit clearance for an employee.
+     * @param id The employee ID.
+     * @return The exit clearance status.
+     */
     @GetMapping("/{id}/exit-clearance")
     @PreAuthorize("hasAnyRole('ADMIN', 'TECHNICIAN')")
     public ResponseEntity<?> exitClearance(@PathVariable String id) {

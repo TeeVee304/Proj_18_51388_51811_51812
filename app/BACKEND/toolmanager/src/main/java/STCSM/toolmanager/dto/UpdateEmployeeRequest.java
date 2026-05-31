@@ -4,6 +4,9 @@ import STCSM.toolmanager.model.Employee.Role;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
+/**
+ * Data transfer object for updating an employee.
+ */
 public record UpdateEmployeeRequest(
     @NotBlank(message = "First name is required") String firstName,
     @NotBlank(message = "Last name is required") String lastName,

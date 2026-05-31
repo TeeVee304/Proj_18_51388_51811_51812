@@ -20,10 +20,22 @@ public class CustomUserDetailsService implements UserDetailsService {
 
     private final EmployeeRepository repository;
 
+    /**
+     * Constructs the CustomUserDetailsService.
+     *
+     * @param repository The employee repository.
+     */
     public CustomUserDetailsService(EmployeeRepository repository) {
         this.repository = repository;
     }
 
+    /**
+     * Loads a user by their username.
+     *
+     * @param username The username to load.
+     * @return The user details.
+     * @throws UsernameNotFoundException If the user is not found or cannot login.
+     */
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         Employee employee = repository.findByUsername(username)

@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+/** Service for managing shifts. */
 @Service
 @RequiredArgsConstructor
 public class ShiftService {
@@ -20,10 +21,12 @@ public class ShiftService {
     private final ApplicationEventPublisher eventPublisher;
     private final JsonPayloadSerializer jsonPayloadSerializer;
 
+    /** Retrieves all shifts. */
     public List<Shift> getAll() {
         return shiftRepository.findAll();
     }
 
+    /** Creates a new shift. */
     @Transactional
     public Shift create(Shift shift) {
         Shift saved = shiftRepository.save(shift);
@@ -34,10 +37,7 @@ public class ShiftService {
         return saved;
     }
 
-    /**
-     * Turno não possui referências históricas (FK) nas tabelas operacionais,
-     * pelo que a eliminação física é segura. A ação é auditada antes da remoção.
-     */
+    /** Physically deletes a shift by ID. */
     @Transactional
     public void delete(Integer id) {
         Shift shift = shiftRepository.findById(id)

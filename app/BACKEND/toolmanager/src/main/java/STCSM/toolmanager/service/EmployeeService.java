@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/** Service for managing employees. */
 @Service
 @RequiredArgsConstructor
 public class EmployeeService {
@@ -27,19 +28,23 @@ public class EmployeeService {
     private final JsonPayloadSerializer jsonPayloadSerializer;
     private final PasswordEncoder passwordEncoder;
 
+    /** Retrieves all employees. */
     public List<Employee> getAll() {
         return employeeRepository.findAll();
     }
 
+    /** Retrieves an employee by ID. */
     public Employee getById(String id) {
         return employeeRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Employee not found with id: " + id));
     }
 
+    /** Checks if an employee exists by ID. */
     public boolean exists(String id) {
         return employeeRepository.existsById(id);
     }
 
+    /** Creates a new employee. */
     @Transactional
     public Employee create(CreateEmployeeRequest req) {
         Employee employee = new Employee();
@@ -59,6 +64,7 @@ public class EmployeeService {
         return saved;
     }
 
+    /** Updates an existing employee. */
     @Transactional
     public Employee update(String id, UpdateEmployeeRequest req) {
         Employee employee = employeeRepository.findById(id)
@@ -81,6 +87,7 @@ public class EmployeeService {
         return saved;
     }
 
+    /** Marks an employee as deleted. */
     @Transactional
     public void delete(String id) {
         Employee employee = employeeRepository.findById(id)
@@ -93,6 +100,7 @@ public class EmployeeService {
         ));
     }
 
+    /** Checks if an employee has pending tool returns. */
     public EmployeeClearanceDTO checkExitClearance(String id) {
         if (!employeeRepository.existsById(id)) {
             throw new EntityNotFoundException("Employee not found with id: " + id);

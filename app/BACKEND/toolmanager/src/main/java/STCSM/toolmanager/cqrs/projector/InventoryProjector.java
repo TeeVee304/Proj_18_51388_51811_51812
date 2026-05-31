@@ -16,6 +16,9 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Projector responsible for updating the read model (inventory and loans) based on domain events.
+ */
 @Service
 public class InventoryProjector {
 
@@ -25,6 +28,13 @@ public class InventoryProjector {
     private final LoanRepository loanRepository;
     private final EmployeeRepository employeeRepository;
 
+    /**
+     * Constructs the InventoryProjector.
+     *
+     * @param toolRepository Repository for tool entities.
+     * @param loanRepository Repository for loan entities.
+     * @param employeeRepository Repository for employee entities.
+     */
     public InventoryProjector(ToolRepository toolRepository,
                               LoanRepository loanRepository,
                               EmployeeRepository employeeRepository) {
@@ -33,6 +43,11 @@ public class InventoryProjector {
         this.employeeRepository = employeeRepository;
     }
 
+    /**
+     * Handles the ToolWithdrawnEvent to update tool status and create a loan.
+     *
+     * @param event The tool withdrawn event.
+     */
     @Async
     @EventListener
     @Transactional
@@ -73,6 +88,11 @@ public class InventoryProjector {
         loanRepository.save(loan);
     }
 
+    /**
+     * Handles the ToolReturnedEvent to update tool status and close the active loan.
+     *
+     * @param event The tool returned event.
+     */
     @Async
     @EventListener
     @Transactional

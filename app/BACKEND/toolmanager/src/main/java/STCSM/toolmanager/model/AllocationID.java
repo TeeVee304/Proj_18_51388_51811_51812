@@ -5,6 +5,9 @@ import lombok.Data;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
+/**
+ * Composite ID for an Allocation.
+ */
 @Data
 @Embeddable
 public class AllocationID implements Serializable {

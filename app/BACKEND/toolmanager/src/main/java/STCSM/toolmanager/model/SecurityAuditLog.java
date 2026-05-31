@@ -7,6 +7,9 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 
+/**
+ * Represents a security audit log entry.
+ */
 @Entity
 @Table(name = "security_audit_log")
 @Data

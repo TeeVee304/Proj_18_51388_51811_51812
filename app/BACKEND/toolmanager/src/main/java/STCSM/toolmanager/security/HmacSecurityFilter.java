@@ -21,6 +21,9 @@ import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+/**
+ * Security filter that validates HMAC signatures for hardware requests.
+ */
 @Component
 public class HmacSecurityFilter extends OncePerRequestFilter {
 
@@ -33,6 +36,13 @@ public class HmacSecurityFilter extends OncePerRequestFilter {
             .maximumSize(10_000)
             .build();
 
+    /**
+     * Constructs the HmacSecurityFilter.
+     *
+     * @param hmacService The service used to verify HMAC signatures.
+     * @param auditService The service used to log security events.
+     * @param sharedSecret The shared secret key for HMAC validation.
+     */
     public HmacSecurityFilter(HmacService hmacService, AuditService auditService, 
                               @Value("${stcsm.security.hmac-secret}") String sharedSecret) {
         this.hmacService = hmacService;

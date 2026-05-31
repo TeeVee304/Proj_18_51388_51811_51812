@@ -3,7 +3,7 @@ package STCSM.toolmanager.dto;
 import STCSM.toolmanager.model.Employee;
 
 /**
- * Filtra a representação do Employee para não expor a password na API REST.
+ * Data transfer object representing an employee.
  */
 public record EmployeeDTO(
         String id,
@@ -13,6 +13,12 @@ public record EmployeeDTO(
         Employee.Role role,
         Boolean suspended
 ) {
+    /**
+     * Converts an Employee model to an EmployeeDTO.
+     *
+     * @param e The Employee model to convert.
+     * @return The resulting EmployeeDTO.
+     */
     public static EmployeeDTO from(Employee e) {
         return new EmployeeDTO(
                 e.getId(), e.getFirstName(), e.getLastName(),

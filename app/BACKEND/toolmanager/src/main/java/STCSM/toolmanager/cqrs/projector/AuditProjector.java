@@ -25,10 +25,20 @@ public class AuditProjector {
 
     private final AuditLogRepository auditLogRepository;
 
+    /**
+     * Constructs the AuditProjector.
+     *
+     * @param auditLogRepository Repository for saving audit logs.
+     */
     public AuditProjector(AuditLogRepository auditLogRepository) {
         this.auditLogRepository = auditLogRepository;
     }
 
+    /**
+     * Handles the AdminActionEvent asynchronously to save audit logs.
+     *
+     * @param event The admin action event to be audited.
+     */
     @Async
     @EventListener
     @Transactional

@@ -4,6 +4,9 @@ import jakarta.persistence.*;
 import lombok.Data;
 import java.time.LocalTime;
 
+/**
+ * Represents a working shift.
+ */
 @Data
 @Entity
 @Table(name = "shift")

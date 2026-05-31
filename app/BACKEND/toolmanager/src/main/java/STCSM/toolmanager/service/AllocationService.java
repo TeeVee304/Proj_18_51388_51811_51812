@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/** Service for managing tool allocations to cabinets. */
 @Service
 @RequiredArgsConstructor
 public class AllocationService {
@@ -30,6 +31,7 @@ public class AllocationService {
 
     private record AllocationPayload(String toolId, String cabinetId, LocalDateTime entryDate, LocalDateTime exitDate) {}
 
+    /** Allocates a tool to a cabinet. */
     @Transactional
     public Allocation allocate(String toolId, String cabinetId) {
         Tool tool = toolRepository.findById(toolId)
@@ -62,6 +64,7 @@ public class AllocationService {
         return saved;
     }
 
+    /** Retrieves the tools currently allocated to a cabinet. */
     public List<Tool> getToolsInCabinet(String cabinetId) {
         if (!cabinetRepository.existsById(cabinetId)) {
             throw new EntityNotFoundException("Cabinet not found: " + cabinetId);
@@ -71,6 +74,7 @@ public class AllocationService {
         return active.stream().map(Allocation::getTool).toList();
     }
 
+    /** Removes the allocation of a tool from a cabinet. */
     @Transactional
     public void deallocate(String toolId, String cabinetId) {
         Allocation allocation = allocationRepository.findActiveAllocationByToolId(toolId)

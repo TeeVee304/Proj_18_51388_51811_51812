@@ -4,6 +4,9 @@ import STCSM.toolmanager.model.Cabinet;
 import STCSM.toolmanager.model.Cabinet.NetworkStatus;
 import java.time.LocalDateTime;
 
+/**
+ * Data transfer object representing a tool cabinet.
+ */
 public record CabinetDTO(
     String id,
     String location,
@@ -13,6 +16,12 @@ public record CabinetDTO(
     String ipAddress,
     LocalDateTime lastHeartbeat
 ) {
+    /**
+     * Converts a Cabinet model to a CabinetDTO.
+     *
+     * @param c The Cabinet model to convert.
+     * @return The resulting CabinetDTO.
+     */
     public static CabinetDTO from(Cabinet c) {
         if (c == null) return null;
         return new CabinetDTO(

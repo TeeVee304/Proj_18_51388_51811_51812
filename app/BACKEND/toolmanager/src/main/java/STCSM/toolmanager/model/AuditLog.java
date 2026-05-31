@@ -4,8 +4,7 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 /**
- * Registo imutável de uma ação administrativa sobre dados-mestre.
- * Persiste no audit_log, separado do Event Store operacional.
+ * Represents an immutable audit log record.
  */
 @Entity
 @Table(name = "audit_log")

@@ -4,6 +4,9 @@ import jakarta.persistence.*;
 import lombok.Data;
 import java.time.LocalDateTime;
 
+/**
+ * Represents the allocation of a Tool to a Cabinet.
+ */
 @Data
 @Entity
 @Table(name = "allocation")

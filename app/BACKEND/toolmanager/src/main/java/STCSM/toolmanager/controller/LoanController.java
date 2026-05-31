@@ -6,6 +6,9 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/**
+ * Controller for managing tool loans.
+ */
 @RestController
 @RequestMapping("/loans")
 public class LoanController {
@@ -16,11 +19,17 @@ public class LoanController {
         this.loanService = loanService;
     }
 
-    /** GET /loans — todos os empréstimos */
+    /**
+     * Gets all loans.
+     * @return List of all loans.
+     */
     @GetMapping
     public List<Loan> getAll() { return loanService.getAll(); }
 
-    /** GET /loans/open — apenas empréstimos sem returnDate (ferramenta ainda em uso) */
+    /**
+     * Gets open loans that have not been returned.
+     * @return List of open loans.
+     */
     @GetMapping("/open")
     public List<Loan> getOpenLoans() { return loanService.getOpenLoans(); }
 }

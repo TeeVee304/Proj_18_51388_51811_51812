@@ -18,6 +18,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 
+/**
+ * Handles CQRS commands for the tool manager domain.
+ */
 @Service
 public class CommandHandler {
 
@@ -31,6 +34,16 @@ public class CommandHandler {
     private final EmployeeService employeeService;
     private final ToolService toolService;
 
+    /**
+     * Constructs the CommandHandler with necessary dependencies.
+     *
+     * @param eventStoreRepository Repository for storing events.
+     * @param eventPublisher Publisher for domain events.
+     * @param objectMapper Mapper for JSON serialization.
+     * @param cabinetService Service for cabinet operations.
+     * @param employeeService Service for employee operations.
+     * @param toolService Service for tool operations.
+     */
     public CommandHandler(EventStoreRepository eventStoreRepository,
                           ApplicationEventPublisher eventPublisher,
                           ObjectMapper objectMapper,
@@ -45,6 +58,11 @@ public class CommandHandler {
         this.toolService = toolService;
     }
 
+    /**
+     * Handles the cabinet close command by validating and generating domain events.
+     *
+     * @param command The command containing details about the closed cabinet.
+     */
     @Transactional
     public void handle(CabinetCloseCommand command) {
         String cabinetId = command.cabinetId();

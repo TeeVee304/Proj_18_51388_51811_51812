@@ -5,6 +5,9 @@ import lombok.Data;
 import org.hibernate.annotations.SQLRestriction;
 import java.time.LocalDateTime;
 
+/**
+ * Represents a tool in the system.
+ */
 @Data
 @Entity
 @Table(name = "tool")

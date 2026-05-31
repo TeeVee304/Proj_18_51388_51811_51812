@@ -4,6 +4,9 @@ import STCSM.toolmanager.model.Employee.Role;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
+/**
+ * Data transfer object for creating a new employee.
+ */
 public record CreateEmployeeRequest(
     @NotBlank(message = "ID is required") String id,
     @NotBlank(message = "First name is required") String firstName,

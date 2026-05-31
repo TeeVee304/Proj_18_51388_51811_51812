@@ -4,6 +4,9 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import java.time.LocalDateTime;
 
+/**
+ * Represents a domain event.
+ */
 @Entity
 @Table(name = "domain_event", uniqueConstraints = {
     @UniqueConstraint(columnNames = {"aggregateId", "aggregateVersion"})
@@ -30,8 +33,20 @@ public class DomainEvent {
     @Column(nullable = false)
     private LocalDateTime timestamp;
 
+    /**
+     * Default constructor.
+     */
     public DomainEvent() {}
 
+    /**
+     * Creates a new DomainEvent.
+     *
+     * @param aggregateId The ID of the aggregate.
+     * @param aggregateVersion The version of the aggregate.
+     * @param eventType The type of the event.
+     * @param payload The event data.
+     * @param timestamp The time the event occurred.
+     */
     public DomainEvent(String aggregateId, Long aggregateVersion, String eventType, String payload, LocalDateTime timestamp) {
         this.aggregateId = aggregateId;
         this.aggregateVersion = aggregateVersion;

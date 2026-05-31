@@ -9,13 +9,20 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Base64;
 
+/**
+ * Service for calculating and verifying HMAC-SHA256 signatures.
+ */
 @Service
 public class HmacService {
 
     private static final String ALGORITHM = "HmacSHA256";
 
     /**
-     * Calcula o HMAC de uma mensagem usando uma chave secreta.
+     * Calculates the HMAC of a message using a secret key.
+     *
+     * @param data The data to sign.
+     * @param secret The secret key.
+     * @return The Base64-encoded HMAC signature.
      */
     public String calculateHmac(String data, String secret) {
         try {
@@ -31,7 +38,12 @@ public class HmacService {
     }
 
     /**
-     * Valida se a assinatura fornecida corresponde ao payload e segredo.
+     * Verifies if the provided signature matches the data and secret.
+     *
+     * @param data The signed data.
+     * @param secret The secret key.
+     * @param providedSignature The signature to verify.
+     * @return True if the signature is valid, false otherwise.
      */
     public boolean verifyHmac(String data, String secret, String providedSignature) {
         if (providedSignature == null || secret == null) {

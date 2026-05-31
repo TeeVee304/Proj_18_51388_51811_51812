@@ -22,8 +22,8 @@ public class AuditLogController {
     }
 
     /**
-     * GET /audit-logs
      * Devolve todos os registos de auditoria, do mais recente para o mais antigo.
+     * @return A list of all audit logs.
      */
     @GetMapping
     public List<AuditLog> getAll() {
@@ -31,9 +31,10 @@ public class AuditLogController {
     }
 
     /**
-     * GET /audit-logs/{entityType}/{entityId}
      * Devolve o histórico completo de ações sobre uma entidade específica.
-     * Exemplo: GET /audit-logs/Tool/TOOL-001
+     * @param entityType The type of the entity.
+     * @param entityId The ID of the entity.
+     * @return A list of audit logs for the specified entity.
      */
     @GetMapping("/{entityType}/{entityId}")
     public ResponseEntity<List<AuditLog>> getByEntity(

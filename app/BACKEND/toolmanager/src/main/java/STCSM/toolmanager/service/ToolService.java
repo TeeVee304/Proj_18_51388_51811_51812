@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/** Service for managing tools. */
 @Service
 @RequiredArgsConstructor
 public class ToolService {
@@ -21,19 +22,23 @@ public class ToolService {
     private final ApplicationEventPublisher eventPublisher;
     private final JsonPayloadSerializer jsonPayloadSerializer;
 
+    /** Retrieves all tools. */
     public List<Tool> getAll() {
         return toolRepository.findAll();
     }
 
+    /** Retrieves a tool by ID. */
     public Tool getById(String id) {
         return toolRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Tool not found with id: " + id));
     }
 
+    /** Checks if a tool exists by ID. */
     public boolean exists(String id) {
         return toolRepository.existsById(id);
     }
 
+    /** Creates a new tool. */
     @Transactional
     public Tool create(Tool tool) {
         Tool saved = toolRepository.save(tool);
@@ -44,6 +49,7 @@ public class ToolService {
         return saved;
     }
 
+    /** Updates an existing tool. */
     @Transactional
     public Tool update(String id, Tool updated) {
         if (!toolRepository.existsById(id)) {
@@ -58,10 +64,7 @@ public class ToolService {
         return saved;
     }
 
-    /**
-     * Soft delete: marca a ferramenta como eliminada sem remover o registo da base de dados.
-     * Preserva a integridade referencial de empréstimos históricos (Loan).
-     */
+    /** Marks a tool as deleted (soft delete). */
     @Transactional
     public void delete(String id) {
         Tool tool = toolRepository.findById(id)

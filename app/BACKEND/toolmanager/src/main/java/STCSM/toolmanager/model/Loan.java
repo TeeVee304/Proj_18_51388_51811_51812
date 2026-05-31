@@ -4,6 +4,9 @@ import jakarta.persistence.*;
 import lombok.Data;
 import java.time.LocalDateTime;
 
+/**
+ * Represents a loan of a Tool to an Employee.
+ */
 @Data
 @Entity
 @Table(name = "loan")

@@ -22,11 +22,22 @@ public class DataInitializer implements ApplicationRunner {
     private final EmployeeRepository repository;
     private final PasswordEncoder passwordEncoder;
 
+    /**
+     * Constructs the DataInitializer.
+     *
+     * @param repository The employee repository.
+     * @param passwordEncoder The password encoder.
+     */
     public DataInitializer(EmployeeRepository repository, PasswordEncoder passwordEncoder) {
         this.repository = repository;
         this.passwordEncoder = passwordEncoder;
     }
 
+    /**
+     * Executes the initialization logic on application startup.
+     *
+     * @param args Application arguments.
+     */
     @Override
     public void run(ApplicationArguments args) {
         if (repository.findByUsername("admin").isEmpty()) {

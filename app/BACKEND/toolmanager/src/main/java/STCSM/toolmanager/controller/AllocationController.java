@@ -5,6 +5,9 @@ import STCSM.toolmanager.dto.AllocationRequestDTO;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+/**
+ * Controller for managing tool allocations to cabinets.
+ */
 @RestController
 public class AllocationController {
 
@@ -15,9 +18,9 @@ public class AllocationController {
     }
 
     /**
-     * POST /allocations
-     * Body: { "toolId": "TOOL-001", "cabinetId": "A1" }
-     * Aloca ferramenta a armário (entryDate = agora).
+     * Allocates a tool to a cabinet.
+     * @param request The allocation request details.
+     * @return The allocation details or error response.
      */
     @PostMapping("/allocations")
     public ResponseEntity<?> allocate(@RequestBody AllocationRequestDTO request) {
@@ -32,8 +35,10 @@ public class AllocationController {
     }
 
     /**
-     * DELETE /allocations/{toolId}/{cabinetId}
-     * Encerra alocação ativa (exitDate = agora).
+     * Removes an active allocation for a tool in a cabinet.
+     * @param toolId The ID of the tool.
+     * @param cabinetId The ID of the cabinet.
+     * @return Success or error response.
      */
     @DeleteMapping("/allocations/{toolId}/{cabinetId}")
     public ResponseEntity<?> deallocate(@PathVariable String toolId,

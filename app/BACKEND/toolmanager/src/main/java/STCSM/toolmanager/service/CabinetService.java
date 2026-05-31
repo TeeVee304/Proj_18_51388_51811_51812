@@ -24,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/** Service for managing cabinets and their operations. */
 @Service
 @RequiredArgsConstructor
 public class CabinetService {
@@ -38,19 +39,23 @@ public class CabinetService {
     private final AuditService auditService;
     private final JsonPayloadSerializer jsonPayloadSerializer;
 
+    /** Retrieves all cabinets. */
     public List<Cabinet> getAll() {
         return cabinetRepository.findAll();
     }
 
+    /** Retrieves a cabinet by its ID. */
     public Cabinet getById(String id) {
         return cabinetRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Cabinet not found with id: " + id));
     }
 
+    /** Checks if a cabinet exists by ID. */
     public boolean exists(String id) {
         return cabinetRepository.existsById(id);
     }
 
+    /** Creates a new cabinet. */
     @Transactional
     public Cabinet create(CreateCabinetRequest req) {
         Cabinet cabinet = new Cabinet();
@@ -69,6 +74,7 @@ public class CabinetService {
         return saved;
     }
 
+    /** Updates an existing cabinet. */
     @Transactional
     public Cabinet update(String id, UpdateCabinetRequest req) {
         Cabinet cabinet = cabinetRepository.findById(id)
@@ -87,6 +93,7 @@ public class CabinetService {
         return saved;
     }
 
+    /** Marks a cabinet as deleted. */
     @Transactional
     public void delete(String id) {
         Cabinet cabinet = cabinetRepository.findById(id)
@@ -99,6 +106,7 @@ public class CabinetService {
         ));
     }
 
+    /** Sends a remote lock command to the cabinet. */
     @Transactional
     public CabinetLockResultDTO lockCabinet(String id, String actor, HttpServletRequest request) {
         Cabinet cabinet = cabinetRepository.findById(id)
@@ -120,6 +128,7 @@ public class CabinetService {
         return result;
     }
 
+    /** Registers a heartbeat signal from a cabinet. */
     @Transactional
     public void registerHeartbeat(String id) {
         Cabinet cabinet = cabinetRepository.findById(id)
@@ -128,6 +137,7 @@ public class CabinetService {
         cabinetRepository.save(cabinet);
     }
 
+    /** Generates a clearance report for a cabinet. */
     @Transactional
     public ClearanceReportDTO generateClearanceReport(String id, String generatedBy, HttpServletRequest request) {
         if (!cabinetRepository.existsById(id)) {
@@ -166,16 +176,19 @@ public class CabinetService {
         );
     }
 
+    /** Logs when a cabinet is opened. */
     @Transactional
     public void registerCabinetOpen(String id, CabinetOpenEventDTO event, HttpServletRequest request) {
         auditService.log(id, "CABINET_OPEN", "CABINET_" + id, "SUCCESS", "Opened by " + event.getEmployeeId(), request);
     }
 
+    /** Logs a successful cabinet closure. */
     @Transactional
     public void logCabinetCloseSuccess(String id, String employeeId, HttpServletRequest request) {
         auditService.log(id, "CABINET_CLOSE", "CABINET_" + id, "SUCCESS", "Closed by " + employeeId + ". Inventory updated via CQRS.", request);
     }
 
+    /** Logs a failed cabinet closure attempt. */
     @Transactional
     public void logCabinetCloseFailure(String id, String message, HttpServletRequest request) {
         auditService.log(id, "CABINET_CLOSE_ATTEMPT", "CABINET_" + id, "FAILURE", message, request);

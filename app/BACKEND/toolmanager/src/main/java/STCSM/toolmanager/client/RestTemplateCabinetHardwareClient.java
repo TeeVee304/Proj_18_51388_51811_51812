@@ -10,6 +10,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
 
+/**
+ * Implementation of CabinetHardwareClient using RestTemplate.
+ */
 @Component
 public class RestTemplateCabinetHardwareClient implements CabinetHardwareClient {
 
@@ -20,6 +23,12 @@ public class RestTemplateCabinetHardwareClient implements CabinetHardwareClient 
         this.restTemplate = new RestTemplate();
     }
 
+    /**
+     * Sends a lock command to the cabinet hardware.
+     * @param ipAddress The IP address of the hardware.
+     * @param cabinetId The ID of the cabinet.
+     * @return The result of the lock command.
+     */
     @Override
     public String sendLockCommand(String ipAddress, String cabinetId) {
         if (ipAddress == null || ipAddress.isBlank()) {

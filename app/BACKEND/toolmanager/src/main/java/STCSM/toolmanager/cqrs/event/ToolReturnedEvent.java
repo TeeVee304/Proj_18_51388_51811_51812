@@ -2,6 +2,9 @@ package STCSM.toolmanager.cqrs.event;
 
 import java.time.LocalDateTime;
 
+/**
+ * Event representing the return of a tool to a cabinet.
+ */
 public record ToolReturnedEvent(
         String toolId,
         String cabinetId,

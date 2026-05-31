@@ -9,8 +9,7 @@ import org.hibernate.annotations.SQLRestriction;
 import java.time.LocalDateTime;
 
 /**
- * Entidade que representa um Smart Cabinet (Armário Inteligente) no domínio do sistema.
- * Mapeia o estado físico, configurações de rede e capacidade de armazenamento.
+ * Represents a smart cabinet.
  */
 @Entity
 @Table(name = "cabinet")
@@ -80,10 +79,18 @@ public class Cabinet {
         OFFLINE 
     }
 
+    /**
+     * Marks the cabinet as offline.
+     */
     public void markOffline() {
         this.networkStatus = NetworkStatus.OFFLINE;
     }
 
+    /**
+     * Records a heartbeat from the cabinet.
+     *
+     * @param timestamp The time the heartbeat was received.
+     */
     public void recordHeartbeat(LocalDateTime timestamp) {
         this.lastHeartbeat = timestamp;
         this.networkStatus = NetworkStatus.ONLINE;

@@ -23,6 +23,9 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.List;
 
+/**
+ * Main Spring Security configuration class.
+ */
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
@@ -32,6 +35,13 @@ public class SecurityConfig {
     private final HmacSecurityFilter hmacFilter;
     private final CustomUserDetailsService userDetailsService;
 
+    /**
+     * Constructs the SecurityConfig.
+     *
+     * @param jwtFilter The JWT filter.
+     * @param hmacFilter The HMAC filter.
+     * @param userDetailsService The custom user details service.
+     */
     public SecurityConfig(JwtAuthenticationFilter jwtFilter,
                           HmacSecurityFilter hmacFilter,
                           CustomUserDetailsService userDetailsService) {
@@ -40,11 +50,21 @@ public class SecurityConfig {
         this.userDetailsService = userDetailsService;
     }
 
+    /**
+     * Provides the password encoder.
+     *
+     * @return The password encoder.
+     */
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
+    /**
+     * Provides the authentication provider.
+     *
+     * @return The authentication provider.
+     */
     @Bean
     public DaoAuthenticationProvider authenticationProvider() {
         DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
@@ -52,11 +72,23 @@ public class SecurityConfig {
         return provider;
     }
 
+    /**
+     * Provides the authentication manager.
+     *
+     * @param config The authentication configuration.
+     * @return The authentication manager.
+     * @throws Exception If an error occurs.
+     */
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
         return config.getAuthenticationManager();
     }
 
+    /**
+     * Provides the CORS configuration source.
+     *
+     * @return The CORS configuration source.
+     */
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
@@ -74,6 +106,13 @@ public class SecurityConfig {
         return source;
     }
 
+    /**
+     * Configures the security filter chain.
+     *
+     * @param http The HTTP security builder.
+     * @return The configured security filter chain.
+     * @throws Exception If an error occurs.
+     */
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http

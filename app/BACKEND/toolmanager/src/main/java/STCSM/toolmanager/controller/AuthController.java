@@ -52,6 +52,12 @@ public class AuthController {
                 .build());
     }
 
+    /**
+     * Authenticates a user and generates a JWT token.
+     * @param request The login credentials.
+     * @param httpRequest The HTTP request context.
+     * @return A response containing the JWT token, or an error.
+     */
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequest request, HttpServletRequest httpRequest) {
         String ip = httpRequest.getRemoteAddr();
@@ -82,6 +88,9 @@ public class AuthController {
         }
     }
 
+    /**
+     * DTO for login request payload.
+     */
     @Data
     @NoArgsConstructor
     @AllArgsConstructor

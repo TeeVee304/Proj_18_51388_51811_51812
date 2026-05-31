@@ -22,6 +22,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.LinkedHashMap;
 
+/**
+ * Controller for managing cabinets and their operations.
+ */
 @RestController
 @RequestMapping("/cabinets")
 @PreAuthorize("hasRole('ADMIN')")
@@ -44,12 +47,21 @@ public class CabinetController {
         this.request = request;
     }
 
+    /**
+     * Gets all cabinets.
+     * @return List of all cabinets.
+     */
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'TECHNICIAN')")
     public List<CabinetDTO> getAll() { 
         return cabinetService.getAll().stream().map(CabinetDTO::from).toList(); 
     }
 
+    /**
+     * Gets a cabinet by its ID.
+     * @param id The cabinet ID.
+     * @return The cabinet data.
+     */
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN', 'TECHNICIAN')")
     public ResponseEntity<CabinetDTO> getById(@PathVariable String id) {
@@ -60,12 +72,23 @@ public class CabinetController {
         }
     }
 
+    /**
+     * Creates a new cabinet.
+     * @param cabinetReq The cabinet creation request.
+     * @return The created cabinet.
+     */
     @PostMapping
     public ResponseEntity<CabinetDTO> create(@Valid @RequestBody CreateCabinetRequest cabinetReq) { 
         Cabinet cabinet = cabinetService.create(cabinetReq);
         return ResponseEntity.status(HttpStatus.CREATED).body(CabinetDTO.from(cabinet));
     }
 
+    /**
+     * Updates an existing cabinet.
+     * @param id The cabinet ID.
+     * @param updatedReq The cabinet update request.
+     * @return The updated cabinet.
+     */
     @PutMapping("/{id}")
     public ResponseEntity<CabinetDTO> update(@PathVariable String id, @Valid @RequestBody UpdateCabinetRequest updatedReq) {
         try {
@@ -76,6 +99,11 @@ public class CabinetController {
         }
     }
 
+    /**
+     * Deletes a cabinet.
+     * @param id The cabinet ID.
+     * @return No content.
+     */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable String id) {
         try {
@@ -86,6 +114,11 @@ public class CabinetController {
         }
     }
 
+    /**
+     * Locks a cabinet.
+     * @param id The cabinet ID.
+     * @return The lock result.
+     */
     @PutMapping("/{id}/lock")
     public ResponseEntity<CabinetLockResultDTO> lock(@PathVariable String id) {
         try {
@@ -97,6 +130,12 @@ public class CabinetController {
         }
     }
 
+    /**
+     * Handles cabinet open event.
+     * @param id The cabinet ID.
+     * @param event The open event data.
+     * @return Confirmation message.
+     */
     @PostMapping("/{id}/events/open")
     @PreAuthorize("hasAnyRole('ADMIN', 'TECHNICIAN')")
     public ResponseEntity<String> cabinetOpened(
@@ -107,6 +146,12 @@ public class CabinetController {
         return ResponseEntity.ok("Cabinet " + id + " opened by " + event.getEmployeeId());
     }
 
+    /**
+     * Handles cabinet close event.
+     * @param id The cabinet ID.
+     * @param event The close event data.
+     * @return Accepted response or error message.
+     */
     @PostMapping("/{id}/events/close")
     @PreAuthorize("hasAnyRole('ADMIN', 'TECHNICIAN')")
     public ResponseEntity<String> cabinetClosed(
@@ -132,6 +177,11 @@ public class CabinetController {
         }
     }
 
+    /**
+     * Registers a heartbeat for the cabinet.
+     * @param id The cabinet ID.
+     * @return No content.
+     */
     @PostMapping("/{id}/heartbeat")
     @PreAuthorize("hasAnyRole('ADMIN', 'TECHNICIAN')")
     public ResponseEntity<Void> heartbeat(@PathVariable String id) {
@@ -143,6 +193,11 @@ public class CabinetController {
         }
     }
 
+    /**
+     * Generates a clearance report for the cabinet.
+     * @param id The cabinet ID.
+     * @return The clearance report.
+     */
     @GetMapping("/{id}/clearance-report")
     public ResponseEntity<ClearanceReportDTO> clearanceReport(@PathVariable String id) {
         try {
@@ -155,9 +210,9 @@ public class CabinetController {
     }
 
     /**
-     * GET /cabinets/{id}/tools
      * Lista ferramentas atualmente alocadas ao armário (exitDate IS NULL).
-     * Movido de AllocationController para CabinetController por razões de coesão do domínio.
+     * @param id The cabinet ID.
+     * @return List of tools in the cabinet.
      */
     @GetMapping("/{id}/tools")
     @PreAuthorize("hasAnyRole('ADMIN', 'TECHNICIAN')")
