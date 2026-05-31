@@ -2,6 +2,7 @@ package STCSM.toolmanager.controller;
 
 import STCSM.toolmanager.model.*;
 import STCSM.toolmanager.service.CabinetService;
+import STCSM.toolmanager.service.AllocationService;
 import STCSM.toolmanager.security.AuditService;
 import STCSM.toolmanager.dto.CabinetCloseEventDTO;
 import STCSM.toolmanager.dto.CabinetOpenEventDTO;
@@ -29,15 +30,18 @@ public class CabinetController {
     private static final Logger log = LoggerFactory.getLogger(CabinetController.class);
 
     private final CabinetService cabinetService;
+    private final AllocationService allocationService;
     private final CommandHandler commandHandler;
     private final AuditService auditService;
     private final HttpServletRequest request;
 
     public CabinetController(CabinetService cabinetService,
+                             AllocationService allocationService,
                              CommandHandler commandHandler,
                              AuditService auditService,
                              HttpServletRequest request) {
         this.cabinetService = cabinetService;
+        this.allocationService = allocationService;
         this.commandHandler = commandHandler;
         this.auditService = auditService;
         this.request = request;
@@ -55,6 +59,24 @@ public class CabinetController {
         try {
             return ResponseEntity.ok(cabinetService.getById(id));
         } catch (Exception e) {
+            return ResponseEntity.notFound().build();
+        }
+    }
+
+    @GetMapping("/{id}/tools")
+    @PreAuthorize("hasAnyRole('ADMIN', 'TECHNICIAN')")
+    public ResponseEntity<List<java.util.Map<String, Object>>> getToolsForCabinet(@PathVariable String id) {
+        try {
+            List<Tool> tools = allocationService.getToolsInCabinet(id);
+            List<java.util.Map<String, Object>> result = tools.stream().map(t -> {
+                java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
+                m.put("id", t.getId());
+                m.put("description", t.getDescription());
+                m.put("currentStatus", t.getStatus().name());
+                return m;
+            }).toList();
+            return ResponseEntity.ok(result);
+        } catch (jakarta.persistence.EntityNotFoundException e) {
             return ResponseEntity.notFound().build();
         }
     }

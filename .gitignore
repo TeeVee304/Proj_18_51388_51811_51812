@@ -1,1 +1,7 @@
 Task.md
+
+# Variáveis de ambiente — nunca commitar
+.env
+
+# Fila local do simulador (store-and-forward) — estado de runtime
+app/SIMULADOR/local_queue.json

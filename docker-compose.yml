@@ -4,16 +4,18 @@ services:
   postgres_db:
     image: postgres:13
     container_name: toolmanager_db
+    env_file:
+      - .env
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: STCSM26
-      POSTGRES_DB: tool_management
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -26,10 +28,15 @@ services:
     depends_on:
       postgres_db:
         condition: service_healthy
+    env_file:
+      - .env
     environment:
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres_db:5432/tool_management
-      - SPRING_DATASOURCE_USERNAME=postgres
-      - SPRING_DATASOURCE_PASSWORD=STCSM26
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres_db:5432/${POSTGRES_DB}
+      - SPRING_DATASOURCE_USERNAME=${POSTGRES_USER}
+      - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD}
+      - JWT_SECRET=${JWT_SECRET}
+      - HMAC_SECRET=${HMAC_SECRET}
+      - JASYPT_ENCRYPTOR_PASSWORD=${JASYPT_ENCRYPTOR_PASSWORD}
     ports:
       - "8080:8080"
 
@@ -40,8 +47,10 @@ services:
     container_name: toolmanager_simulator
     depends_on:
       - backend_api
+    env_file:
+      - .env
     environment:
-      - BACKEND_URL=http://backend_api:8080
+      - BACKEND_URL=${BACKEND_URL}
       # Display variable is needed if attempting to forward X11, otherwise tkinter will crash if run directly.
       # For headless/background tasks it would be fine, but since we have a GUI:
       - DISPLAY=host.docker.internal:0

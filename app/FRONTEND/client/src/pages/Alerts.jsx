@@ -8,24 +8,35 @@ const ALERT_COLORS = {
 
 export default function Alerts({ tools, cabinets }) {
   const alerts = [
-    ...cabinets.filter(c => !c.locked).map(c => ({
-      type: "danger",
-      title: `Armário ${c.id} está aberto`,
-      sub: `${c.hangar} — Nenhum técnico registado como responsável`,
-      time: "Agora",
-    })),
-    ...tools.filter(t => t.status === "out").map(t => ({
-      type: "warning",
-      title: `Ferramenta em uso: ${t.name}`,
-      sub: `Técnico: ${t.user} · Armário ${t.cabinet} · Slot ${t.slot}`,
-      time: "Em curso",
-    })),
-    ...tools.filter(t => t.status === "maintenance").map(t => ({
-      type: "info",
-      title: `Em manutenção: ${t.name}`,
-      sub: `Armário ${t.cabinet} · Slot ${t.slot}`,
-      time: "Pendente",
-    })),
+    // Armários OFFLINE
+    ...cabinets
+      .filter(c => c.networkStatus === "OFFLINE")
+      .map(c => ({
+        type: "danger",
+        title: `Armário ${c.id} está offline`,
+        sub: `${c.location} — Sem sinal de heartbeat`,
+        time: "Agora",
+      })),
+
+    // Ferramentas em uso (levantadas)
+    ...tools
+      .filter(t => t.status === "IN_USE")
+      .map(t => ({
+        type: "warning",
+        title: `Ferramenta em uso: ${t.description}`,
+        sub: `ID: ${t.id}`,
+        time: "Em curso",
+      })),
+
+    // Ferramentas desaparecidas
+    ...tools
+      .filter(t => t.status === "MISSING")
+      .map(t => ({
+        type: "danger",
+        title: `Ferramenta desaparecida: ${t.description}`,
+        sub: `ID: ${t.id} — Não devolvida ao armário`,
+        time: "Pendente",
+      })),
   ];
 
   return (

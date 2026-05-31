@@ -39,7 +39,7 @@ public class HeartbeatService {
      */
     @Scheduled(fixedRate = 10000)
     public void checkCabinetStatus() {
-        LocalDateTime threshold = LocalDateTime.now().minusSeconds(15);
+        LocalDateTime threshold = LocalDateTime.now().minusSeconds(30);
         List<Cabinet> cabinets = cabinetRepository.findAll();
 
         for (Cabinet cabinet : cabinets) {

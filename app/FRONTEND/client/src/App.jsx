@@ -29,6 +29,20 @@ export default function App() {
   const [apiOnline, setApiOnline] = useState(null);
   const [user,      setUser]      = useState(null);
 
+  // Search bar filter state
+  const [filterHangar,    setFilterHangar]    = useState("Todos");
+  const [filterCabinetId, setFilterCabinetId] = useState("");
+  const [filterStatus,    setFilterStatus]    = useState("Todos");
+
+  // Derived filtered cabinets used by Dashboard and Closets
+  const filteredCabinets = cabinets.filter(c => {
+    if (filterHangar !== "Todos" && !c.location?.toLowerCase().includes(filterHangar.toLowerCase())) return false;
+    if (filterCabinetId.trim() && !c.id?.toLowerCase().includes(filterCabinetId.trim().toLowerCase())) return false;
+    if (filterStatus === "Disponível" && c.networkStatus !== "ONLINE") return false;
+    if (filterStatus === "Offline"    && c.networkStatus !== "OFFLINE") return false;
+    return true;
+  });
+
   useEffect(() => {
     const saved = localStorage.getItem("stcsm_user");
     if (saved) setUser(JSON.parse(saved));
@@ -198,25 +212,24 @@ export default function App() {
                 ))}
               </div>
               <div style={{fontSize:12,fontWeight:700,color:"#999"}}>
-                <strong style={{color:GREEN,fontSize:15}}>{cabinets.length}</strong> armários ativos
+                <strong style={{color:GREEN,fontSize:15}}>{filteredCabinets.length}</strong> armários ativos
               </div>
             </div>
-            <div style={{display:"grid",gridTemplateColumns:"1fr 36px 1fr 1fr 1fr auto",alignItems:"center",gap:"0 4px",minWidth:0,overflowX:"auto"}}>
+            <div style={{display:"grid",gridTemplateColumns:"1fr 36px 1fr 1fr auto",alignItems:"center",gap:"0 4px",minWidth:0,overflowX:"auto"}}>
               {[
-                { lbl:"Hangar",  el:<div style={{display:"flex",alignItems:"center",gap:6}}><span style={{background:GREEN,color:"white",fontSize:10,fontWeight:800,padding:"2px 6px",borderRadius:5,flexShrink:0}}>H</span><select style={{border:"none",outline:"none",fontSize:14,fontWeight:700,color:"#1A1A1A",background:"none",width:"100%",fontFamily:"inherit"}}><option>Todos</option><option>Hangar 1</option><option>Hangar 2</option></select></div> },
+                { lbl:"Hangar",  el:<div style={{display:"flex",alignItems:"center",gap:6}}><span style={{background:GREEN,color:"white",fontSize:10,fontWeight:800,padding:"2px 6px",borderRadius:5,flexShrink:0}}>H</span><select value={filterHangar} onChange={e=>setFilterHangar(e.target.value)} style={{border:"none",outline:"none",fontSize:14,fontWeight:700,color:"#1A1A1A",background:"none",width:"100%",fontFamily:"inherit"}}><option>Todos</option><option>Hangar 1</option><option>Hangar 2</option></select></div> },
                 null,
-                { lbl:"Armário", el:<input placeholder="ex: A1, B2..." style={{border:"none",outline:"none",fontSize:14,fontWeight:700,color:"#1A1A1A",background:"none",width:"100%"}}/> },
-                { lbl:"Estado",  el:<select style={{border:"none",outline:"none",fontSize:14,fontWeight:700,color:"#1A1A1A",background:"none",width:"100%",fontFamily:"inherit"}}><option>Todos</option><option>Disponível</option><option>Em Uso</option><option>Manutenção</option></select> },
-                { lbl:"Técnico", el:<input placeholder="Nome..." style={{border:"none",outline:"none",fontSize:14,fontWeight:700,color:"#1A1A1A",background:"none",width:"100%"}}/> },
+                { lbl:"Armário", el:<input value={filterCabinetId} onChange={e=>setFilterCabinetId(e.target.value)} placeholder="ex: A1, B2..." style={{border:"none",outline:"none",fontSize:14,fontWeight:700,color:"#1A1A1A",background:"none",width:"100%"}}/> },
+                { lbl:"Estado",  el:<select value={filterStatus} onChange={e=>setFilterStatus(e.target.value)} style={{border:"none",outline:"none",fontSize:14,fontWeight:700,color:"#1A1A1A",background:"none",width:"100%",fontFamily:"inherit"}}><option>Todos</option><option>Disponível</option><option>Offline</option></select> },
               ].map((f, i) => f === null
                 ? <button key={i} className="swap-btn" style={{width:32,height:32,borderRadius:"50%",border:"1.5px solid #E8E8E8",background:"white",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}><IconSwap/></button>
-                : <div key={i} style={{padding:"0 20px",borderRight:i<4?"1px solid #E8E8E8":"none",...(i===0?{paddingLeft:0}:{})}}>
+                : <div key={i} style={{padding:"0 20px",borderRight:i<3?"1px solid #E8E8E8":"none",...(i===0?{paddingLeft:0}:{})}}>
                     <div style={{fontSize:10,fontWeight:800,color:"#aaa",textTransform:"uppercase",letterSpacing:.6,marginBottom:4}}>{f.lbl}</div>
                     <div style={{fontSize:14,fontWeight:700,color:"#1A1A1A"}}>{f.el}</div>
                   </div>
               )}
               <div>
-                <button className="btn-g" style={{background:GREEN,color:"white",border:"none",borderRadius:999,padding:"12px 28px",cursor:"pointer",fontSize:14,fontWeight:800,marginLeft:14}}>Pesquisar</button>
+                <button className="btn-g" onClick={()=>{setFilterHangar(filterHangar);setFilterCabinetId(filterCabinetId);setFilterStatus(filterStatus);}} style={{background:GREEN,color:"white",border:"none",borderRadius:999,padding:"12px 28px",cursor:"pointer",fontSize:14,fontWeight:800,marginLeft:14}}>Pesquisar</button>
               </div>
             </div>
           </div>
@@ -245,8 +258,8 @@ export default function App() {
 
       {/* ── PAGE BODY ── */}
       <div style={{width:"100%",padding:"36px 3% 80px"}}>
-        {tab === "dashboard" && <Dashboard tools={tools} cabinets={cabinets}/>}
-        {tab === "cabinets"  && <Closets   tools={tools} cabinets={cabinets} setCabinets={setCabinets} reload={reload}/>}
+        {tab === "dashboard" && <Dashboard tools={tools} cabinets={filteredCabinets}/>}
+        {tab === "cabinets"  && <Closets   tools={tools} cabinets={filteredCabinets} setCabinets={setCabinets} reload={reload}/>}
         {tab === "tools"     && <Tools     tools={tools} setTools={setTools} cabinets={cabinets} reload={reload}/>}
         {tab === "users"     && <Users     tools={tools} users={users} setUsers={setUsers} reload={reload}/>}
         {tab === "alerts"    && <Alerts    tools={tools} cabinets={cabinets}/>}
