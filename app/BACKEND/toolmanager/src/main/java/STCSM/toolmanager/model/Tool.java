@@ -28,8 +28,8 @@ public class Tool {
     private LocalDateTime lastUpdated;
 
     /**
-     * Preenchido no momento de uma remoção lógica (soft delete).
-     * NULL indica que a ferramenta está ativa no sistema.
+     * Filled in at the time of a logical removal (soft delete).
+     * NULL indicates that the tool is active in the system.
      */
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;

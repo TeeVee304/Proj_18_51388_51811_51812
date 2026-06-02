@@ -8,8 +8,8 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 /**
- * Endpoint de leitura para consulta do registo de ações administrativas.
- * Todos os métodos são GET — este controlador é estritamente read-only.
+ * Read endpoint for querying the administrative actions log.
+ * All methods are GET — this controller is strictly read-only.
  */
 @RestController
 @RequestMapping("/audit-logs")
@@ -22,7 +22,8 @@ public class AuditLogController {
     }
 
     /**
-     * Devolve todos os registos de auditoria, do mais recente para o mais antigo.
+     * Returns all audit logs, from newest to oldest.
+     *
      * @return A list of all audit logs.
      */
     @GetMapping
@@ -31,7 +32,7 @@ public class AuditLogController {
     }
 
     /**
-     * Devolve o histórico completo de ações sobre uma entidade específica.
+     * Returns the complete history of actions on a specific entity.
      * @param entityType The type of the entity.
      * @param entityId The ID of the entity.
      * @return A list of audit logs for the specified entity.

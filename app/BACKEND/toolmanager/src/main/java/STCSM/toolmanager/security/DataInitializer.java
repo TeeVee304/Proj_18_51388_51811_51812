@@ -10,9 +10,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 /**
- * Inicializador executado no arranque da aplicação.
+ * Initializer executed on application startup.
  * <p>
- * Garante a existência da conta de administração predefinida com credenciais seguras para acesso inicial ao painel.
+ * Ensures the existence of the default administration account with secure credentials for initial panel access.
  */
 @Component
 public class DataInitializer implements ApplicationRunner {
@@ -41,7 +41,7 @@ public class DataInitializer implements ApplicationRunner {
     @Override
     public void run(ApplicationArguments args) {
         if (repository.findByUsername("admin").isEmpty()) {
-            // Verifica se o registo A001 já existe mas sem username definido
+            // Checks if the A001 record already exists but without a defined username
             Employee admin = repository.findById("A001").orElseGet(() -> {
                 Employee e = new Employee();
                 e.setId("A001");

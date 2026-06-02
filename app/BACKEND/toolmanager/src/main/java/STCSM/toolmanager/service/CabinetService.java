@@ -112,17 +112,38 @@ public class CabinetService {
         Cabinet cabinet = cabinetRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Cabinet not found with id: " + id));
 
-        cabinet.markOffline();
-        cabinetRepository.save(cabinet);
 
         String lockResult = hardwareClient.sendLockCommand(cabinet.getIpAddress(), id);
         CabinetLockResultDTO result = new CabinetLockResultDTO(cabinet, lockResult);
 
         boolean success = lockResult != null && lockResult.startsWith("ok");
         if (success) {
+            cabinet.setLocked(true);
+            cabinetRepository.save(cabinet);
             auditService.log(actor, "REMOTE_LOCK", "CABINET_" + id, "SUCCESS", "Remote lock command sent successfully", request);
         } else {
             auditService.log(actor, "REMOTE_LOCK", "CABINET_" + id, "FAILURE", "Remote lock failed: " + lockResult, request);
+        }
+
+        return result;
+    }
+
+    /** Sends a remote unlock command to the cabinet. */
+    @Transactional
+    public CabinetLockResultDTO unlockCabinet(String id, String actor, HttpServletRequest request) {
+        Cabinet cabinet = cabinetRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Cabinet not found with id: " + id));
+
+        String unlockResult = hardwareClient.sendUnlockCommand(cabinet.getIpAddress(), id);
+        CabinetLockResultDTO result = new CabinetLockResultDTO(cabinet, unlockResult);
+
+        boolean success = unlockResult != null && unlockResult.startsWith("ok");
+        if (success) {
+            cabinet.setLocked(false);
+            cabinetRepository.save(cabinet);
+            auditService.log(actor, "REMOTE_UNLOCK", "CABINET_" + id, "SUCCESS", "Remote unlock command sent successfully", request);
+        } else {
+            auditService.log(actor, "REMOTE_UNLOCK", "CABINET_" + id, "FAILURE", "Remote unlock failed: " + unlockResult, request);
         }
 
         return result;

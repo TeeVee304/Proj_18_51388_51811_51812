@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { GREEN, ORANGE, Modal, Field, inputStyle, btnGreen } from "../Shared";
-import { createCabinet, lockCabinet, deleteCabinet, getCabinetTools, updateCabinet } from "../api";
+import { createCabinet, lockCabinet, unlockCabinet, deleteCabinet, getCabinetTools, updateCabinet } from "../api";
 import ToolStatusBadge from "../components/ToolStatusBadge";
 
 export default function Closets({ cabinets, setCabinets, reload }) {
@@ -16,17 +16,21 @@ export default function Closets({ cabinets, setCabinets, reload }) {
 
   const setLoad = (key, val) => setLoading(l => ({...l, [key]: val}));
 
-  const handleLock = async (c) => {
+  const handleToggleLock = async (c) => {
     setLoad(c.id, true);
     setLockResult(r => ({...r, [c.id]: null}));
     try {
-      const result = await lockCabinet(c.id);
-      // result pode ser { cabinet, remoteLock } ou apenas o Cabinet (compatibilidade)
+      let result;
+      if (c.isLocked) {
+        result = await unlockCabinet(c.id);
+      } else {
+        result = await lockCabinet(c.id);
+      }
       const remote = result?.remoteLock || null;
       setLockResult(r => ({...r, [c.id]: remote}));
       await reload();
     } catch (e) {
-      alert("Erro ao trancar: " + e.message);
+      alert(`Erro ao ${c.isLocked ? 'destrancar' : 'trancar'}: ` + e.message);
     } finally {
       setLoad(c.id, false);
     }
@@ -106,7 +110,7 @@ export default function Closets({ cabinets, setCabinets, reload }) {
   const remoteLockBadge = (result) => {
     if (!result) return null;
     if (result.startsWith("ok:")) {
-      return <span style={{fontSize:10,fontWeight:800,padding:"2px 8px",borderRadius:999,background:"#edfada",color:"#3a8a0e",marginLeft:6}}>🔒 Trancado remotamente</span>;
+      return <span style={{fontSize:10,fontWeight:800,padding:"2px 8px",borderRadius:999,background:"#edfada",color:"#3a8a0e",marginLeft:6}}>🔒 Comando executado com sucesso</span>;
     }
     if (result.startsWith("no_ip")) {
       return <span style={{fontSize:10,fontWeight:700,padding:"2px 8px",borderRadius:999,background:"#f5f5f5",color:"#999",marginLeft:6}}>Sem IP configurado</span>;
@@ -152,9 +156,9 @@ export default function Closets({ cabinets, setCabinets, reload }) {
                 </div>
                 <div style={{display:"flex",gap:6,flexDirection:"column",alignItems:"flex-end"}}>
                   {online && (
-                    <button className="btn-out" onClick={() => handleLock(c)} disabled={loading[c.id]}
-                      style={{background:"none",border:"1.5px solid #E8E8E8",borderRadius:999,padding:"6px 14px",cursor:"pointer",fontSize:12,fontWeight:700,color:"#4A4A4A",fontFamily:"inherit",opacity:loading[c.id]?.5:1}}>
-                      {loading[c.id] ? "..." : "Trancar"}
+                    <button className="btn-out" onClick={() => handleToggleLock(c)} disabled={loading[c.id]}
+                      style={{background: c.isLocked ? "#fdeaea" : "none", border:`1.5px solid ${c.isLocked ? "#fca5a5" : "#E8E8E8"}`, borderRadius:999,padding:"6px 14px",cursor:"pointer",fontSize:12,fontWeight:700,color: c.isLocked ? "#b81b1b" : "#4A4A4A",fontFamily:"inherit",opacity:loading[c.id]?.5:1}}>
+                      {loading[c.id] ? "..." : (c.isLocked ? "Destrancar" : "Trancar")}
                     </button>
                   )}
                   <button className="btn-out" onClick={() => openEdit(c)}
@@ -186,8 +190,8 @@ export default function Closets({ cabinets, setCabinets, reload }) {
                   {c.ipAddress || "não configurado"}
                 </span>
                 {c.ipAddress && (
-                  <span style={{fontSize:10,fontWeight:700,padding:"2px 6px",borderRadius:6,background:"#edfada",color:"#3a8a0e",marginLeft:"auto"}}>
-                    Trancagem remota ativa
+                  <span style={{fontSize:10,fontWeight:700,padding:"2px 6px",borderRadius:6,background: c.isLocked ? "#fdeaea" : "#edfada",color: c.isLocked ? "#b81b1b" : "#3a8a0e",marginLeft:"auto"}}>
+                    {c.isLocked ? "Armário Trancado" : "Trancagem remota ativa"}
                   </span>
                 )}
               </div>
@@ -243,7 +247,7 @@ export default function Closets({ cabinets, setCabinets, reload }) {
           <input value={editForm.ipAddress} onChange={e => setEditForm(f => ({...f, ipAddress:e.target.value}))} placeholder="ex: 192.168.1.50 ou 127.0.0.1" style={inputStyle}/>
         </Field>
         <p style={{fontSize:11,color:"#aaa",marginBottom:16}}>
-          Quando premir "Trancar", o backend enviará PUT http://{editForm.ipAddress || "IP"}:5000/lock ao simulador/Raspberry Pi.
+          Quando premir "Trancar"/"Destrancar", o backend enviará o comando ao simulador/Raspberry Pi no IP configurado.
         </p>
         <button onClick={handleEditSave} style={{width:"100%",padding:13,fontSize:14,...btnGreen}}>Guardar IP</button>
       </Modal>

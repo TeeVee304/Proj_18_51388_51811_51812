@@ -37,8 +37,8 @@ public class Employee {
     private Boolean suspended;
 
     /**
-     * Preenchido no momento de uma remoção lógica (soft delete).
-     * NULL indica que o colaborador está ativo no sistema.
+     * Filled in at the time of a logical removal (soft delete).
+     * NULL indicates that the employee is active in the system.
      */
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;

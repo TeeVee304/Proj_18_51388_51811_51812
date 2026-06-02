@@ -3,12 +3,12 @@ package STCSM.toolmanager.cqrs.event;
 import java.time.LocalDateTime;
 
 /**
- * Evento de domínio que sinaliza o levantamento de uma ferramenta do armário.
+ * Domain event signaling the withdrawal of a tool from the cabinet.
  *
- * @param toolId     Identificador único da ferramenta levantada.
- * @param cabinetId  Identificador do armário de onde a ferramenta foi extraída.
- * @param employeeId Identificador do técnico ou admin responsável pelo levantamento.
- * @param timestamp  Momento exato em que a ação de levantamento foi registada no armário.
+ * @param toolId     Unique identifier of the withdrawn tool.
+ * @param cabinetId  Identifier of the cabinet from which the tool was extracted.
+ * @param employeeId Identifier of the technician or admin responsible for the withdrawal.
+ * @param timestamp  Exact moment when the withdrawal action was registered in the cabinet.
  */
 public record ToolWithdrawnEvent(
         String toolId,

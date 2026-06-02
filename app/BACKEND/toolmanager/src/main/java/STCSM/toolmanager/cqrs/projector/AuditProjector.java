@@ -13,10 +13,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 
 /**
- * Projector assíncrono responsável por persistir AdminActionEvents
- * como registos imutáveis no audit_log.
+ * Asynchronous projector responsible for persisting AdminActionEvents
+ * as immutable records in the audit_log.
  *
- * Espelha o padrão do Projector operacional, mas para o domínio administrativo.
+ * Mirrors the operational Projector pattern, but for the administrative domain.
  */
 @Service
 public class AuditProjector {

@@ -12,11 +12,11 @@ DELETE FROM cabinet;
 DELETE FROM security_audit_log;
 
 -- ── ARMÁRIOS ─────────────────────────────────────────────────
-INSERT INTO cabinet (id, location, mac_address, capacity, network_status, ip_address) VALUES
-  ('A1', 'Hangar 1 — Zona Norte', 'AA:BB:CC:DD:EE:01', 10, 'ONLINE', '127.0.0.1'),
-  ('A2', 'Hangar 1 — Zona Sul',   'AA:BB:CC:DD:EE:02', 10, 'ONLINE', NULL),
-  ('B1', 'Hangar 2 — Estruturas', 'AA:BB:CC:DD:EE:03',  8, 'ONLINE', NULL),
-  ('B2', 'Hangar 2 — Motores',    'AA:BB:CC:DD:EE:04',  8, 'ONLINE', NULL);
+INSERT INTO cabinet (id, location, mac_address, capacity, network_status, ip_address, is_locked) VALUES
+  ('A1', 'Hangar 1 — Zona Norte', 'AA:BB:CC:DD:EE:01', 10, 'ONLINE', '127.0.0.1', false),
+  ('A2', 'Hangar 1 — Zona Sul',   'AA:BB:CC:DD:EE:02', 10, 'ONLINE', NULL, false),
+  ('B1', 'Hangar 2 — Estruturas', 'AA:BB:CC:DD:EE:03',  8, 'ONLINE', NULL, false),
+  ('B2', 'Hangar 2 — Motores',    'AA:BB:CC:DD:EE:04',  8, 'ONLINE', NULL, false);
 
 -- ── EMPREGADOS (Técnicos e Administradores) ──────────────────
 INSERT INTO employee (id, first_name, last_name, username, password, role, suspended) VALUES

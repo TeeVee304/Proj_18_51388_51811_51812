@@ -14,7 +14,8 @@ public record CabinetDTO(
     Integer capacity,
     NetworkStatus networkStatus,
     String ipAddress,
-    LocalDateTime lastHeartbeat
+    LocalDateTime lastHeartbeat,
+    boolean isLocked
 ) {
     /**
      * Converts a Cabinet model to a CabinetDTO.
@@ -31,7 +32,8 @@ public record CabinetDTO(
             c.getCapacity(),
             c.getNetworkStatus(),
             c.getIpAddress(),
-            c.getLastHeartbeat()
+            c.getLastHeartbeat(),
+            c.isLocked()
         );
     }
 }

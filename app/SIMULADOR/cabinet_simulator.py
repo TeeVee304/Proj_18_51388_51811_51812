@@ -43,7 +43,8 @@ LOCK_SERVER_PORT  = 5000
 HR_SYNC_URL       = f"{API_BASE}/employees"
 
 def _load_hmac_secret() -> str:
-    secret = os.getenv("HMAC_SECRET")
+    # Usa a mesma chave por defeito que o backend Spring Boot
+    secret = os.getenv("HMAC_SECRET", "4B6C9D2E1F3A5B7C9D0E2F4A6B8C0D1E3F5A7B9C1D3E5F7A9B1C3D5E7F9A1C3E")
     if not secret:
         raise RuntimeError(
             "HMAC_SECRET environment variable is required. "

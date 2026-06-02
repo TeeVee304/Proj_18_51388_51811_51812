@@ -12,9 +12,9 @@ import java.util.List;
 @Repository
 public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
 
-    /** Retorna todos os registos de uma entidade específica, em ordem cronológica. */
+    /** Returns all records of a specific entity, in chronological order. */
     List<AuditLog> findByEntityTypeAndEntityIdOrderByTimestampAsc(String entityType, String entityId);
 
-    /** Retorna todos os registos de um tipo de ação, ex.: TOOL_DELETED. */
+    /** Returns all records of an action type, e.g.: TOOL_DELETED. */
     List<AuditLog> findByActionTypeOrderByTimestampDesc(String actionType);
 }

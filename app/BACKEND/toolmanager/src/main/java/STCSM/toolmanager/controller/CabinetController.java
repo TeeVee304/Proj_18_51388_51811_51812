@@ -131,6 +131,22 @@ public class CabinetController {
     }
 
     /**
+     * Unlocks a cabinet.
+     * @param id The cabinet ID.
+     * @return The unlock result.
+     */
+    @PutMapping("/{id}/unlock")
+    public ResponseEntity<CabinetLockResultDTO> unlock(@PathVariable String id) {
+        try {
+            String actor = SecurityContextHolder.getContext().getAuthentication().getName();
+            CabinetLockResultDTO result = cabinetService.unlockCabinet(id, actor, request);
+            return ResponseEntity.ok(result);
+        } catch (Exception e) {
+            return ResponseEntity.notFound().build();
+        }
+    }
+
+    /**
      * Handles cabinet open event.
      * @param id The cabinet ID.
      * @param event The open event data.
@@ -210,7 +226,7 @@ public class CabinetController {
     }
 
     /**
-     * Lista ferramentas atualmente alocadas ao armário (exitDate IS NULL).
+     * Lists tools currently allocated to the cabinet (exitDate IS NULL).
      * @param id The cabinet ID.
      * @return List of tools in the cabinet.
      */

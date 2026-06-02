@@ -20,59 +20,65 @@ import java.time.LocalDateTime;
 public class Cabinet {
 
     /**
-     * Identificador único do armário.
+     * Unique identifier of the cabinet.
      */
     @Id
     private String id;
 
     /**
-     * Localização física do armário (ex.: Hangar, Zona).
+     * Physical location of the cabinet (e.g.: Hangar, Zone).
      */
     @Column(nullable = false)
     private String location;
 
     /**
-     * Endereço MAC do dispositivo controlador do armário.
+     * MAC address of the cabinet's controller device.
      */
     @Column(nullable = false)
     private String macAddress;
 
     /**
-     * Capacidade máxima de ferramentas alocáveis ao armário.
+     * Maximum capacity of tools allocatable to the cabinet.
      */
     @Column(nullable = false)
     private Integer capacity;
 
     /**
-     * Estado de conetividade atual do armário na rede.
+     * Current connectivity state of the cabinet on the network.
      */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private NetworkStatus networkStatus;
 
     /**
-     * Endereço IP atribuído ao armário físico (Raspberry Pi).
-     * Utilizado para a submissão de comandos remotos (ex.: trancagem física).
+     * IP address assigned to the physical cabinet (Raspberry Pi).
+     * Used for submitting remote commands (e.g.: physical locking).
      */
     @Column
     private String ipAddress;
 
     /**
-     * Registo temporal do último sinal de atividade (heartbeat) recebido.
-     * Utilizado pela monitorização de concetividade.
+     * Whether the cabinet is currently locked remotely.
+     */
+    @Column(name = "is_locked", nullable = false)
+    private boolean isLocked = false;
+
+    /**
+     * Timestamp of the last received activity signal (heartbeat).
+     * Used by connectivity monitoring.
      */
     @Column
     private LocalDateTime lastHeartbeat;
 
     /**
-     * Preenchido no momento de uma remoção lógica (soft delete).
-     * NULL indica que o armário está ativo no sistema.
+     * Filled in at the time of a logical removal (soft delete).
+     * NULL indicates that the cabinet is active in the system.
      */
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
 
     /**
-     * Enumeração dos estados de conetividade possíveis.
+     * Enumeration of possible connectivity states.
      */
     public enum NetworkStatus { 
         ONLINE, 

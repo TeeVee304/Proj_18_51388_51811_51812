@@ -53,4 +53,35 @@ public class RestTemplateCabinetHardwareClient implements CabinetHardwareClient 
             return "unreachable:" + e.getMessage();
         }
     }
+
+    /**
+     * Sends an unlock command to the cabinet hardware.
+     * @param ipAddress The IP address of the hardware.
+     * @param cabinetId The ID of the cabinet.
+     * @return The result of the unlock command.
+     */
+    @Override
+    public String sendUnlockCommand(String ipAddress, String cabinetId) {
+        if (ipAddress == null || ipAddress.isBlank()) {
+            return "no_ip_configured";
+        }
+
+        String unlockUrl = "http://" + ipAddress + ":5000/unlock";
+        try {
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            String body = "{\"cabinetId\":\"" + cabinetId + "\"}";
+            HttpEntity<String> entity = new HttpEntity<>(body, headers);
+
+            ResponseEntity<String> response = restTemplate.exchange(
+                    unlockUrl, HttpMethod.PUT, entity, String.class
+            );
+            log.info("Remote unlock sent to {} → {}", unlockUrl, response.getStatusCode());
+            return "ok:" + response.getStatusCode();
+
+        } catch (Exception e) {
+            log.warn("Could not reach cabinet {} at {} — {}", cabinetId, unlockUrl, e.getMessage());
+            return "unreachable:" + e.getMessage();
+        }
+    }
 }

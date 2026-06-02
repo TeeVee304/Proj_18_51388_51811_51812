@@ -1,16 +1,16 @@
 package STCSM.toolmanager.cqrs.event;
 
 /**
- * Evento de aplicação Spring (não persistido no Event Store operacional)
- * que transporta metadados de uma ação administrativa sobre dados-mestre.
+ * Spring application event (not persisted in the operational Event Store)
+ * that carries metadata of an administrative action on master data.
  *
- * Publicado pelos serviços CRUD e consumido assincronamente pelo AuditEventListener.
+ * Published by CRUD services and consumed asynchronously by the AuditEventListener.
  *
- * @param actionType  Tipo de ação, ex.: TOOL_DELETED, CABINET_UPDATED.
- * @param entityType  Nome da entidade afetada, ex.: Tool, Cabinet.
- * @param entityId    Identificador da entidade afetada.
- * @param payload     Snapshot JSON dos campos relevantes da entidade.
- * @param performedBy Identificador do operador (usa "system" sem autenticação).
+ * @param actionType  Action type, e.g.: TOOL_DELETED, CABINET_UPDATED.
+ * @param entityType  Affected entity name, e.g.: Tool, Cabinet.
+ * @param entityId    Affected entity identifier.
+ * @param payload     JSON snapshot of the entity's relevant fields.
+ * @param performedBy Operator identifier (uses "system" without authentication).
  */
 public record AdminActionEvent(
         String actionType,

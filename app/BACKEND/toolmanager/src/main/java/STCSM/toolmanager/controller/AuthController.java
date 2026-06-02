@@ -22,9 +22,9 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Endpoint de autenticação para a interface de painel do administrador.
+ * Authentication endpoint for the administrator dashboard interface.
  * <p>
- * Implementa limitação de taxa (Rate Limiting) via Bucket4j com cache Caffeine para mitigar ataques de força bruta.
+ * Implements Rate Limiting via Bucket4j with Caffeine cache to mitigate brute force attacks.
  */
 @RestController
 @RequestMapping("/auth")
@@ -33,7 +33,7 @@ public class AuthController {
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
     
-    // Capacidade de 5 tentativas por minuto por endereço IP
+    // Capacity of 5 attempts per minute per IP address
     private final Cache<String, Bucket> buckets = Caffeine.newBuilder()
             .expireAfterAccess(10, TimeUnit.MINUTES)
             .build();

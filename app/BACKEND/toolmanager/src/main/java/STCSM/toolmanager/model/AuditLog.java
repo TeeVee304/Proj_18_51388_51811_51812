@@ -14,28 +14,28 @@ public class AuditLog {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /** Tipo de ação, ex.: TOOL_CREATED, CABINET_DELETED. */
+    /** Action type, e.g.: TOOL_CREATED, CABINET_DELETED. */
     @Column(nullable = false)
     private String actionType;
 
-    /** Nome da entidade afetada, ex.: Tool, Cabinet, Employee. */
+    /** Name of the affected entity, e.g.: Tool, Cabinet, Employee. */
     @Column(nullable = false)
     private String entityType;
 
-    /** Identificador da entidade afetada. */
+    /** Identifier of the affected entity. */
     @Column(nullable = false)
     private String entityId;
 
     /**
-     * Snapshot JSON com os campos principais da entidade no momento da ação.
-     * Permite reconstrução do estado sem consultar tabelas de dados-mestre.
+     * JSON snapshot with the entity's main fields at the time of the action.
+     * Allows state reconstruction without querying master data tables.
      */
     @Column(nullable = false, columnDefinition = "TEXT")
     private String payload;
 
     /**
-     * Identificador do operador que desencadeou a ação.
-     * Usa "system" enquanto não houver autenticação configurada.
+     * Identifier of the operator who triggered the action.
+     * Uses "system" while no authentication is configured.
      */
     @Column(nullable = false)
     private String performedBy;
@@ -55,7 +55,7 @@ public class AuditLog {
         this.timestamp   = timestamp;
     }
 
-    // --- Getters (read-only – imutável após criação) ---
+    // --- Getters (read-only – immutable after creation) ---
 
     public Long getId()            { return id; }
     public String getActionType()  { return actionType; }
