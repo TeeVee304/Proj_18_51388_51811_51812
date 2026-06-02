@@ -40,9 +40,8 @@ public class DataInitializer implements ApplicationRunner {
      */
     @Override
     public void run(ApplicationArguments args) {
-        if (repository.findByUsername("admin").isEmpty()) {
-            // Checks if the A001 record already exists but without a defined username
-            Employee admin = repository.findById("A001").orElseGet(() -> {
+        Employee admin = repository.findByUsername("admin").orElseGet(() -> 
+            repository.findById("A001").orElseGet(() -> {
                 Employee e = new Employee();
                 e.setId("A001");
                 e.setFirstName("Carlos");
@@ -50,12 +49,14 @@ public class DataInitializer implements ApplicationRunner {
                 e.setRole(Employee.Role.ADMIN);
                 e.setSuspended(false);
                 return e;
-            });
+            })
+        );
 
-            admin.setUsername("admin");
-            admin.setPassword(passwordEncoder.encode("admin123"));
-            repository.save(admin);
-            log.info("Default admin credentials configured successfully.");
-        }
+        admin.setUsername("admin");
+        admin.setPassword(passwordEncoder.encode("admin123"));
+        admin.setRole(Employee.Role.ADMIN);
+        admin.setSuspended(false);
+        repository.save(admin);
+        log.info("Default admin credentials configured successfully.");
     }
 }

@@ -247,7 +247,7 @@ export default function Closets({ cabinets, setCabinets, reload }) {
           <input value={editForm.ipAddress} onChange={e => setEditForm(f => ({...f, ipAddress:e.target.value}))} placeholder="ex: 192.168.1.50 ou 127.0.0.1" style={inputStyle}/>
         </Field>
         <p style={{fontSize:11,color:"#aaa",marginBottom:16}}>
-          Quando premir "Trancar"/"Destrancar", o backend enviará o comando ao simulador/Raspberry Pi no IP configurado.
+          Quando premir "Trancar"/"Destrancar", o backend enviará o comando ao simulator/Raspberry Pi no IP configurado.
         </p>
         <button onClick={handleEditSave} style={{width:"100%",padding:13,fontSize:14,...btnGreen}}>Guardar IP</button>
       </Modal>

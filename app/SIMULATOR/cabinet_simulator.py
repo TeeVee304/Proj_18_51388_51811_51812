@@ -1,5 +1,5 @@
 """
-TAP Maintenance — Simulador de Armário Inteligente
+TAP Maintenance — Simulator de Armário Inteligente
 Componente 4 — LEIM-STC-SM-Projeto-18  |  Checkpoint 5
 
 Fluxo de teste completo com suporte HMAC-SHA256:
@@ -147,7 +147,7 @@ class CabinetSimulator(tk.Tk):
         global _simulator_app
         _simulator_app = self
 
-        self.title("TAP — Simulador de Armario")
+        self.title("TAP — Simulator de Armario")
         self.geometry("620x920")
         self.resizable(False, False)
         self.configure(bg=DARK)
@@ -288,7 +288,7 @@ class CabinetSimulator(tk.Tk):
         # Header
         hdr = tk.Frame(self, bg=GREEN, padx=20, pady=14)
         hdr.pack(fill="x")
-        tk.Label(hdr, text="  TAP Maintenance - Simulador de Armario",
+        tk.Label(hdr, text="  TAP Maintenance - Simulator de Armario",
                  font=("Courier", 12, "bold"), bg=GREEN, fg=WHITE).pack(side="left")
         self.status_dot = tk.Label(hdr, text="o", font=("Courier", 14), bg=GREEN, fg=ORANGE)
         self.status_dot.pack(side="right")

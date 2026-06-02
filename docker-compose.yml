@@ -35,7 +35,7 @@ services:
 
   simulator:
     build:
-      context: ./app/SIMULADOR
+      context: ./app/SIMULATOR
       dockerfile: Dockerfile
     container_name: toolmanager_simulator
     depends_on:

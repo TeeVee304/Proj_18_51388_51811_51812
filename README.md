@@ -6,7 +6,7 @@ O risco de Foreign Object Debris (FOD) na manutenção aeronáutica impõe a nec
 O projeto está dividido em três componentes principais localizados na pasta `app/`:
 - **Backend (`app/BACKEND/toolmanager`)**: API REST desenvolvida em Java (Spring Boot) e PostgreSQL.
 - **Frontend (`app/FRONTEND/client`)**: Interface de gestão Web desenvolvida em React (Vite).
-- **Simulador (`app/SIMULADOR/cabinet_simulator.py`)**: Aplicação Desktop em Python (Tkinter) que simula as ações físicas e um armário.
+- **Simulator (`app/SIMULATOR/cabinet_simulator.py`)**: Aplicação Desktop em Python (Tkinter) que simula as ações físicas e um armário.
 
 ## Como Correr o Projeto em Modo Docker - Recomendado (!)
 
@@ -24,7 +24,7 @@ Graças à contentorização (Docker), não é necessário instalar bases de dad
 3. O Docker fará o download do PostgreSQL, compilará o Backend Java (Spring Boot) isoladamente através de *multi-stage build* (Maven + JRE), e preparará as imagens.
 4. Quando o terminal mostrar que o *toolmanager* arrancou na porta `8080`, a API central e a base de dados estão ativas e interligadas.
 
-*(Nota: O ficheiro `docker-compose.yml` inclui a imagem do simulador para cumprimento estrito do isolamento. No entanto, como o simulador utiliza uma interface gráfica de Windows (Tkinter), recomendamos correr apenas o Simulador localmente na sua máquina para que consiga visualizar e interagir com os botões.).*
+*(Nota: O ficheiro `docker-compose.yml` inclui a imagem do simulator para cumprimento estrito do isolamento. No entanto, como o simulator utiliza uma interface gráfica de Windows (Tkinter), recomendamos correr apenas o Simulator localmente na sua máquina para que consiga visualizar e interagir com os botões.).*
 
 ---
 
@@ -57,15 +57,15 @@ Se preferir não usar Docker ou necessitar de alterar e depurar código nativame
 3. Instale as dependências com `npm install` e inicie o servidor com `npm run dev`.
 4. O terminal indicará o link (geralmente `http://localhost:5173/`).
 
-### 4. Simulador do Armário (Python)
+### 4. Simulator do Armário (Python)
 1. Instale o Python 3.11+.
-2. Abra um terminal na pasta `app/SIMULADOR`.
+2. Abra um terminal na pasta `app/SIMULATOR`.
 3. Instale as bibliotecas necessárias:
    ```bash
    pip install requests flask
    ```
-4. Execute o simulador:
+4. Execute o simulator:
    ```bash
    python cabinet_simulator.py
    ```
-5. A interface gráfica (Tkinter) irá abrir. O simulador ligar-se-á automaticamente ao Backend (porta `8080`) e suportará modo *Store-and-Forward* se perder a ligação.
+5. A interface gráfica (Tkinter) irá abrir. O simulator ligar-se-á automaticamente ao Backend (porta `8080`) e suportará modo *Store-and-Forward* se perder a ligação.
