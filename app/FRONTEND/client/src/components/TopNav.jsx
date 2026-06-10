@@ -3,6 +3,7 @@ import { GREEN, IconSearch, IconUser } from "../Shared";
 
 const NAV_ITEMS = [
   { id:"dashboard", label:"Dashboard"   },
+  { id:"shifts",    label:"Turnos & Escalas" },
   { id:"cabinets",  label:"Armários"    },
   { id:"tools",     label:"Ferramentas" },
   { id:"users",     label:"Técnicos"    },

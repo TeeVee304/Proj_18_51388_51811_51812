@@ -7,6 +7,7 @@ import Users     from "./pages/Users";
 import Alerts    from "./pages/Alerts";
 import History   from "./pages/History";
 import Login     from "./pages/Login";
+import ShiftScheduler from "./pages/ShiftScheduler/ShiftScheduler";
 
 import TopNav from "./components/TopNav";
 import HeroSection from "./components/HeroSection";
@@ -135,6 +136,7 @@ export default function App() {
       {/* ── PAGE BODY ── */}
       <div style={{width:"100%",padding:"36px 3% 80px"}}>
         {tab === "dashboard" && <Dashboard tools={tools} cabinets={filteredCabinets}/>}
+        {tab === "shifts"    && <ShiftScheduler users={users}/>}
         {tab === "cabinets"  && <Closets   tools={tools} cabinets={filteredCabinets} setCabinets={setCabinets} reload={reload}/>}
         {tab === "tools"     && <Tools     tools={tools} setTools={setTools} cabinets={cabinets} reload={reload}/>}
         {tab === "users"     && <Users     tools={tools} users={users} setUsers={setUsers} reload={reload}/>}

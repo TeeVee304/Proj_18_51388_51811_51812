@@ -10,6 +10,10 @@ import STCSM.toolmanager.model.Tool;
 import STCSM.toolmanager.repository.AllocationRepository;
 import STCSM.toolmanager.repository.CabinetRepository;
 import STCSM.toolmanager.repository.ClearanceReportRepository;
+import STCSM.toolmanager.repository.EmployeeRepository;
+import STCSM.toolmanager.model.Employee;
+import org.springframework.security.access.AccessDeniedException;
+
 import STCSM.toolmanager.security.AuditService;
 import STCSM.toolmanager.infrastructure.JsonPayloadSerializer;
 import jakarta.persistence.EntityNotFoundException;
@@ -35,6 +39,8 @@ public class CabinetService {
     private final CabinetHardwareClient hardwareClient;
     private final AllocationRepository allocationRepository;
     private final ClearanceReportRepository clearanceReportRepository;
+    private final EmployeeRepository employeeRepository;
+    private final ShiftService shiftService;
     private final ApplicationEventPublisher eventPublisher;
     private final AuditService auditService;
     private final JsonPayloadSerializer jsonPayloadSerializer;
@@ -133,6 +139,16 @@ public class CabinetService {
     public CabinetLockResultDTO unlockCabinet(String id, String actor, HttpServletRequest request) {
         Cabinet cabinet = cabinetRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Cabinet not found with id: " + id));
+
+        // SECURITY CHECK: Verify if actor is allowed to open cabinet based on shift TBAC
+        Employee employee = employeeRepository.findByUsername(actor).orElse(null);
+        if (employee != null && employee.getRole() == Employee.Role.TECHNICIAN) {
+            boolean inShift = shiftService.isEmployeeInActiveShift(employee.getId(), LocalDateTime.now());
+            if (!inShift) {
+                auditService.log(actor, "REMOTE_UNLOCK", "CABINET_" + id, "SECURITY_VIOLATION", "Access denied: Technician not in an active shift.", request);
+                throw new AccessDeniedException("Access denied: You are not in an active shift.");
+            }
+        }
 
         String unlockResult = hardwareClient.sendUnlockCommand(cabinet.getIpAddress(), id);
         CabinetLockResultDTO result = new CabinetLockResultDTO(cabinet, unlockResult);

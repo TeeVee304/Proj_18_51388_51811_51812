@@ -1,7 +1,0 @@
-[
-  { "id": "T001", "firstName": "Ana",    "lastName": "Silva",    "role": "TECHNICIAN", "suspended": false },
-  { "id": "T002", "firstName": "Bruno",  "lastName": "Costa",    "role": "TECHNICIAN", "suspended": false },
-  { "id": "T003", "firstName": "Diana",  "lastName": "Ferreira", "role": "TECHNICIAN", "suspended": false },
-  { "id": "A001", "firstName": "Carlos", "lastName": "Melo",     "role": "ADMIN",      "suspended": false },
-  { "id": "A002", "firstName": "Filipa", "lastName": "Nunes",    "role": "ADMIN",      "suspended": false }
-]

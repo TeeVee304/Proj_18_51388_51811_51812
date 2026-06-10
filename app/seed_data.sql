@@ -95,3 +95,25 @@ UNION ALL
 SELECT 'Tools', COUNT(*) FROM tool
 UNION ALL
 SELECT 'Allocations', COUNT(*) FROM allocation;
+
+-- ── TURNOS E ESCALAS (Segurança TBAC) ─────────────────────────
+-- Limpar tabelas caso já existam (ordem inversa)
+DELETE FROM shift_schedule;
+DELETE FROM shift;
+
+-- Definir os 3 turnos principais
+INSERT INTO shift (id, designation, start_time, end_time) VALUES
+  (1, 'Manhã', '08:00', '16:00'),
+  (2, 'Tarde', '16:00', '00:00'),
+  (3, 'Noite', '00:00', '08:00');
+
+-- O PostgreSQL exige definir a sequence manualmente se fizermos inserts explícitos com IDs.
+SELECT setval('shift_id_seq', (SELECT MAX(id) FROM shift));
+
+-- Atribuir escalas de demonstração para a data ATUAL
+-- A Ana Silva (T001) vai ser alocada ao turno da manhã (1) e Noite (3) de Hoje para simular falhas se tentar abrir à tarde.
+-- O Bruno Costa (T002) vai ser alocado à tarde (2) de Hoje.
+INSERT INTO shift_schedule (employee_id, shift_id, assignment_date) VALUES
+  ('T001', 1, CURRENT_DATE),
+  ('T001', 3, CURRENT_DATE),
+  ('T002', 2, CURRENT_DATE);
