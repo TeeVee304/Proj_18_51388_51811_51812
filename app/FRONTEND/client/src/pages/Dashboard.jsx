@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { GREEN, IconTool, IconCheck, IconUser, IconWarning, IconGrid, IconClock } from "../Shared";
 
 // Mapeamento dos campos reais do backend para o que o Dashboard precisa
@@ -8,6 +9,7 @@ function toolStatus(t) {
 }
 
 export default function Dashboard({ tools, cabinets }) {
+  const { t, i18n } = useTranslation();
   const total = tools.length;
   const avail = tools.filter(t => t.currentStatus === "IN_CABINET").length;
   const inUse = tools.filter(t => t.currentStatus === "IN_USE").length;
@@ -18,10 +20,10 @@ export default function Dashboard({ tools, cabinets }) {
       {/* ── Cards de estatísticas ── */}
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:16,marginBottom:28}}>
         {[
-          { icon:<IconTool/>,    bg:"#edfada", val:total, lbl:"Total"       },
-          { icon:<IconCheck/>,   bg:"#edfada", val:avail, lbl:"Disponíveis" },
-          { icon:<IconUser/>,    bg:"#fff4eb", val:inUse, lbl:"Em Uso"      },
-          { icon:<IconWarning/>, bg:"#fdeaea", val:maint, lbl:"Desaparecidas"},
+          { icon:<IconTool/>,    bg:"#edfada", val:total, lbl: t("dashboard.total_tools")       },
+          { icon:<IconCheck/>,   bg:"#edfada", val:avail, lbl: t("dashboard.available_tools") },
+          { icon:<IconUser/>,    bg:"#fff4eb", val:inUse, lbl: t("dashboard.in_use_tools")      },
+          { icon:<IconWarning/>, bg:"#fdeaea", val:maint, lbl: t("dashboard.missing_tools")     },
         ].map((s, i) => (
           <div key={i} className="scard" style={{background:"white",borderRadius:14,boxShadow:"0 2px 8px rgba(0,0,0,.07)",padding:22,display:"flex",alignItems:"center",gap:16,transition:"box-shadow .15s,transform .15s"}}>
             <div style={{width:48,height:48,borderRadius:12,background:s.bg,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
@@ -40,10 +42,10 @@ export default function Dashboard({ tools, cabinets }) {
 
         <div className="card" style={{background:"white",borderRadius:14,boxShadow:"0 2px 8px rgba(0,0,0,.07)",padding:24}}>
           <div style={{fontSize:14,fontWeight:800,marginBottom:18,display:"flex",alignItems:"center",gap:8}}>
-            <IconGrid/>Estado dos Armários
+            <IconGrid/>{t("dashboard.cabinet_status")}
           </div>
           {cabinets.length === 0 && (
-            <p style={{fontSize:13,color:"#ccc",fontWeight:600}}>Nenhum armário registado.</p>
+            <p style={{fontSize:13,color:"#ccc",fontWeight:600}}>{t("dashboard.no_cabinets")}</p>
           )}
           {cabinets.map(c => {
             const cabinetTools = tools.filter(t => {
@@ -57,7 +59,7 @@ export default function Dashboard({ tools, cabinets }) {
                   {c.id}
                 </div>
                 <div style={{flex:1}}>
-                  <div style={{fontSize:14,fontWeight:700}}>Armário {c.id}</div>
+                  <div style={{fontSize:14,fontWeight:700}}>{t("dashboard.cabinet_label")} {c.id}</div>
                   <div style={{fontSize:12,color:"#aaa",marginTop:2,fontWeight:500}}>{c.location}</div>
                 </div>
                 <div style={{fontSize:11,fontWeight:800,minWidth:72,textAlign:"right",color:online?"#3a8a0e":"#b81b1b"}}>
@@ -70,15 +72,15 @@ export default function Dashboard({ tools, cabinets }) {
 
         <div className="card" style={{background:"white",borderRadius:14,boxShadow:"0 2px 8px rgba(0,0,0,.07)",padding:24}}>
           <div style={{fontSize:14,fontWeight:800,marginBottom:18,display:"flex",alignItems:"center",gap:8}}>
-            <IconClock/>Ferramentas em Uso
+            <IconClock/>{t("dashboard.tools_in_use")}
           </div>
           {tools.filter(t => t.currentStatus === "IN_USE").length === 0
-            ? <p style={{fontSize:13,color:"#ccc",fontWeight:600}}>Nenhuma ferramenta em uso.</p>
+            ? <p style={{fontSize:13,color:"#ccc",fontWeight:600}}>{t("dashboard.no_tools_in_use")}</p>
             : tools.filter(t => t.currentStatus === "IN_USE").map(t => (
               <div key={t.id} style={{padding:"10px 0",borderBottom:"1px solid #E8E8E8"}}>
                 <div style={{fontSize:13,fontWeight:700}}>{t.description}</div>
                 <div style={{fontSize:12,color:"#aaa",marginTop:2,fontWeight:500}}>
-                  ID: {t.id} · Última atualização: {t.lastUpdated ? new Date(t.lastUpdated).toLocaleString("pt-PT") : "—"}
+                  ID: {t.id} · {t("dashboard.last_updated")}{t.lastUpdated ? new Date(t.lastUpdated).toLocaleString(i18n.language === "pt" ? "pt-PT" : "en-US") : "—"}
                 </div>
               </div>
             ))

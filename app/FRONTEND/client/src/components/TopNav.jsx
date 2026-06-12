@@ -1,17 +1,20 @@
 import React from "react";
-import { GREEN, IconSearch, IconUser } from "../Shared";
+import { useTranslation } from "react-i18next";
+import { GREEN, IconReload, IconUser } from "../Shared";
 
 const NAV_ITEMS = [
-  { id:"dashboard", label:"Dashboard"   },
-  { id:"shifts",    label:"Turnos & Escalas" },
-  { id:"cabinets",  label:"Armários"    },
-  { id:"tools",     label:"Ferramentas" },
-  { id:"users",     label:"Técnicos"    },
-  { id:"alerts",    label:"Alertas"     },
-  { id:"history",   label:"Histórico"   },
+  { id:"dashboard" },
+  { id:"shifts"    },
+  { id:"cabinets"  },
+  { id:"tools"     },
+  { id:"users"     },
+  { id:"alerts"    },
+  { id:"history"   },
 ];
 
 export default function TopNav({ tab, go, user, reload, handleLogout, apiOnline }) {
+  const { t, i18n } = useTranslation();
+
   return (
     <div style={{position:"fixed",top:12,left:"50%",transform:"translateX(-50%)",width:"calc(100% - 48px)",zIndex:9999}}>
       <div style={{background:"white",borderRadius:999,padding:"0 28px",height:58,display:"flex",alignItems:"center",justifyContent:"space-between",boxShadow:"0 4px 24px rgba(0,0,0,.18)"}}>
@@ -42,7 +45,7 @@ export default function TopNav({ tab, go, user, reload, handleLogout, apiOnline 
               color:      tab === n.id ? "white" : "#4A4A4A",
               border:"none",cursor:"pointer",padding:"7px 15px",borderRadius:999,
               fontSize:13,fontWeight: tab === n.id ? 700 : 600,whiteSpace:"nowrap",
-            }}>{n.label}</button>
+            }}>{t(`nav.${n.id}`)}</button>
           ))}
         </nav>
 
@@ -50,27 +53,56 @@ export default function TopNav({ tab, go, user, reload, handleLogout, apiOnline 
         <div style={{display:"flex",alignItems:"center",gap:6,flexShrink:0}}>
           <div style={{marginRight:12,textAlign:"right"}}>
             <div style={{fontSize:12,fontWeight:800,color:"#1A1A1A"}}>{user.username}</div>
-            <div style={{fontSize:10,fontWeight:700,color:GREEN,textTransform:"uppercase"}}>{user.role}</div>
+            <div style={{fontSize:10,fontWeight:700,color:GREEN,textTransform:"uppercase"}}>{t(`users.role_${user.role.toLowerCase()}`)}</div>
           </div>
-          <button className="icon-btn" onClick={reload} title="Recarregar dados" style={{width:34,height:34,borderRadius:"50%",border:"none",background:"#f5f5f5",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}>
-            <IconSearch/>
+          <button className="icon-btn" onClick={reload} title={t("topnav.reload_title")} style={{width:34,height:34,borderRadius:"50%",border:"none",background:"#f5f5f5",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}>
+            <IconReload/>
           </button>
-          <button className="icon-btn" onClick={handleLogout} title="Sair da sessão" style={{width:34,height:34,borderRadius:"50%",border:"none",background:"#fdeaea",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",color:"#E53535"}}>
+          <select
+            value={i18n.language || "en"}
+            onChange={(e) => {
+              const nextLng = e.target.value;
+              i18n.changeLanguage(nextLng);
+              localStorage.setItem("stcsm_lang", nextLng);
+            }}
+            title="Change Language / Mudar Idioma"
+            style={{
+              height: 34,
+              borderRadius: 17,
+              border: "1.5px solid #E8E8E8",
+              background: "#ffffff",
+              cursor: "pointer",
+              padding: "0 10px",
+              fontSize: 12,
+              fontWeight: 800,
+              color: "#4A4A4A",
+              outline: "none",
+              fontFamily: "inherit",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              textAlign: "center"
+            }}
+          >
+            <option value="en">EN</option>
+            <option value="pt">PT</option>
+          </select>
+          <button className="icon-btn" onClick={handleLogout} title={t("topnav.logout_title")} style={{width:34,height:34,borderRadius:"50%",border:"none",background:"#fdeaea",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",color:"#E53535"}}>
             <IconUser/>
           </button>
           {apiOnline === null && (
             <div style={{display:"flex",alignItems:"center",gap:6,padding:"5px 12px",background:"#f5f5f5",border:"1px solid #ddd",borderRadius:999,fontSize:11,fontWeight:700,color:"#999"}}>
-              A verificar...
+              {t("topnav.api_verifying")}
             </div>
           )}
           {apiOnline === true && (
             <div style={{display:"flex",alignItems:"center",gap:6,padding:"5px 12px",background:"#f0fbe6",border:"1px solid #c3e8a0",borderRadius:999,fontSize:11,fontWeight:700,color:"#3a8a0e",whiteSpace:"nowrap"}}>
-              <span className="blink"/>Online
+              <span className="blink"/>{t("topnav.api_online")}
             </div>
           )}
           {apiOnline === false && (
             <div style={{display:"flex",alignItems:"center",gap:6,padding:"5px 12px",background:"#fdeaea",border:"1px solid #fca5a5",borderRadius:999,fontSize:11,fontWeight:700,color:"#b81b1b",whiteSpace:"nowrap"}}>
-              ● API offline
+              ● {t("topnav.api_offline")}
             </div>
           )}
         </div>

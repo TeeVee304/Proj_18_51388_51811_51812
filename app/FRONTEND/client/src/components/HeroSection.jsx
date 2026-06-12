@@ -1,8 +1,9 @@
-import React from "react";
-import { HERO_MAP } from "../Shared";
+import { useTranslation } from "react-i18next";
 
 export default function HeroSection({ tab }) {
-  const [heroTitle, heroSub] = HERO_MAP[tab] || ["", ""];
+  const { t } = useTranslation();
+  const heroTitle = t(`hero.${tab}.title`, "");
+  const heroSub = t(`hero.${tab}.subtitle`, "");
   return (
     <div style={{position:"relative",height:340,background:"linear-gradient(150deg,#2d6010 0%,#163008 55%,#0a1a04 100%)",overflow:"visible"}}>
       <div style={{position:"absolute",top:0,left:0,width:"42%",height:"100%",background:"linear-gradient(158deg,#6DC02E 52%,transparent 53%)",zIndex:1,overflow:"hidden"}}/>

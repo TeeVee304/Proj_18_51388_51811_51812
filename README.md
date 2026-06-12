@@ -7,8 +7,8 @@ O projeto está dividido em três componentes principais localizados na pasta `a
 - **Backend (`app/BACKEND/toolmanager`)**: API REST desenvolvida em Java (Spring Boot) e PostgreSQL.
 - **Frontend (`app/FRONTEND/client`)**: Interface de gestão Web desenvolvida em React (Vite).
 - **Simulators (`app/SIMULATOR`)**: Contém os simuladores:
-  - **Cabinet Simulator (`app/SIMULATOR/CABINET/cabinet_simulator.py`)**: Aplicação Desktop em Python (Tkinter) que simula as ações físicas de um armário.
-  - **Gate Simulator (`app/SIMULATOR/GATE/gate_simulator.py`)**: Serviço em Python (Flask) que simula as ações físicas de uma cancela de segurança com cache offline.
+  - **Cabinet Simulator (`app/SIMULATOR/CABINET/cabinet.pyw`)**: Aplicação Desktop em Python (Tkinter) que simula as ações físicas de um armário.
+  - **Gate Simulator (`app/SIMULATOR/GATE/gate.pyw`)**: Serviço em Python (Flask) que simula as ações físicas de uma cancela de segurança com cache offline.
 
 ## Como Correr o Projeto em Modo Docker - Recomendado (!)
 
@@ -70,7 +70,7 @@ Se preferir não usar Docker ou necessitar de alterar e depurar código nativame
    ```
 4. Execute o simulator:
    ```bash
-   python cabinet_simulator.py
+   python cabinet.pyw
    ```
 5. A interface gráfica (Tkinter) irá abrir. O simulator ligar-se-á automaticamente ao Backend (porta `8080`) e suportará modo *Store-and-Forward* se perder a ligação.
 
@@ -83,7 +83,7 @@ Se preferir não usar Docker ou necessitar de alterar e depurar código nativame
    ```
 4. Execute o simulator da cancela:
    ```bash
-   python gate_simulator.py
+   python gate.pyw
    ```
 5. O serviço iniciará na porta `5001`.
 
@@ -98,7 +98,7 @@ Para garantir a segurança física das ferramentas e limitar o acesso apenas ao 
 - **Auditoria de Segurança**: Qualquer tentativa de acesso fora do horário de turno gera uma exceção de acesso negado (`AccessDeniedException` / HTTP 403) e é imediatamente registada no log de auditoria com a classificação `SECURITY_VIOLATION`.
 
 ### 2. Resiliência da Cancela de Saída (Offline & Fail-Secure)
-A cancela de saída (`gate_simulator`) opera com requisitos críticos de disponibilidade e segurança industrial (FOD):
+A cancela de saída (`gate.pyw`) opera com requisitos críticos de disponibilidade e segurança industrial (FOD):
 - **Sincronização em RAM**: Em modo online, a cancela mantém um mapa em memória virtual com as ferramentas pendentes de cada técnico.
 - **Cache Local Persistente**: A cancela persiste snapshots de cache em disco (`gate_cache.json`) com metadados de tempo após cada atualização recebida do Backend.
 - **Operação Offline (Cache Válido)**: Em caso de falha de ligação com a API do Backend, a cancela continua a operar usando o cache local. Se o cache tiver menos de **8 horas (CACHE_TTL_HOURS)**, a saída é autorizada apenas para técnicos com 0 ferramentas pendentes.

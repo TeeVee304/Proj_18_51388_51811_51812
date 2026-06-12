@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { GREEN } from "../Shared";
 
 const ALERT_COLORS = {
@@ -7,50 +8,52 @@ const ALERT_COLORS = {
 };
 
 export default function Alerts({ tools, cabinets }) {
+  const { t } = useTranslation();
+
   const alerts = [
     // Armários OFFLINE
     ...cabinets
       .filter(c => c.networkStatus === "OFFLINE")
       .map(c => ({
         type: "danger",
-        title: `Armário ${c.id} está offline`,
-        sub: `${c.location} — Sem sinal de heartbeat`,
-        time: "Agora",
+        title: t("alerts.cabinet_offline", { id: c.id }),
+        sub: t("alerts.no_heartbeat", { location: c.location }),
+        time: t("alerts.time_now"),
       })),
 
     // Ferramentas em uso (levantadas)
     ...tools
-      .filter(t => t.status === "IN_USE")
+      .filter(t => t.status === "IN_USE" || t.currentStatus === "IN_USE")
       .map(t => ({
         type: "warning",
-        title: `Ferramenta em uso: ${t.description}`,
+        title: t("alerts.tool_in_use", { description: t.description }),
         sub: `ID: ${t.id}`,
-        time: "Em curso",
+        time: t("alerts.time_in_progress"),
       })),
 
     // Ferramentas desaparecidas
     ...tools
-      .filter(t => t.status === "MISSING")
+      .filter(t => t.status === "MISSING" || t.currentStatus === "MISSING")
       .map(t => ({
         type: "danger",
-        title: `Ferramenta desaparecida: ${t.description}`,
-        sub: `ID: ${t.id} — Não devolvida ao armário`,
-        time: "Pendente",
+        title: t("alerts.tool_missing", { description: t.description }),
+        sub: t("alerts.no_return", { id: t.id }),
+        time: t("alerts.time_pending"),
       })),
   ];
 
   return (
     <>
       <div style={{marginBottom:22}}>
-        <h2 style={{fontSize:22,fontWeight:900}}>Alertas do Sistema</h2>
-        <p style={{fontSize:13,color:"#aaa",marginTop:3,fontWeight:500}}>Notificações e avisos em tempo real</p>
+        <h2 style={{fontSize:22,fontWeight:900}}>{t("alerts.title")}</h2>
+        <p style={{fontSize:13,color:"#aaa",marginTop:3,fontWeight:500}}>{t("alerts.subtitle")}</p>
       </div>
 
       {alerts.length === 0 ? (
         <div style={{background:"white",borderRadius:14,padding:48,textAlign:"center",boxShadow:"0 2px 8px rgba(0,0,0,.07)"}}>
           <div style={{fontSize:36,marginBottom:12,color:GREEN}}>✓</div>
-          <div style={{fontSize:16,fontWeight:800}}>Sem alertas activos</div>
-          <div style={{fontSize:13,color:"#aaa",marginTop:6}}>Todos os armários e ferramentas estão em conformidade</div>
+          <div style={{fontSize:16,fontWeight:800}}>{t("alerts.no_alerts")}</div>
+          <div style={{fontSize:13,color:"#aaa",marginTop:6}}>{t("alerts.compliance")}</div>
         </div>
       ) : (
         alerts.map((a, i) => {

@@ -13,10 +13,10 @@ RUN apt-get update && apt-get install -y \
 RUN pip install --no-cache-dir requests flask
 
 # Copy the simulator script and any local files
-COPY cabinet_simulator.py .
+COPY cabinet.pyw .
 
 # Set environment variable to point to the docker-compose backend service by default
 ENV BACKEND_URL=http://backend_api:8080
 
 # Command to run the simulator
-CMD ["python", "cabinet_simulator.py"]
+CMD ["python", "cabinet.pyw"]

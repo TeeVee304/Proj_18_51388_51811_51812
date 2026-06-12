@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from "react-i18next";
 import './ShiftScheduler.css';
 
 // Fallback Hardcoded Data for Testability
@@ -38,6 +39,7 @@ const INITIAL_SCHEDULE = {
 };
 
 export default function ShiftScheduler({ users }) {
+  const { t } = useTranslation();
   const [schedule, setSchedule] = useState(INITIAL_SCHEDULE);
   const [draggedEmp, setDraggedEmp] = useState(null);
   
@@ -129,11 +131,11 @@ export default function ShiftScheduler({ users }) {
     <div className="shift-scheduler-container">
       <div className="scheduler-header">
         <div>
-          <h2 className="title">Escalas e Turnos</h2>
-          <p className="subtitle">Planeamento Semanal de Técnicos (Arrastar e Largar)</p>
+          <h2 className="title">{t("shifts.title")}</h2>
+          <p className="subtitle">{t("shifts.subtitle")}</p>
         </div>
-        <button className="save-btn" onClick={() => alert('Plano guardado (Demonstração)')}>
-          Guardar Alterações
+        <button className="save-btn" onClick={() => alert(t("shifts.save_demo"))}>
+          {t("shifts.save_btn")}
         </button>
       </div>
 
@@ -141,8 +143,8 @@ export default function ShiftScheduler({ users }) {
         
         {/* Left Panel: Available Employees to Drag */}
         <div className="employee-pool">
-          <h3>Equipa Técnica</h3>
-          <p>Arraste para os turnos</p>
+          <h3>{t("shifts.tech_team")}</h3>
+          <p>{t("shifts.drag_instructions")}</p>
           <div className="pool-list">
             {displayEmployees.map(emp => (
               <div 
@@ -155,7 +157,7 @@ export default function ShiftScheduler({ users }) {
                 <div className="emp-avatar">{emp.avatar}</div>
                 <div className="emp-details">
                   <span className="emp-name">{emp.name}</span>
-                  <span className="emp-role">{emp.role}</span>
+                  <span className="emp-role">{emp.role === "ADMIN" ? t("users.role_admin") : t("users.role_tech")}</span>
                 </div>
               </div>
             ))}
@@ -167,13 +169,13 @@ export default function ShiftScheduler({ users }) {
           <table className="scheduler-table">
             <thead>
               <tr>
-                <th className="corner-cell">Turno \ Dia</th>
+                <th className="corner-cell">{t("shifts.shift_day")}</th>
                 {DAYS.map(day => {
                   const isToday = day.id === currentDayId;
                   return (
                     <th key={day.id} className={`day-header ${isToday ? 'current-day' : ''}`}>
-                      <div className="day-label">{day.label}</div>
-                      <div className="day-date">{day.date} {isToday && '(Hoje)'}</div>
+                      <div className="day-label">{t(`shifts.days.${day.id}`)}</div>
+                      <div className="day-date">{day.date} {isToday && `(${t("shifts.today")})`}</div>
                     </th>
                   );
                 })}
@@ -185,7 +187,7 @@ export default function ShiftScheduler({ users }) {
                 return (
                   <tr key={shift.id}>
                     <td className={`shift-header ${isCurrentShiftBlock ? 'current-shift' : ''}`}>
-                      <div className="shift-label">{shift.label}</div>
+                      <div className="shift-label">{t(`shifts.shifts.${shift.id}`)}</div>
                       <div className="shift-time">{shift.time} {isCurrentShiftBlock && '•'}</div>
                     </td>
                     {DAYS.map(day => {

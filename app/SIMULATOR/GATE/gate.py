@@ -51,9 +51,9 @@ def persist_cache():
         }
         with open(CACHE_FILE_PATH, 'w', encoding='utf-8') as f:
             json.dump(payload, f, indent=2, ensure_ascii=False)
-        logging.info(f"Cache persistido em disco: {CACHE_FILE_PATH} ({len(read_model)} entradas)")
+        logging.info(f"Cache persisted to disk: {CACHE_FILE_PATH} ({len(read_model)} entries)")
     except Exception as e:
-        logging.error(f"Falha ao persistir cache em disco: {e}")
+        logging.error(f"Failed to persist cache to disk: {e}")
 
 
 def load_cache_from_disk() -> bool:
@@ -65,7 +65,7 @@ def load_cache_from_disk() -> bool:
     global read_model, network_mode
 
     if not os.path.exists(CACHE_FILE_PATH):
-        logging.warning("Nenhum cache em disco encontrado. Read Model iniciado vazio.")
+        logging.warning("No cache found on disk. Read Model started empty.")
         return False
 
     try:
@@ -77,8 +77,8 @@ def load_cache_from_disk() -> bool:
 
         if age_hours > CACHE_TTL_HOURS:
             logging.critical(
-                f"Cache expirado! Tinha {age_hours:.1f}h (máximo: {CACHE_TTL_HOURS}h). "
-                f"A operar em modo FAIL-SECURE — todas as saídas bloqueadas."
+                f"Cache expired! It was {age_hours:.1f}h old (maximum: {CACHE_TTL_HOURS}h). "
+                f"Operating in FAIL-SECURE mode — all exits blocked."
             )
             # Apagar cache expirado para não reutilizar acidentalmente
             os.remove(CACHE_FILE_PATH)
@@ -88,20 +88,20 @@ def load_cache_from_disk() -> bool:
         network_mode["cache_loaded_at"] = persisted_at.isoformat()
         network_mode["last_sync"] = persisted_at.isoformat()
         logging.warning(
-            f"MODO OFFLINE — Cache carregado do disco (idade: {age_hours:.1f}h). "
-            f"{len(read_model)} técnicos em memória."
+            f"OFFLINE MODE — Cache loaded from disk (age: {age_hours:.1f}h). "
+            f"{len(read_model)} technicians in memory."
         )
         return True
 
     except Exception as e:
-        logging.error(f"Erro ao ler cache do disco: {e}")
+        logging.error(f"Error reading cache from disk: {e}")
         return False
 
 
 # Estado de operação: cache válido?
 cache_is_valid = load_cache_from_disk()
 if not cache_is_valid and not read_model:
-    logging.warning("Sistema sem cache válido. Em Fail-Secure até à primeira sincronização com o Backend.")
+    logging.warning("System without valid cache. In Fail-Secure until first synchronization with the Backend.")
 
 
 # ---------------------------------------------------------------------------
@@ -118,7 +118,7 @@ def tools_updated():
     global cache_is_valid
     data = request.json
     if not data or 'technician_id' not in data or 'pending_tools' not in data:
-        return jsonify({"error": "Payload inválido. Necessário 'technician_id' e 'pending_tools'."}), 400
+        return jsonify({"error": "Invalid payload. Required 'technician_id' and 'pending_tools'."}), 400
 
     technician_id = str(data['technician_id'])
     pending_tools = int(data['pending_tools'])
@@ -129,13 +129,13 @@ def tools_updated():
     network_mode["online"] = True
     cache_is_valid = True
 
-    logging.info(f"Read Model Atualizado -> Técnico: {technician_id} | Pendentes: {pending_tools}")
+    logging.info(f"Read Model Updated -> Technician: {technician_id} | Pending: {pending_tools}")
 
     # Persistir snapshot em disco após cada atualização
     persist_cache()
 
     return jsonify({
-        "message": "Read model atualizado com sucesso.",
+        "message": "Read model updated successfully.",
         "state": read_model[technician_id],
         "persisted": True
     }), 200
@@ -154,22 +154,22 @@ def scan_rfid():
     global cache_is_valid
     data = request.json
     if not data or 'technician_id' not in data:
-        return jsonify({"error": "Payload inválido. Necessário 'technician_id'."}), 400
+        return jsonify({"error": "Invalid payload. Required 'technician_id'."}), 400
 
     technician_id = str(data['technician_id'])
 
     # ── MODO FAIL-SECURE: cache expirado e sem sincronização recente ──────────
     if not cache_is_valid and not read_model:
         logging.critical(
-            f"RFID Scan [{technician_id}] -> FAIL-SECURE ATIVO. "
-            "Sem dados válidos. Saída BLOQUEADA por protocolo de segurança."
+            f"RFID Scan [{technician_id}] -> FAIL-SECURE ACTIVE. "
+            "No valid data. Exit BLOCKED by security protocol."
         )
         return jsonify({
             "technician_id": technician_id,
             "authorized": False,
             "mode": "FAIL_SECURE",
-            "message": "Sistema em modo de segurança máxima (rede indisponível e cache expirado). "
-                       "Contate o Supervisor de Turno.",
+            "message": "System in maximum security mode (network unavailable and cache expired). "
+                       "Contact the Shift Supervisor.",
             "pending_tools": None
         }), 503  # Service Unavailable — falha intencional de segurança
 
@@ -183,26 +183,26 @@ def scan_rfid():
 
     if authorized:
         logging.info(
-            f"RFID Scan [{technician_id}] -> ACESSO AUTORIZADO "
-            f"(modo: {mode_label}, 0 ferramentas pendentes)"
+            f"RFID Scan [{technician_id}] -> ACCESS AUTHORIZED "
+            f"(mode: {mode_label}, 0 pending tools)"
         )
         return jsonify({
             "technician_id": technician_id,
             "authorized": True,
             "mode": mode_label,
-            "message": "Saída Autorizada. Cancela Aberta.",
+            "message": "Exit Authorized. Gate Open.",
             "pending_tools": 0
         }), 200
     else:
         logging.warning(
-            f"RFID Scan [{technician_id}] -> ACESSO BLOQUEADO "
-            f"(modo: {mode_label}, {pending_tools} ferramenta(s) pendente(s))"
+            f"RFID Scan [{technician_id}] -> ACCESS BLOCKED "
+            f"(mode: {mode_label}, {pending_tools} pending tool(s))"
         )
         return jsonify({
             "technician_id": technician_id,
             "authorized": False,
             "mode": mode_label,
-            "message": "Saída Bloqueada. Devolva as ferramentas antes de sair.",
+            "message": "Exit Blocked. Return tools before exiting.",
             "pending_tools": pending_tools
         }), 403
 
@@ -261,6 +261,6 @@ def debug_read_model():
 
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5001))
-    logging.info(f"A iniciar Simulador das Cancelas (Read Model + Cache Offline) na porta {port}...")
+    logging.info(f"Starting Gate Simulator (Read Model + Offline Cache) on port {port}...")
     logging.info(f"Cache TTL: {CACHE_TTL_HOURS}h | Cache path: {CACHE_FILE_PATH}")
     app.run(host='0.0.0.0', port=port)

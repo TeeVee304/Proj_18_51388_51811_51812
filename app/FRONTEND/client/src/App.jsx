@@ -23,16 +23,16 @@ export default function App() {
   const [user,      setUser]      = useState(null);
 
   // Search bar filter state
-  const [filterHangar,    setFilterHangar]    = useState("Todos");
+  const [filterHangar,    setFilterHangar]    = useState("All");
   const [filterCabinetId, setFilterCabinetId] = useState("");
-  const [filterStatus,    setFilterStatus]    = useState("Todos");
+  const [filterStatus,    setFilterStatus]    = useState("All");
 
   // Derived filtered cabinets used by Dashboard and Closets
   const filteredCabinets = cabinets.filter(c => {
-    if (filterHangar !== "Todos" && !c.location?.toLowerCase().includes(filterHangar.toLowerCase())) return false;
+    if (filterHangar !== "All" && !c.location?.toLowerCase().includes(filterHangar.toLowerCase())) return false;
     if (filterCabinetId.trim() && !c.id?.toLowerCase().includes(filterCabinetId.trim().toLowerCase())) return false;
-    if (filterStatus === "Disponível" && c.networkStatus !== "ONLINE") return false;
-    if (filterStatus === "Offline"    && c.networkStatus !== "OFFLINE") return false;
+    if (filterStatus === "Available" && c.networkStatus !== "ONLINE") return false;
+    if (filterStatus === "Offline"   && c.networkStatus !== "OFFLINE") return false;
     return true;
   });
 

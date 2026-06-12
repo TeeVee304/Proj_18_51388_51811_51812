@@ -33,11 +33,11 @@ services:
     ports:
       - "8080:8080"
 
-  simulator:
+  cabinet:
     build:
       context: ./app/SIMULATOR/CABINET
       dockerfile: Dockerfile
-    container_name: toolmanager_simulator
+    container_name: toolmanager_cabinet
     depends_on:
       - backend_api
     environment:
@@ -50,7 +50,7 @@ services:
     # Note: Running this container on Windows requires an X11 server (like VcXsrv) running on the host.
     # We provide this service to fulfill the RNF03 strictly, but recommend running the simulator locally for testing.
 
-  gate_simulator:
+  gate:
     build:
       context: ./app/SIMULATOR/GATE
       dockerfile: Dockerfile

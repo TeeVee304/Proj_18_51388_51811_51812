@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { GREEN } from "../Shared";
-import { getLoans, getOpenLoans } from "../api";
+import { getLoans } from "../api";
 
 const IconFilter = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="#666" strokeWidth="1.8" width="15" height="15" style={{display:"block"}}>
@@ -18,15 +19,15 @@ const IconTool = () => (
   </svg>
 );
 
-function formatDate(ts) {
+function formatDate(ts, t, lng) {
   if (!ts) return "—";
   const d = new Date(ts);
   const today = new Date();
   const yesterday = new Date(); yesterday.setDate(today.getDate() - 1);
-  const time = d.toLocaleTimeString("pt-PT", { hour:"2-digit", minute:"2-digit" });
-  if (d.toDateString() === today.toDateString())     return `Hoje, ${time}`;
-  if (d.toDateString() === yesterday.toDateString()) return `Ontem, ${time}`;
-  return d.toLocaleDateString("pt-PT", { day:"2-digit", month:"2-digit", year:"numeric" }) + `, ${time}`;
+  const time = d.toLocaleTimeString(lng === "pt" ? "pt-PT" : "en-US", { hour:"2-digit", minute:"2-digit" });
+  if (d.toDateString() === today.toDateString())     return `${t("history.today")}, ${time}`;
+  if (d.toDateString() === yesterday.toDateString()) return `${t("history.yesterday")}, ${time}`;
+  return d.toLocaleDateString(lng === "pt" ? "pt-PT" : "en-US", { day:"2-digit", month:"2-digit", year:"numeric" }) + `, ${time}`;
 }
 
 function groupByDay(loans) {
@@ -41,16 +42,17 @@ function groupByDay(loans) {
     .map(([day, items]) => ({ day, items }));
 }
 
-function dayLabel(dayStr) {
+function dayLabel(dayStr, t, lng) {
   const d = new Date(dayStr);
   const today = new Date();
   const yesterday = new Date(); yesterday.setDate(today.getDate() - 1);
-  if (d.toDateString() === today.toDateString())     return "Hoje";
-  if (d.toDateString() === yesterday.toDateString()) return "Ontem";
-  return d.toLocaleDateString("pt-PT", { weekday:"long", day:"numeric", month:"long" });
+  if (d.toDateString() === today.toDateString())     return t("history.today");
+  if (d.toDateString() === yesterday.toDateString()) return t("history.yesterday");
+  return d.toLocaleDateString(lng === "pt" ? "pt-PT" : "en-US", { weekday:"long", day:"numeric", month:"long" });
 }
 
 export default function History() {
+  const { t, i18n } = useTranslation();
   const [loans,   setLoans]   = useState([]);
   const [filter,  setFilter]  = useState("all");   // all | open | returned
   const [search,  setSearch]  = useState("");
@@ -86,13 +88,13 @@ export default function History() {
 
   if (loading) return (
     <div style={{textAlign:"center",padding:64,color:"#aaa",fontSize:15,fontWeight:700}}>
-      A carregar histórico...
+      {t("history.loading")}
     </div>
   );
 
   if (error) return (
     <div style={{background:"#fdeaea",borderRadius:14,padding:32,textAlign:"center",color:"#b81b1b",fontWeight:700}}>
-      Erro ao carregar: {error}
+      {t("history.error", { error })}
     </div>
   );
 
@@ -100,25 +102,25 @@ export default function History() {
     <>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:24,flexWrap:"wrap",gap:12}}>
         <div>
-          <h2 style={{fontSize:22,fontWeight:900}}>Histórico de Empréstimos</h2>
+          <h2 style={{fontSize:22,fontWeight:900}}>{t("history.title")}</h2>
           <p style={{fontSize:13,color:"#aaa",marginTop:3,fontWeight:500}}>
-            Registo completo de levantamentos e devoluções de ferramentas
+            {t("history.subtitle")}
           </p>
         </div>
         <div style={{fontSize:12,fontWeight:700,color:"#aaa"}}>
-          <strong style={{color:GREEN,fontSize:16}}>{filtered.length}</strong> registos
+          <strong style={{color:GREEN,fontSize:16}}>{filtered.length}</strong> {t("history.records")}
         </div>
       </div>
 
       {/* Filtros */}
       <div style={{display:"flex",gap:8,marginBottom:20,flexWrap:"wrap",alignItems:"center"}}>
         <div style={{display:"flex",alignItems:"center",gap:6,marginRight:4,color:"#888"}}>
-          <IconFilter/><span style={{fontSize:12,fontWeight:700,textTransform:"uppercase",letterSpacing:.5}}>Filtro</span>
+          <IconFilter/><span style={{fontSize:12,fontWeight:700,textTransform:"uppercase",letterSpacing:.5}}>{t("history.filter")}</span>
         </div>
         {[
-          { key:"all",      label:"Todos",      count: loans.length    },
-          { key:"open",     label:"Em Curso",   count: openCount       },
-          { key:"returned", label:"Devolvidos", count: returnedCount   },
+          { key:"all",      label: t("history.filter_all"),      count: loans.length    },
+          { key:"open",     label: t("history.filter_in_progress"),   count: openCount       },
+          { key:"returned", label: t("history.filter_returned"), count: returnedCount   },
         ].map(f => (
           <button key={f.key} onClick={() => setFilter(f.key)} style={{
             background: filter === f.key ? GREEN : "white",
@@ -140,7 +142,7 @@ export default function History() {
         <div style={{marginLeft:"auto",display:"flex",alignItems:"center",gap:8,background:"white",border:"1.5px solid #E8E8E8",borderRadius:999,padding:"6px 16px",minWidth:200}}>
           <svg viewBox="0 0 24 24" fill="none" stroke="#bbb" strokeWidth="2" width="14" height="14"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="22" y2="22"/></svg>
           <input value={search} onChange={e => setSearch(e.target.value)}
-            placeholder="Técnico ou ferramenta..."
+            placeholder={t("history.search_placeholder")}
             style={{border:"none",outline:"none",fontSize:13,fontWeight:600,color:"#1A1A1A",background:"none",width:"100%",fontFamily:"inherit"}}
           />
         </div>
@@ -150,14 +152,14 @@ export default function History() {
       {grouped.length === 0 ? (
         <div style={{background:"white",borderRadius:14,padding:48,textAlign:"center",boxShadow:"0 2px 8px rgba(0,0,0,.07)"}}>
           <div style={{fontSize:32,marginBottom:10,color:"#ddd"}}>🔍</div>
-          <div style={{fontSize:15,fontWeight:800,color:"#ccc"}}>Sem resultados</div>
+          <div style={{fontSize:15,fontWeight:800,color:"#ccc"}}>{t("history.no_results")}</div>
         </div>
       ) : grouped.map(({ day, items }) => (
         <div key={day} style={{marginBottom:28}}>
           <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:12}}>
-            <span style={{fontSize:11,fontWeight:800,color:"#aaa",textTransform:"uppercase",letterSpacing:.8,whiteSpace:"nowrap"}}>{dayLabel(day)}</span>
+            <span style={{fontSize:11,fontWeight:800,color:"#aaa",textTransform:"uppercase",letterSpacing:.8,whiteSpace:"nowrap"}}>{dayLabel(day, t, i18n.language)}</span>
             <div style={{flex:1,height:1,background:"#E8E8E8"}}/>
-            <span style={{fontSize:11,fontWeight:700,color:"#ccc",whiteSpace:"nowrap"}}>{items.length} empréstimos</span>
+            <span style={{fontSize:11,fontWeight:700,color:"#ccc",whiteSpace:"nowrap"}}>{items.length} {t("history.loans")}</span>
           </div>
 
           <div style={{background:"white",borderRadius:14,boxShadow:"0 2px 8px rgba(0,0,0,.07)",overflow:"hidden"}}>
@@ -166,7 +168,7 @@ export default function History() {
               const dot   = returned ? GREEN : "#F97316";
               const bg    = returned ? "#edfada" : "#fff4eb";
               const color = returned ? "#3a8a0e" : "#c85a00";
-              const label = returned ? "Devolvido" : "Em Curso";
+              const label = returned ? t("history.status_returned") : t("history.status_in_progress");
               return (
                 <div key={i} style={{display:"flex",alignItems:"center",gap:16,padding:"14px 20px",borderBottom: i < items.length-1 ? "1px solid #f5f5f5" : "none"}}>
                   <div style={{width:10,height:10,borderRadius:"50%",background:dot,flexShrink:0}}/>
@@ -186,13 +188,13 @@ export default function History() {
                       </span>
                       {returned && (
                         <span style={{fontSize:12,color:"#aaa",fontWeight:600}}>
-                          Devolvido: {formatDate(l.returnDate)}
+                          {t("history.returned_at", { date: formatDate(l.returnDate, t, i18n.language) })}
                         </span>
                       )}
                     </div>
                   </div>
                   <div style={{fontSize:12,fontWeight:700,color:"#bbb",whiteSpace:"nowrap",flexShrink:0}}>
-                    {formatDate(l.id?.withdrawalDate)}
+                    {formatDate(l.id?.withdrawalDate, t, i18n.language)}
                   </div>
                 </div>
               );

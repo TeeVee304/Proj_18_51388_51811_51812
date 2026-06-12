@@ -1,5 +1,6 @@
-import {useState} from "react";
-import {login} from "../api";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { login } from "../api";
 
 // TAP Air Portugal official palette (flytap.com)
 const GREEN = "#4CAF1A";
@@ -218,6 +219,7 @@ const styles = {
 };
 
 function Login({onLoginSuccess}) {
+    const { t, i18n } = useTranslation();
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
     const [error, setError] = useState("");
@@ -229,7 +231,7 @@ function Login({onLoginSuccess}) {
         setError("");
 
         if (!username || !password) {
-            setError("Preencha todos os campos.");
+            setError(t("login.fill_fields"));
             return;
         }
 
@@ -242,7 +244,7 @@ function Login({onLoginSuccess}) {
             }));
             onLoginSuccess(data);
         } catch (err) {
-            setError(err.message || "Credenciais inválidas. Contacte o administrador.");
+            setError(err.message || t("login.invalid_credentials"));
         } finally {
             setLoading(false);
         }
@@ -280,19 +282,19 @@ function Login({onLoginSuccess}) {
                 <div style={styles.leftHero}>
                     <div style={styles.heroChip}>
                         <span style={styles.chipDot}/>
-                        Sistema Interno
+                        {t("login.internal_system")}
                     </div>
                     <h1 style={styles.heroTitle}>
                         STCSM<br/>
                         <span style={styles.heroTitleAccent}>Manager</span>
                     </h1>
                     <p style={styles.heroDesc}>
-                        Plataforma de gestão operacional reservada a colaboradores autorizados da TAP Air Portugal.
+                        {t("login.restricted_desc")}
                     </p>
                 </div>
 
                 <div style={styles.leftFooter}>
-                    © 2026 TAP Air Portugal S.A. — Uso interno exclusivo
+                    {t("login.copyright")}
                 </div>
             </div>
 
@@ -300,20 +302,45 @@ function Login({onLoginSuccess}) {
             <div style={styles.rightPanel}>
                 <div style={styles.topBar}/>
 
+                {/* Absolute language select */}
+                <div style={{ position: "absolute", top: 20, right: 20, zIndex: 10 }}>
+                    <select
+                        value={i18n.language || "en"}
+                        onChange={(e) => {
+                            const nextLng = e.target.value;
+                            i18n.changeLanguage(nextLng);
+                            localStorage.setItem("stcsm_lang", nextLng);
+                        }}
+                        style={{
+                            border: "none",
+                            background: "transparent",
+                            fontSize: "13px",
+                            fontWeight: 800,
+                            color: GRAY_TEXT,
+                            cursor: "pointer",
+                            outline: "none",
+                            fontFamily: "inherit"
+                        }}
+                    >
+                        <option value="en">EN</option>
+                        <option value="pt">PT</option>
+                    </select>
+                </div>
+
                 <div style={styles.formHeader}>
-                    <p style={styles.formLabel}>Autenticação</p>
-                    <h2 style={styles.formTitle}>Aceder ao Sistema</h2>
+                    <p style={styles.formLabel}>{t("login.auth")}</p>
+                    <h2 style={styles.formTitle}>{t("login.access_system")}</h2>
                 </div>
 
                 <form onSubmit={handleSubmit} noValidate>
                     <div style={styles.fieldGroup}>
-                        <label htmlFor="username" style={styles.label}>Utilizador</label>
+                        <label htmlFor="username" style={styles.label}>{t("login.username_field")}</label>
                         <input
                             id="username"
                             type="text"
                             value={username}
                             autoComplete="username"
-                            placeholder="ID ou nome de utilizador"
+                            placeholder={t("login.username_placeholder")}
                             onChange={(e) => setUsername(e.target.value)}
                             onFocus={() => setFocusedField("username")}
                             onBlur={() => setFocusedField(null)}
@@ -322,7 +349,7 @@ function Login({onLoginSuccess}) {
                     </div>
 
                     <div style={styles.fieldGroup}>
-                        <label htmlFor="password" style={styles.label}>Palavra-passe</label>
+                        <label htmlFor="password" style={styles.label}>{t("login.password_field")}</label>
                         <input
                             id="password"
                             type="password"
@@ -360,7 +387,7 @@ function Login({onLoginSuccess}) {
                             }
                         }}
                     >
-                        {loading ? "A autenticar…" : "Entrar no Sistema"}
+                        {loading ? t("login.authenticating") : t("login.login_btn")}
                     </button>
                 </form>
 
@@ -370,7 +397,7 @@ function Login({onLoginSuccess}) {
                     <span style={styles.versionTag}>v3.0.5</span>
                     <span style={styles.badge}>
                         <span style={styles.badgeDot}/>
-                        Área Restrita
+                        {t("login.restricted_area")}
                     </span>
                 </div>
             </div>

@@ -147,7 +147,7 @@ class CabinetSimulator(tk.Tk):
         global _simulator_app
         _simulator_app = self
 
-        self.title("TAP — Simulator de Armario")
+        self.title("TAP — Cabinet Simulator")
         self.geometry("620x920")
         self.resizable(False, False)
         self.configure(bg=DARK)
@@ -201,12 +201,12 @@ class CabinetSimulator(tk.Tk):
             with open("local_queue.json", "w") as f:
                 json.dump(self.event_queue, f)
         except Exception as e:
-            self.after(0, lambda: self._log(f"Erro a guardar queue: {e}", color="red"))
+            self.after(0, lambda: self._log(f"Error saving queue: {e}", color="red"))
 
     def _push_to_queue(self, event_dict):
         self.event_queue.append(event_dict)
         self._save_queue()
-        self._log(f"  [OFFLINE] Evento retido localmente (Queue: {len(self.event_queue)})", color="orange")
+        self._log(f"  [OFFLINE] Event retained locally (Queue: {len(self.event_queue)})", color="orange")
 
     def _start_background_tasks(self):
         threading.Thread(target=self._heartbeat_loop, daemon=True).start()
@@ -239,7 +239,7 @@ class CabinetSimulator(tk.Tk):
                         if event.get("refresh_cid"):
                             self.after(800, lambda c=event["refresh_cid"]: self._fetch_cabinet_tools(c))
                     else:
-                        self.after(0, lambda code=r.status_code: self._log(f"  SYNC ERRO HTTP {code}", color="red"))
+                        self.after(0, lambda code=r.status_code: self._log(f"  SYNC HTTP ERROR {code}", color="red"))
                         time.sleep(5)
                 except requests.exceptions.ConnectionError:
                     time.sleep(5)
@@ -253,15 +253,15 @@ class CabinetSimulator(tk.Tk):
 
     def _start_lock_server(self):
         if not FLASK_AVAILABLE:
-            self._log("  Flask nao instalado: pip install flask", color="orange")
+            self._log("  Flask not installed: pip install flask", color="orange")
             return
         t = threading.Thread(target=_run_flask, args=(_create_flask_app(),), daemon=True)
         t.start()
-        self._log(f"  Servidor HTTP ativo na porta {LOCK_SERVER_PORT}", color="blue")
+        self._log(f"  HTTP Server active on port {LOCK_SERVER_PORT}", color="blue")
 
     def on_remote_lock(self, cid):
         self.is_locked = True
-        self._log(f"  Trancagem remota recebida para '{cid}'!", color="orange")
+        self._log(f"  Remote lock received for '{cid}'!", color="orange")
         self._show_locked_banner()
 
     def _show_locked_banner(self):
@@ -270,9 +270,9 @@ class CabinetSimulator(tk.Tk):
             return
         self._lock_banner = tk.Frame(self, bg=RED, pady=10)
         self._lock_banner.pack(fill="x", padx=20, pady=(4, 0), before=self.card)
-        tk.Label(self._lock_banner, text="ARMARIO TRANCADO REMOTAMENTE",
+        tk.Label(self._lock_banner, text="CABINET REMOTELY LOCKED",
                  font=("Courier", 10, "bold"), bg=RED, fg=WHITE).pack()
-        tk.Button(self._lock_banner, text="Desbloquear (simulacao)",
+        tk.Button(self._lock_banner, text="Unlock (simulation)",
                   font=("Courier", 9), bg="#c62828", fg=WHITE, relief="flat",
                   cursor="hand2", padx=8, pady=4, command=self._unlock).pack(pady=(4, 0))
 
@@ -280,7 +280,7 @@ class CabinetSimulator(tk.Tk):
         self.is_locked = False
         if hasattr(self, "_lock_banner"):
             self._lock_banner.pack_forget()
-        self._log("  Armario desbloqueado", color="green")
+        self._log("  Cabinet unlocked", color="green")
 
     # ─── UI ──────────────────────────────────────────────────────────────────
 
@@ -288,17 +288,17 @@ class CabinetSimulator(tk.Tk):
         # Header
         hdr = tk.Frame(self, bg=GREEN, padx=20, pady=14)
         hdr.pack(fill="x")
-        tk.Label(hdr, text="  TAP Maintenance - Simulator de Armario",
+        tk.Label(hdr, text="  TAP Maintenance - Cabinet Simulator",
                  font=("Courier", 12, "bold"), bg=GREEN, fg=WHITE).pack(side="left")
         self.status_dot = tk.Label(hdr, text="o", font=("Courier", 14), bg=GREEN, fg=ORANGE)
         self.status_dot.pack(side="right")
-        self.status_lbl = tk.Label(hdr, text="A verificar...", font=("Courier", 9), bg=GREEN, fg=WHITE)
+        self.status_lbl = tk.Label(hdr, text="Verifying...", font=("Courier", 9), bg=GREEN, fg=WHITE)
         self.status_lbl.pack(side="right", padx=(0, 4))
 
         # Sub
         sub = tk.Frame(self, bg=DARK, pady=6)
         sub.pack(fill="x", padx=20)
-        tk.Label(sub, text="Ferramentas filtradas por armario  |  Servidor HTTP :5000",
+        tk.Label(sub, text="Tools filtered by cabinet  |  HTTP Server :5000",
                  font=("Courier", 9), bg=DARK, fg="#888888").pack(anchor="w")
 
         # Card principal
@@ -313,7 +313,7 @@ class CabinetSimulator(tk.Tk):
         self.cabinet_cb.pack(fill="x", pady=(4, 2))
         self.cabinet_cb.bind("<<ComboboxSelected>>", self._on_cabinet_change)
 
-        self.cabinet_info = tk.Label(self.card, text="Seleciona um armario...",
+        self.cabinet_info = tk.Label(self.card, text="Select a cabinet...",
                                       font=("Courier", 8), bg=WHITE, fg="#aaaaaa")
         self.cabinet_info.pack(anchor="w", pady=(0, 10))
 
@@ -330,8 +330,8 @@ class CabinetSimulator(tk.Tk):
         mf = tk.Frame(self.card, bg=WHITE)
         mf.pack(fill="x", pady=(4, 8))
         for val, label, color in [
-            ("OPEN",  "ABERTURA  ->  POST /events/open", GREEN),
-            ("CLOSE", "FECHO     ->  POST /events/close  (checklist)", BLUE),
+            ("OPEN",  "OPEN      ->  POST /events/open", GREEN),
+            ("CLOSE", "CLOSE     ->  POST /events/close  (checklist)", BLUE),
         ]:
             tk.Radiobutton(mf, text=label, variable=self.mode_var, value=val,
                            font=("Courier", 10), bg=WHITE, activebackground=WHITE,
@@ -344,13 +344,13 @@ class CabinetSimulator(tk.Tk):
 
         tools_hdr = tk.Frame(self.tools_outer, bg=WHITE)
         tools_hdr.pack(fill="x")
-        self._lbl(tools_hdr, "FERRAMENTAS DO ARMARIO  (marcar = presente, desmarcar = levantada)")
+        self._lbl(tools_hdr, "CABINET TOOLS  (checked = present, unchecked = removed)")
         shortcuts = tk.Frame(tools_hdr, bg=WHITE)
         shortcuts.pack(side="right")
-        tk.Button(shortcuts, text="Todas presentes", font=("Courier", 8), bg="#f0fbe6",
+        tk.Button(shortcuts, text="All present", font=("Courier", 8), bg="#f0fbe6",
                   fg=GREEN_DARK, relief="flat", cursor="hand2", padx=6, pady=2,
                   command=lambda: self._set_all(True)).pack(side="left", padx=2)
-        tk.Button(shortcuts, text="Todas levantadas", font=("Courier", 8), bg="#fff4eb",
+        tk.Button(shortcuts, text="All removed", font=("Courier", 8), bg="#fff4eb",
                   fg="#c85a00", relief="flat", cursor="hand2", padx=6, pady=2,
                   command=lambda: self._set_all(False)).pack(side="left", padx=2)
 
@@ -358,7 +358,7 @@ class CabinetSimulator(tk.Tk):
         self.tools_frame.pack(fill="x", pady=(4, 4))
 
         self.no_tools_lbl = tk.Label(self.tools_outer,
-                                      text="(sem ferramentas alocadas a este armario)",
+                                      text="(no tools allocated to this cabinet)",
                                       font=("Courier", 9), bg=WHITE, fg="#bbbbbb")
 
         self._toggle_tools_section()
@@ -366,21 +366,21 @@ class CabinetSimulator(tk.Tk):
         # Botoes
         bf = tk.Frame(self, bg=DARK)
         bf.pack(fill="x", padx=20, pady=6)
-        tk.Button(bf, text="  Recarregar", font=("Courier", 9), bg="#2a3a1a", fg="#aaaaaa",
+        tk.Button(bf, text="  Reload", font=("Courier", 9), bg="#2a3a1a", fg="#aaaaaa",
                   relief="flat", cursor="hand2", padx=10, pady=6,
                   command=self._load_data_from_api).pack(side="left")
-        tk.Button(bf, text="  Sincronizar RH", font=("Courier", 9), bg="#1a1a3e", fg="#aaaaff",
+        tk.Button(bf, text="  Sync HR", font=("Courier", 9), bg="#1a1a3e", fg="#aaaaff",
                   relief="flat", cursor="hand2", padx=10, pady=6,
                   command=self._sync_hr).pack(side="left", padx=(6, 0))
-        tk.Button(bf, text="  ENVIAR EVENTO", font=("Courier", 11, "bold"),
+        tk.Button(bf, text="  SEND EVENT", font=("Courier", 11, "bold"),
                   bg=GREEN, fg=WHITE, relief="flat", cursor="hand2", padx=18, pady=8,
                   activebackground=GREEN_DARK, command=self._send_event).pack(side="right")
 
         # Log
         lh = tk.Frame(self, bg=DARK)
         lh.pack(fill="x", padx=20, pady=(10, 4))
-        tk.Label(lh, text="LOG DE EVENTOS", font=("Courier", 9, "bold"), bg=DARK, fg="#aaaaaa").pack(side="left")
-        tk.Button(lh, text="limpar", font=("Courier", 8), bg=DARK, fg="#555",
+        tk.Label(lh, text="EVENT LOG", font=("Courier", 9, "bold"), bg=DARK, fg="#aaaaaa").pack(side="left")
+        tk.Button(lh, text="clear", font=("Courier", 8), bg=DARK, fg="#555",
                   relief="flat", cursor="hand2", command=self._clear_log).pack(side="right")
 
         lf = tk.Frame(self, bg="#0d1a05")
@@ -392,7 +392,7 @@ class CabinetSimulator(tk.Tk):
         sb.pack(side="right", fill="y")
         self.log_text.pack(fill="both", expand=True)
 
-        self._log("Sistema iniciado.", color="grey")
+        self._log("System started.", color="grey")
 
         style = ttk.Style()
         style.theme_use("clam")
@@ -420,8 +420,8 @@ class CabinetSimulator(tk.Tk):
         cid = self._selected_cabinet_id()
         if not cid:
             return
-        self._log(f"  A carregar ferramentas do armario {cid}...", color="grey")
-        self.cabinet_info.configure(text=f"A carregar ferramentas de {cid}...")
+        self._log(f"  Loading tools for cabinet {cid}...", color="grey")
+        self.cabinet_info.configure(text=f"Loading tools for {cid}...")
         threading.Thread(target=self._fetch_cabinet_tools, args=(cid,), daemon=True).start()
 
     def _selected_cabinet_id(self):
@@ -445,9 +445,9 @@ class CabinetSimulator(tk.Tk):
     def _update_tools_ui(self, cid, tools, from_api):
         self.current_tools = tools
         src = "API" if from_api else "mock"
-        self._log(f"  {len(tools)} ferramenta(s) para armario {cid}  ({src})", color="green")
+        self._log(f"  {len(tools)} tool(s) for cabinet {cid}  ({src})", color="green")
         self.cabinet_info.configure(
-            text=f"{len(tools)} ferramenta(s) alocada(s)  |  muda para FECHO para ver a checklist"
+            text=f"{len(tools)} tool(s) allocated  |  change to CLOSE to see the checklist"
         )
         self._rebuild_checkboxes()
 
@@ -479,7 +479,7 @@ class CabinetSimulator(tk.Tk):
                      width=28, anchor="w").pack(side="left")
 
             sc = {"IN_CABINET": "#3a8a0e", "IN_USE": "#c85a00", "MISSING": "#b81b1b"}.get(status, "#888")
-            sl = {"IN_CABINET": "[no armario]", "IN_USE": "[EM USO]", "MISSING": "[DESAPARECIDA]"}.get(status, f"[{status}]")
+            sl = {"IN_CABINET": "[in cabinet]", "IN_USE": "[IN USE]", "MISSING": "[MISSING]"}.get(status, f"[{status}]")
             tk.Label(row, text=f"{sl}  {tid}", font=("Courier", 8), bg=WHITE, fg=sc).pack(side="left")
 
     # ─── LOG ─────────────────────────────────────────────────────────────────
@@ -505,7 +505,7 @@ class CabinetSimulator(tk.Tk):
     # ─── CARREGAR DADOS ──────────────────────────────────────────────────────
 
     def _load_data_from_api(self):
-        self._log("A carregar dados...", color="grey")
+        self._log("Loading data...", color="grey")
         threading.Thread(target=self._fetch_global, daemon=True).start()
 
     def _fetch_global(self):
@@ -515,7 +515,7 @@ class CabinetSimulator(tk.Tk):
             r = requests.get(API_COLLABORATORS, timeout=3, headers=self._hmac_get_headers())
             r.raise_for_status()
             self.collaborators = r.json()
-            self._log(f"  {len(self.collaborators)} colaboradores", color="green")
+            self._log(f"  {len(self.collaborators)} technicians", color="green")
         except Exception as e:
             self.collaborators = MOCK_EMPLOYEES
             self._log(f"  /employees mock ({e})", color="orange")
@@ -525,7 +525,7 @@ class CabinetSimulator(tk.Tk):
             r = requests.get(API_CABINETS, timeout=3, headers=self._hmac_get_headers())
             r.raise_for_status()
             self.cabinets = r.json()
-            self._log(f"  {len(self.cabinets)} armarios", color="green")
+            self._log(f"  {len(self.cabinets)} cabinets", color="green")
         except Exception as e:
             self.cabinets = MOCK_CABINETS
             self._log(f"  /cabinets mock ({e})", color="orange")
@@ -536,7 +536,7 @@ class CabinetSimulator(tk.Tk):
 
     def _set_status(self, online):
         self.status_dot.configure(fg=GREEN_LIGHT if online else ORANGE)
-        self.status_lbl.configure(text="API online" if online else "modo mock")
+        self.status_lbl.configure(text="API online" if online else "mock mode")
 
     def _refresh_combos(self):
         cab_opts = [
@@ -559,7 +559,7 @@ class CabinetSimulator(tk.Tk):
     # ─── SYNC RH ─────────────────────────────────────────────────────────────
 
     def _sync_hr(self):
-        self._log("A sincronizar RH...", color="blue")
+        self._log("Syncing HR...", color="blue")
         threading.Thread(target=self._do_hr_sync, daemon=True).start()
 
     def _do_hr_sync(self):
@@ -591,20 +591,20 @@ class CabinetSimulator(tk.Tk):
                 except Exception:
                     pass
 
-        self.after(0, lambda: self._log(f"  RH sync: {added} novos colaboradores", color="green"))
+        self.after(0, lambda: self._log(f"  HR sync: {added} new technicians", color="green"))
         self.after(0, self._load_data_from_api)
 
     # ─── ENVIAR EVENTO ───────────────────────────────────────────────────────
 
     def _send_event(self):
         if self.is_locked:
-            messagebox.showwarning("Trancado", "Armario trancado remotamente.")
+            messagebox.showwarning("Locked", "Cabinet remotely locked.")
             return
         if not self.cabinet_var.get():
-            messagebox.showwarning("Campo em falta", "Seleciona um armario.")
+            messagebox.showwarning("Missing field", "Select a cabinet.")
             return
         if not self.collaborator_var.get():
-            messagebox.showwarning("Campo em falta", "Seleciona um tecnico.")
+            messagebox.showwarning("Missing field", "Select a technician.")
             return
 
         cid = self._selected_cabinet_id()
@@ -618,7 +618,7 @@ class CabinetSimulator(tk.Tk):
     def _send_open(self, cid, uid):
         url     = f"{API_CABINETS}/{cid}/events/open"
         payload = {"employeeId": uid}
-        self._log(f"-> A tentar enviar OPEN", color="blue")
+        self._log(f"-> Attempting to send OPEN", color="blue")
         self._push_to_queue({
             "url": url,
             "payload": payload,
@@ -628,8 +628,8 @@ class CabinetSimulator(tk.Tk):
 
     def _send_close(self, cid, uid):
         if not self._tool_check_vars:
-            messagebox.showwarning("Sem ferramentas",
-                "Nao ha ferramentas carregadas.\nSeleciona o armario e aguarda.")
+            messagebox.showwarning("No tools",
+                "No tools loaded.\nSelect the cabinet and wait.")
             return
 
         tools_list = [{"toolId": tid, "present": var.get()}
@@ -641,11 +641,11 @@ class CabinetSimulator(tk.Tk):
         presentes  = sum(1 for t in tools_list if t["present"])
         levantadas = len(tools_list) - presentes
 
-        self._log(f"-> A tentar enviar CLOSE", color="blue")
-        self._log(f"   tecnico: {uid}", color="grey")
-        self._log(f"   {presentes} presente(s)  /  {levantadas} levantada(s)", color="grey")
+        self._log(f"-> Attempting to send CLOSE", color="blue")
+        self._log(f"   technician: {uid}", color="grey")
+        self._log(f"   {presentes} present(s)  /  {levantadas} removed(s)", color="grey")
         for t in tools_list:
-            self._log(f"      {'[P]' if t['present'] else '[L]'} {t['toolId']}", color="grey")
+            self._log(f"      {'[P]' if t['present'] else '[R]'} {t['toolId']}", color="grey")
 
         self._push_to_queue({
             "url": url,

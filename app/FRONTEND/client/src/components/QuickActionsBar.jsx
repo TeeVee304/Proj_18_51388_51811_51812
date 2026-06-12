@@ -1,12 +1,14 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { IconTool, IconCabinet, IconUsers, IconClipboard } from "../Shared";
 
 export default function QuickActionsBar({ go }) {
+  const { t } = useTranslation();
   const actions = [
-    { label:"Adicionar Ferramenta", sub:"Registar nova ferramenta",     icon:<IconTool/>,      action:() => go("tools")    },
-    { label:"Novo Armário",         sub:"Adicionar armário inteligente", icon:<IconCabinet/>,   action:() => go("cabinets") },
-    { label:"Novo Técnico",         sub:"Adicionar utilizador",          icon:<IconUsers/>,     action:() => go("users")    },
-    { label:"Ver Inventário",       sub:"Lista de ferramentas",          icon:<IconClipboard/>, action:() => go("tools")    },
+    { label: t("quickactions.add_tool"),     sub: t("quickactions.add_tool_sub"),     icon:<IconTool/>,      action:() => go("tools")    },
+    { label: t("quickactions.new_cabinet"),  sub: t("quickactions.new_cabinet_sub"),  icon:<IconCabinet/>,   action:() => go("cabinets") },
+    { label: t("quickactions.new_tech"),     sub: t("quickactions.new_tech_sub"),     icon:<IconUsers/>,     action:() => go("users")    },
+    { label: t("quickactions.view_inv"),     sub: t("quickactions.view_inv_sub"),     icon:<IconClipboard/>, action:() => go("tools")    },
   ];
 
   return (
