@@ -22,8 +22,7 @@ INSERT INTO cabinet (id, location, mac_address, capacity, network_status, ip_add
 INSERT INTO employee (id, first_name, last_name, username, password, role, suspended) VALUES
   ('T001', 'Ana',    'Silva',    'ana.silva',   NULL, 'TECHNICIAN', false),
   ('T002', 'Bruno',  'Costa',    'bruno.costa', NULL, 'TECHNICIAN', false),
-  ('T003', 'Diana',  'Ferreira', 'diana.f',     NULL, 'TECHNICIAN', false),
-  ('A001', 'Carlos', 'Melo',     'admin',       '$2a$12$RO3OaZ9R72Wk4Z6P8.f1a.p3M3yPMyqH6q9L2gIqB7n5kY/Yh6/QO', 'ADMIN', false);
+  ('T003', 'Diana',  'Ferreira', 'diana.f',     NULL, 'TECHNICIAN', false);
 
 -- ── FERRAMENTAS ──────────────────────────────────────────────
 -- Armário A1 (6 ferramentas)
