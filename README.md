@@ -86,20 +86,3 @@ Se preferir não usar Docker ou necessitar de alterar e depurar código nativame
    python gate.pyw
    ```
 5. O serviço iniciará na porta `5001`.
-
----
-
-## Mecanismos de Segurança e Resiliência Industrial
-
-### 1. Controlo de Acesso por Turnos (TBAC)
-Para garantir a segurança física das ferramentas e limitar o acesso apenas ao pessoal devidamente escalado:
-- **Validação de Horários**: A abertura de armários (`/unlock`) é validada contra a escala de turnos (`shift_schedule`). Os técnicos apenas conseguem aceder aos armários se a hora atual do servidor corresponder ao seu turno atribuído.
-- **Janela de Tolerância**: É aplicada uma tolerância estrita de **15 minutos** (tanto antes do início como após o fim do turno) para permitir a preparação ou arrumação de ferramentas.
-- **Auditoria de Segurança**: Qualquer tentativa de acesso fora do horário de turno gera uma exceção de acesso negado (`AccessDeniedException` / HTTP 403) e é imediatamente registada no log de auditoria com a classificação `SECURITY_VIOLATION`.
-
-### 2. Resiliência da Cancela de Saída (Offline & Fail-Secure)
-A cancela de saída (`gate.pyw`) opera com requisitos críticos de disponibilidade e segurança industrial (FOD):
-- **Sincronização em RAM**: Em modo online, a cancela mantém um mapa em memória virtual com as ferramentas pendentes de cada técnico.
-- **Cache Local Persistente**: A cancela persiste snapshots de cache em disco (`gate_cache.json`) com metadados de tempo após cada atualização recebida do Backend.
-- **Operação Offline (Cache Válido)**: Em caso de falha de ligação com a API do Backend, a cancela continua a operar usando o cache local. Se o cache tiver menos de **8 horas (CACHE_TTL_HOURS)**, a saída é autorizada apenas para técnicos com 0 ferramentas pendentes.
-- **Modo Fail-Secure (Bloqueio Total)**: Se a rede estiver indisponível e a idade do cache exceder o limite de 8 horas (ou se o cache não existir), o sistema entra em modo de segurança máxima (`FAIL_SECURE`). Neste estado, **todas as saídas são bloqueadas incondicionalmente** e um erro HTTP 503 é retornado, sendo exigida a intervenção do supervisor.
