@@ -28,6 +28,7 @@ public class AllocationService {
     private final CabinetRepository cabinetRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final JsonPayloadSerializer jsonPayloadSerializer;
+    private final org.springframework.messaging.simp.SimpMessagingTemplate messagingTemplate;
 
     private record AllocationPayload(String toolId, String cabinetId, LocalDateTime entryDate, LocalDateTime exitDate) {}
 
@@ -61,6 +62,7 @@ public class AllocationService {
                 jsonPayloadSerializer.serialize(new AllocationPayload(toolId, cabinetId, id.getEntryDate(), null)),
                 "system"
         ));
+        messagingTemplate.convertAndSend("/topic/updates", "TOOL_ALLOCATED");
         return saved;
     }
 
@@ -94,5 +96,6 @@ public class AllocationService {
                 jsonPayloadSerializer.serialize(new AllocationPayload(toolId, cabinetId, allocation.getId().getEntryDate(), exitDate)),
                 "system"
         ));
+        messagingTemplate.convertAndSend("/topic/updates", "TOOL_DEALLOCATED");
     }
 }

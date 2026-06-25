@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
+import { Client } from "@stomp/stompjs";
+import SockJS from "sockjs-client/dist/sockjs.js";
 import { getCabinets, getTools, getEmployees } from "./api";
 import Dashboard from "./pages/Dashboard";
 import Closets   from "./pages/Closets";
@@ -74,6 +76,71 @@ export default function App() {
     if (user) reload();
   }, [reload, user]);
 
+  useEffect(() => {
+    if (!user) return;
+    const token = localStorage.getItem("stcsm_token");
+    if (!token) return;
+
+    const BASE = import.meta.env.VITE_API_URL || "http://localhost:8080";
+
+    const client = new Client({
+      webSocketFactory: () => new SockJS(`${BASE}/ws`),
+      connectHeaders: { Authorization: `Bearer ${token}` },
+      reconnectDelay: 5000,
+      onConnect: () => {
+        client.subscribe('/topic/updates', (message) => {
+          const event = message.body;
+
+          // Build the minimal set of fetches this event actually requires.
+          const fetches = [];
+
+          // Tool state changes — reload tools.
+          // TOOL_ALLOCATED / TOOL_DEALLOCATED are included here because they
+          // change tool status; cabinet content is also refreshed below.
+          if (event.startsWith('TOOL_')) {
+            fetches.push(getTools().then(setTools));
+          }
+
+          // Cabinet state changes — reload cabinets.
+          // CABINET_OPEN / CABINET_CLOSE also mutate tool statuses (loans),
+          // so tools need a refresh in those cases too.
+          if (event.startsWith('CABINET_')) {
+            fetches.push(getCabinets().then(setCabinets));
+            if (event === 'CABINET_OPEN' || event === 'CABINET_CLOSE') {
+              fetches.push(getTools().then(setTools));
+            }
+          }
+
+          // Allocation events affect both tool status and cabinet occupancy.
+          if (event === 'TOOL_ALLOCATED' || event === 'TOOL_DEALLOCATED') {
+            fetches.push(getCabinets().then(setCabinets));
+          }
+
+          // Employee changes — reload users.
+          if (event.startsWith('EMPLOYEE_')) {
+            fetches.push(getEmployees().then(setUsers));
+          }
+
+          // SHIFT_* events: ShiftScheduler fetches its own data on mount;
+          // no global state update is needed.
+
+          if (fetches.length > 0) {
+            Promise.all(fetches).catch(err => {
+              if (err?.message?.includes("401")) handleLogout();
+            });
+          }
+        });
+      },
+      onStompError: (frame) => {
+        console.error('Broker reported error: ' + frame.headers['message']);
+        console.error('Additional details: ' + frame.body);
+      }
+    });
+
+    client.activate();
+    return () => client.deactivate();
+  }, [user, handleLogout, setTools, setCabinets, setUsers]);
+
   const handleLoginSuccess = (userData) => {
     setUser({ username: userData.username, role: userData.role });
   };
@@ -87,7 +154,6 @@ export default function App() {
   return (
     <div style={{fontFamily:"'Mulish',sans-serif",background:"#f2f2f2",minHeight:"100vh",color:"#1a1a1a",width:"100%",overflowX:"hidden"}}>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Mulish:wght@400;500;600;700;800;900&display=swap');
         html,body{width:100%;overflow-x:hidden;margin:0;padding:0}
         *{box-sizing:border-box;margin:0;padding:0}
         button,input,select{font-family:'Mulish',sans-serif}
@@ -136,10 +202,10 @@ export default function App() {
       {/* ── PAGE BODY ── */}
       <div style={{width:"100%",padding:"36px 3% 80px"}}>
         {tab === "dashboard" && <Dashboard tools={tools} cabinets={filteredCabinets}/>}
-        {tab === "shifts"    && <ShiftScheduler users={users}/>}
-        {tab === "cabinets"  && <Closets   tools={tools} cabinets={filteredCabinets} setCabinets={setCabinets} reload={reload}/>}
-        {tab === "tools"     && <Tools     tools={tools} setTools={setTools} cabinets={cabinets} reload={reload}/>}
-        {tab === "users"     && <Users     tools={tools} users={users} setUsers={setUsers} reload={reload}/>}
+        {tab === "shifts"    && <ShiftScheduler users={users} user={user}/> }
+        {tab === "cabinets"  && <Closets   tools={tools} cabinets={filteredCabinets} setCabinets={setCabinets} reload={reload} user={user}/>}
+        {tab === "tools"     && <Tools     tools={tools} setTools={setTools} cabinets={cabinets} reload={reload} user={user}/>}
+        {tab === "users"     && <Users     tools={tools} users={users} setUsers={setUsers} reload={reload} user={user}/>}
         {tab === "alerts"    && <Alerts    tools={tools} cabinets={cabinets}/>}
         {tab === "history"   && <History/>}
       </div>

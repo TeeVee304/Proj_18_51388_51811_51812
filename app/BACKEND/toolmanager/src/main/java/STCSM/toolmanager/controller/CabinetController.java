@@ -65,11 +65,7 @@ public class CabinetController {
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN', 'TECHNICIAN')")
     public ResponseEntity<CabinetDTO> getById(@PathVariable String id) {
-        try {
-            return ResponseEntity.ok(CabinetDTO.from(cabinetService.getById(id)));
-        } catch (Exception e) {
-            return ResponseEntity.notFound().build();
-        }
+        return ResponseEntity.ok(CabinetDTO.from(cabinetService.getById(id)));
     }
 
     /**
@@ -78,6 +74,7 @@ public class CabinetController {
      * @return The created cabinet.
      */
     @PostMapping
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN')")
     public ResponseEntity<CabinetDTO> create(@Valid @RequestBody CreateCabinetRequest cabinetReq) { 
         Cabinet cabinet = cabinetService.create(cabinetReq);
         return ResponseEntity.status(HttpStatus.CREATED).body(CabinetDTO.from(cabinet));
@@ -90,13 +87,9 @@ public class CabinetController {
      * @return The updated cabinet.
      */
     @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN')")
     public ResponseEntity<CabinetDTO> update(@PathVariable String id, @Valid @RequestBody UpdateCabinetRequest updatedReq) {
-        try {
-            Cabinet cabinet = cabinetService.update(id, updatedReq);
-            return ResponseEntity.ok(CabinetDTO.from(cabinet));
-        } catch (Exception e) {
-            return ResponseEntity.notFound().build();
-        }
+        return ResponseEntity.ok(CabinetDTO.from(cabinetService.update(id, updatedReq)));
     }
 
     /**
@@ -105,13 +98,10 @@ public class CabinetController {
      * @return No content.
      */
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN')")
     public ResponseEntity<Void> delete(@PathVariable String id) {
-        try {
-            cabinetService.delete(id);
-            return ResponseEntity.noContent().build();
-        } catch (Exception e) {
-            return ResponseEntity.notFound().build();
-        }
+        cabinetService.delete(id);
+        return ResponseEntity.noContent().build();
     }
 
     /**
@@ -120,14 +110,10 @@ public class CabinetController {
      * @return The lock result.
      */
     @PutMapping("/{id}/lock")
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN')")
     public ResponseEntity<CabinetLockResultDTO> lock(@PathVariable String id) {
-        try {
-            String actor = SecurityContextHolder.getContext().getAuthentication().getName();
-            CabinetLockResultDTO result = cabinetService.lockCabinet(id, actor, request);
-            return ResponseEntity.ok(result);
-        } catch (Exception e) {
-            return ResponseEntity.notFound().build();
-        }
+        String actor = SecurityContextHolder.getContext().getAuthentication().getName();
+        return ResponseEntity.ok(cabinetService.lockCabinet(id, actor, request));
     }
 
     /**
@@ -136,14 +122,10 @@ public class CabinetController {
      * @return The unlock result.
      */
     @PutMapping("/{id}/unlock")
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN')")
     public ResponseEntity<CabinetLockResultDTO> unlock(@PathVariable String id) {
-        try {
-            String actor = SecurityContextHolder.getContext().getAuthentication().getName();
-            CabinetLockResultDTO result = cabinetService.unlockCabinet(id, actor, request);
-            return ResponseEntity.ok(result);
-        } catch (Exception e) {
-            return ResponseEntity.notFound().build();
-        }
+        String actor = SecurityContextHolder.getContext().getAuthentication().getName();
+        return ResponseEntity.ok(cabinetService.unlockCabinet(id, actor, request));
     }
 
     /**
@@ -201,12 +183,8 @@ public class CabinetController {
     @PostMapping("/{id}/heartbeat")
     @PreAuthorize("hasAnyRole('ADMIN', 'TECHNICIAN')")
     public ResponseEntity<Void> heartbeat(@PathVariable String id) {
-        try {
-            cabinetService.registerHeartbeat(id);
-            return ResponseEntity.ok().build();
-        } catch (Exception e) {
-            return ResponseEntity.notFound().build();
-        }
+        cabinetService.registerHeartbeat(id);
+        return ResponseEntity.ok().build();
     }
 
     /**
@@ -215,14 +193,10 @@ public class CabinetController {
      * @return The clearance report.
      */
     @GetMapping("/{id}/clearance-report")
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN')")
     public ResponseEntity<ClearanceReportDTO> clearanceReport(@PathVariable String id) {
-        try {
-            String actor = SecurityContextHolder.getContext().getAuthentication().getName();
-            ClearanceReportDTO report = cabinetService.generateClearanceReport(id, actor, request);
-            return ResponseEntity.ok(report);
-        } catch (Exception e) {
-            return ResponseEntity.notFound().build();
-        }
+        String actor = SecurityContextHolder.getContext().getAuthentication().getName();
+        return ResponseEntity.ok(cabinetService.generateClearanceReport(id, actor, request));
     }
 
     /**
@@ -233,18 +207,14 @@ public class CabinetController {
     @GetMapping("/{id}/tools")
     @PreAuthorize("hasAnyRole('ADMIN', 'TECHNICIAN')")
     public ResponseEntity<?> getToolsInCabinet(@PathVariable String id) {
-        try {
-            List<Tool> tools = allocationService.getToolsInCabinet(id);
-            List<Map<String, Object>> result = tools.stream().map(t -> {
-                Map<String, Object> m = new LinkedHashMap<>();
-                m.put("id", t.getId());
-                m.put("description", t.getDescription());
-                m.put("currentStatus", t.getStatus().name());
-                return m;
-            }).toList();
-            return ResponseEntity.ok(result);
-        } catch (Exception e) {
-            return ResponseEntity.notFound().build();
-        }
+        List<Tool> tools = allocationService.getToolsInCabinet(id);
+        List<Map<String, Object>> result = tools.stream().map(t -> {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", t.getId());
+            m.put("description", t.getDescription());
+            m.put("currentStatus", t.getStatus().name());
+            return m;
+        }).toList();
+        return ResponseEntity.ok(result);
     }
 }

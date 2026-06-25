@@ -1,88 +1,100 @@
 # Sistema de Gestão Central para Smart Tool Cabinets
 ### LEIM-STC-SM-Projeto-18
 
-O risco de Foreign Object Debris (FOD) na manutenção aeronáutica impõe a necessidade de um rastreio exato e determinístico do inventário de ferramentas. Este projeto propõe o desenvolvimento de um Sistema de Gestão Central para Smart Tool Cabinets. topologia adotada concilia as exigências normativas do domínio aeronáutico com a resiliência, isolamento e escalabilidade intrínsecas aos sistemas distribuídos industriais.
+O risco de Foreign Object Debris (FOD) na manutenção aeronáutica impõe a necessidade de um rastreio exato e determinístico do inventário de ferramentas. Este projeto propõe o desenvolvimento de um Sistema de Gestão Central para Smart Tool Cabinets. A topologia adotada concilia as exigências normativas do domínio aeronáutico com a resiliência, isolamento e escalabilidade intrínsecas aos sistemas distribuídos industriais.
 
 O projeto está dividido em três componentes principais localizados na pasta `app/`:
-- **Backend (`app/BACKEND/toolmanager`)**: API REST desenvolvida em Java (Spring Boot) e PostgreSQL.
-- **Frontend (`app/FRONTEND/client`)**: Interface de gestão Web desenvolvida em React (Vite).
-- **Simulators (`app/SIMULATOR`)**: Contém os simuladores:
-  - **Cabinet Simulator (`app/SIMULATOR/CABINET/cabinet.pyw`)**: Aplicação Desktop em Python (Tkinter) que simula as ações físicas de um armário.
-  - **Gate Simulator (`app/SIMULATOR/GATE/gate.pyw`)**: Serviço em Python (Flask) que simula as ações físicas de uma cancela de segurança com cache offline.
-
-## Como Correr o Projeto em Modo Docker - Recomendado (!)
-
-Graças à contentorização (Docker), não é necessário instalar bases de dados ou linguagens de programação no computador anfitrião.
-
-**Pré-requisitos:**
-1. Instalar o **[Docker Desktop](https://www.docker.com/products/docker-desktop/)**.
-
-**Passos:**
-1. Abrir um terminal na raiz do projeto (onde se encontra o ficheiro `docker-compose.yml`).
-2. Com o Docker Desktop aberto, executar o comando para construir e gerir todos os serviços:
-   ```bash
-   docker-compose up --build
-   ```
-3. O Docker fará o download do PostgreSQL, compilará o Backend Java (Spring Boot) isoladamente através de *multi-stage build* (Maven + JRE), e preparará as imagens.
-4. Quando o terminal mostrar que o *toolmanager* arrancou na porta `8080`, a API central e a base de dados estão ativas e interligadas.
-
-*(Nota: O ficheiro `docker-compose.yml` inclui a imagem do simulator para cumprimento estrito do isolamento. No entanto, como o simulator utiliza uma interface gráfica de Windows (Tkinter), recomendamos correr apenas o Simulator localmente na sua máquina para que consiga visualizar e interagir com os botões.).*
+- **Backend** (`app/BACKEND/toolmanager`): API REST em Java (Spring Boot 4) com PostgreSQL.
+- **Frontend** (`app/FRONTEND/client`): Interface de gestão Web em React + Vite.
+- **Simuladores** (`app/SIMULATOR`):
+  - **Cabinet** (`app/SIMULATOR/CABINET/cabinet.pyw`): Aplicação Desktop em Python (Tkinter) que simula as ações físicas de um armário.
+  - **Gate** (`app/SIMULATOR/GATE/gate.pyw`): Serviço em Python (Flask) que simula uma cancela de segurança com cache offline.
 
 ---
 
-## Credenciais de Acesso (Painel Administrativo)
+## Como Correr — Docker (Recomendado)
 
-Após iniciar o Backend e o Frontend, utilize as seguintes credenciais para entrar no sistema:
+Não é necessário instalar bases de dados ou linguagens de programação no computador anfitrião.
 
-- **Utilizador:** `admin`
-- **Palavra-passe:** `admin123`
+**Pré-requisito:** [Docker Desktop](https://www.docker.com/products/docker-desktop/)
+
+```bash
+docker-compose up --build
+```
+
+O Docker instancia o PostgreSQL, compila o Backend via *multi-stage build* (Maven + JRE), e sobe todos os serviços. Quando o terminal mostrar que o *toolmanager* arrancou na porta `8080`, o sistema está pronto.
+
+> O `docker-compose.yml` inclui os simuladores por isolamento estrito, mas como o Cabinet usa Tkinter (GUI nativa), **recomenda-se correr o Cabinet localmente** (ver secção abaixo).
 
 ---
 
-## Como Correr o Projeto em Modo de Desenvolvimento
+## Credenciais de Acesso
 
-Se preferir não usar Docker ou necessitar de alterar e depurar código nativamente, siga os passos clássicos de arranque:
+O Backend cria automaticamente a conta de administrador na primeira inicialização. As credenciais não são repostas em arranques subsequentes.
+
+| Utilizador | Palavra-passe | Papel |
+|---|---|---|
+| `carlos.melo@tap.pt` | `password123` | ADMIN |
+
+As restantes contas de demonstração (inseridas via `app/seed_data.sql`) são inicializadas com a mesma palavra-passe `password123`.
+
+| Utilizador | Papel |
+|---|---|
+| `ana.silva@tap.pt` | TECHNICIAN |
+| `bruno.costa@tap.pt` | TECHNICIAN |
+| `diana.ferreira@tap.pt` | TECHNICIAN |
+| `carlos.mendes@tap.pt` | SUPERVISOR |
+
+### Perfis e permissões
+
+| Papel | Capacidades |
+|---|---|
+| **TECHNICIAN** | Leitura de ferramentas, armários, turnos, funcionários e alertas. Registo de eventos de armário (abertura/fecho). |
+| **SUPERVISOR** | Tudo do Technician, mais criação/edição/eliminação de ferramentas, armários e turnos. Bloqueio/desbloqueio de armários e relatórios de clearance. |
+| **ADMIN** | Controlo total, incluindo gestão de contas de funcionários. |
+
+---
+
+## Como Correr — Modo de Desenvolvimento
 
 ### 1. Base de Dados (PostgreSQL)
-1. Instale o PostgreSQL (13 ou superior) e o pgAdmin.
-2. Durante a instalação, defina a password do `postgres` como: `STCSM26` (ou altere no ficheiro `application.properties` do Spring Boot).
-3. Crie uma base de dados vazia chamada `tool_management`.
+1. Instale o PostgreSQL 13+ e o pgAdmin.
+2. Crie uma base de dados vazia chamada `tool_management`.
+3. A password por omissão do utilizador `postgres` é `STCSM26` (configurável em `app/BACKEND/toolmanager/src/main/resources/application.properties`).
 
-### 2. Backend (API Spring Boot)
+### 2. Backend (Spring Boot)
 1. Instale o Java JDK 17+.
-2. Abra o projeto contido em `app/BACKEND/toolmanager` numa IDE (IntelliJ, Eclipse) ou use o terminal. Certifique-se de abrir a pasta que contém o ficheiro `pom.xml`.
-3. Corra a aplicação (`ToolmanagerApplication.java`). A API ficará disponível em `http://localhost:8080`.
+2. Abra `app/BACKEND/toolmanager` numa IDE (IntelliJ, Eclipse) ou terminal — a pasta que contém o `pom.xml`.
+3. Execute `ToolmanagerApplication.java`. A API fica disponível em `http://localhost:8080`.
+   - A documentação Swagger está em `http://localhost:8080/swagger-ui/index.html`.
 
-### 3. Frontend (Painel React)
+### 3. Frontend (React + Vite)
 1. Instale o Node.js.
-2. Navegue até à pasta `app/FRONTEND/client`.
-3. Instale as dependências com `npm install` e inicie o servidor com `npm run dev`.
-4. O terminal indicará o link (geralmente `http://localhost:5173/`).
+2. Navegue até `app/FRONTEND/client`.
+3. Execute:
+   ```bash
+   npm install
+   npm run dev
+   ```
+4. O painel fica disponível em `http://localhost:5173`.
 
-### 4. Simuladores (Python)
+### 4. Dados de Demonstração (Opcional)
+Para popular a base de dados com armários, ferramentas, funcionários e turnos de exemplo, execute o script `app/seed_data.sql` no pgAdmin ou via `psql` contra a base de dados `tool_management`.
 
-#### Simulador do Armário (Cabinet)
-1. Instale o Python 3.11+.
-2. Abra um terminal na pasta `app/SIMULATOR/CABINET`.
-3. Instale as bibliotecas necessárias:
-   ```bash
-   pip install requests flask
-   ```
-4. Execute o simulator:
-   ```bash
-   python cabinet.pyw
-   ```
-5. A interface gráfica (Tkinter) irá abrir. O simulator ligar-se-á automaticamente ao Backend (porta `8080`) e suportará modo *Store-and-Forward* se perder a ligação.
+### 5. Simuladores (Python 3.11+)
 
-#### Simulador da Cancela (Gate)
-1. Instale o Python 3.11+.
-2. Abra um terminal na pasta `app/SIMULATOR/GATE`.
-3. Instale as bibliotecas necessárias:
-   ```bash
-   pip install flask
-   ```
-4. Execute o simulator da cancela:
-   ```bash
-   python gate.pyw
-   ```
-5. O serviço iniciará na porta `5001`.
+#### Cabinet
+```bash
+cd app/SIMULATOR/CABINET
+pip install requests flask
+python cabinet.pyw
+```
+A interface gráfica (Tkinter) abre e liga-se ao Backend na porta `8080`. Suporta modo *Store-and-Forward* se perder a ligação.
+
+#### Gate
+```bash
+cd app/SIMULATOR/GATE
+pip install flask
+python gate.pyw
+```
+O serviço arranca na porta `5001`. Opera em modo offline durante até 8 horas se o Backend não estiver acessível.

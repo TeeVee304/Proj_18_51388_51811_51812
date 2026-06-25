@@ -62,6 +62,7 @@
     "in_use_tools": "In Use",
     "missing_tools": "Missing",
     "cabinet_status": "Cabinet Status",
+    "cabinet_label": "Cabinet",
     "no_cabinets": "No cabinets registered.",
     "tools_in_use": "Tools in Use",
     "no_tools_in_use": "No tools in use.",
@@ -94,6 +95,7 @@
   "cabinets": {
     "title": "Smart Cabinets",
     "subtitle": "Real-time management and monitoring",
+    "label": "Cabinet",
     "new_btn": "+ New Cabinet",
     "no_cabinets": "No cabinets registered",
     "capacity": "Capacity",
@@ -157,6 +159,7 @@
     "fill_required": "Fill in ID, first name and last name.",
     "error_create": "Error creating employee: ",
     "role_admin": "Administrator",
+    "role_supervisor": "Shift Supervisor",
     "role_tech": "Technician",
     "status_lbl": "Status",
     "status_active": "Active",

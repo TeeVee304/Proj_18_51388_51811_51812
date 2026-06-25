@@ -3,6 +3,7 @@ package STCSM.toolmanager.controller;
 import STCSM.toolmanager.service.AllocationService;
 import STCSM.toolmanager.dto.AllocationRequestDTO;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -23,6 +24,7 @@ public class AllocationController {
      * @return The allocation details or error response.
      */
     @PostMapping("/allocations")
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN')")
     public ResponseEntity<?> allocate(@RequestBody AllocationRequestDTO request) {
         if (request.toolId() == null || request.cabinetId() == null)
             return ResponseEntity.badRequest().body("toolId e cabinetId são obrigatórios");
@@ -41,6 +43,7 @@ public class AllocationController {
      * @return Success or error response.
      */
     @DeleteMapping("/allocations/{toolId}/{cabinetId}")
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN')")
     public ResponseEntity<?> deallocate(@PathVariable String toolId,
                                         @PathVariable String cabinetId) {
         try {

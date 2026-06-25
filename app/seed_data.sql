@@ -3,13 +3,9 @@
 -- Corre no pgAdmin Query Tool na base de dados tool_management
 -- ============================================================
 
--- Limpar dados existentes (ordem inversa de dependências)
-DELETE FROM loan;
-DELETE FROM allocation;
-DELETE FROM tool;
-DELETE FROM employee;
-DELETE FROM cabinet;
-DELETE FROM security_audit_log;
+-- Limpar dados existentes (CASCADE trata das dependências automaticamente)
+TRUNCATE shift_schedule, shift, loan, allocation, tool, employee, cabinet, security_audit_log
+    RESTART IDENTITY CASCADE;
 
 -- ── ARMÁRIOS ─────────────────────────────────────────────────
 INSERT INTO cabinet (id, location, mac_address, capacity, network_status, ip_address, is_locked) VALUES
@@ -20,9 +16,10 @@ INSERT INTO cabinet (id, location, mac_address, capacity, network_status, ip_add
 
 -- ── EMPREGADOS (Técnicos e Administradores) ──────────────────
 INSERT INTO employee (id, first_name, last_name, username, password, role, suspended) VALUES
-  ('T001', 'Ana',    'Silva',    'ana.silva',   NULL, 'TECHNICIAN', false),
-  ('T002', 'Bruno',  'Costa',    'bruno.costa', NULL, 'TECHNICIAN', false),
-  ('T003', 'Diana',  'Ferreira', 'diana.f',     NULL, 'TECHNICIAN', false);
+  ('T001', 'Ana',    'Silva',    'ana.silva@tap.pt',      NULL, 'TECHNICIAN', false),
+  ('T002', 'Bruno',  'Costa',    'bruno.costa@tap.pt',    NULL, 'TECHNICIAN', false),
+  ('T003', 'Diana',  'Ferreira', 'diana.ferreira@tap.pt', NULL, 'TECHNICIAN', false),
+  ('S001', 'Carlos', 'Mendes',   'carlos.mendes@tap.pt',  NULL, 'SUPERVISOR', false);
 
 -- ── FERRAMENTAS ──────────────────────────────────────────────
 -- Armário A1 (6 ferramentas)
@@ -96,10 +93,6 @@ UNION ALL
 SELECT 'Allocations', COUNT(*) FROM allocation;
 
 -- ── TURNOS E ESCALAS (Segurança TBAC) ─────────────────────────
--- Limpar tabelas caso já existam (ordem inversa)
-DELETE FROM shift_schedule;
-DELETE FROM shift;
-
 -- Definir os 3 turnos principais
 INSERT INTO shift (id, designation, start_time, end_time) VALUES
   (1, 'Manhã', '08:00', '16:00'),

@@ -1,15 +1,16 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { GREEN, IconReload, IconUser } from "../Shared";
+import { can } from "../roles";
 
 const NAV_ITEMS = [
   { id:"dashboard" },
-  { id:"shifts"    },
-  { id:"cabinets"  },
-  { id:"tools"     },
-  { id:"users"     },
-  { id:"alerts"    },
-  { id:"history"   },
+  { id:"shifts",  requires:"view:shifts"  },
+  { id:"cabinets", requires:"view:cabinets" },
+  { id:"tools",   requires:"view:tools"   },
+  { id:"users",   requires:"view:users"   },
+  { id:"alerts",  requires:"view:alerts"  },
+  { id:"history", requires:"view:history" },
 ];
 
 export default function TopNav({ tab, go, user, reload, handleLogout, apiOnline }) {
@@ -39,7 +40,7 @@ export default function TopNav({ tab, go, user, reload, handleLogout, apiOnline 
 
         {/* Nav */}
         <nav style={{display:"flex",alignItems:"center",gap:2}}>
-          {NAV_ITEMS.map(n => (
+          {NAV_ITEMS.filter(n => !n.requires || can(user, n.requires)).map(n => (
             <button key={n.id} className="topnav-btn" onClick={() => go(n.id)} style={{
               background: tab === n.id ? GREEN : "none",
               color:      tab === n.id ? "white" : "#4A4A4A",

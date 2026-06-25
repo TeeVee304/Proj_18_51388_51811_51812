@@ -27,6 +27,7 @@ public class EmployeeService {
     private final ApplicationEventPublisher eventPublisher;
     private final JsonPayloadSerializer jsonPayloadSerializer;
     private final PasswordEncoder passwordEncoder;
+    private final org.springframework.messaging.simp.SimpMessagingTemplate messagingTemplate;
 
     /** Retrieves all employees. */
     public List<Employee> getAll() {
@@ -51,8 +52,17 @@ public class EmployeeService {
         employee.setId(req.id());
         employee.setFirstName(req.firstName());
         employee.setLastName(req.lastName());
-        employee.setUsername(req.username());
-        employee.setPassword(passwordEncoder.encode(req.password()));
+        
+        String generatedUsername = req.firstName().trim().toLowerCase() + "." + req.lastName().trim().toLowerCase() + "@tap.pt";
+        if (employeeRepository.existsByUsername(generatedUsername)) {
+            throw new IllegalStateException(
+                "Username '" + generatedUsername + "' is already taken. " +
+                "Consider using an employee ID suffix to disambiguate."
+            );
+        }
+        employee.setUsername(generatedUsername);
+        employee.setPassword(passwordEncoder.encode("password123"));
+        
         employee.setRole(req.role());
         employee.setSuspended(req.suspended());
 
@@ -61,6 +71,7 @@ public class EmployeeService {
                 "EMPLOYEE_CREATED", "Employee", saved.getId(),
                 jsonPayloadSerializer.serialize(saved), "system"
         ));
+        messagingTemplate.convertAndSend("/topic/updates", "EMPLOYEE_CREATED");
         return saved;
     }
 
@@ -84,6 +95,7 @@ public class EmployeeService {
                 "EMPLOYEE_UPDATED", "Employee", saved.getId(),
                 jsonPayloadSerializer.serialize(saved), "system"
         ));
+        messagingTemplate.convertAndSend("/topic/updates", "EMPLOYEE_UPDATED");
         return saved;
     }
 
@@ -98,6 +110,7 @@ public class EmployeeService {
                 "EMPLOYEE_DELETED", "Employee", id,
                 jsonPayloadSerializer.serialize(employee), "system"
         ));
+        messagingTemplate.convertAndSend("/topic/updates", "EMPLOYEE_DELETED");
     }
 
     /** Checks if an employee has pending tool returns. */

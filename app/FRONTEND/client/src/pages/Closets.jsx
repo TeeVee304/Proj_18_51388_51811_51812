@@ -3,8 +3,9 @@ import { useTranslation } from "react-i18next";
 import { GREEN, ORANGE, Modal, Field, inputStyle, btnGreen } from "../Shared";
 import { createCabinet, lockCabinet, unlockCabinet, deleteCabinet, getCabinetTools, updateCabinet } from "../api";
 import ToolStatusBadge from "../components/ToolStatusBadge";
+import { can } from "../roles";
 
-export default function Closets({ cabinets, setCabinets, reload }) {
+export default function Closets({ cabinets, setCabinets, reload, user }) {
   const { t } = useTranslation();
   const [expanded,      setExpanded]      = useState({});
   const [cabinetTools,  setCabinetTools]  = useState({});
@@ -127,7 +128,9 @@ export default function Closets({ cabinets, setCabinets, reload }) {
           <h2 style={{fontSize:22,fontWeight:900}}>{t("cabinets.title")}</h2>
           <p style={{fontSize:13,color:"#aaa",marginTop:3,fontWeight:500}}>{t("cabinets.subtitle")}</p>
         </div>
-        <button onClick={() => setModal(true)} style={btnGreen}>{t("cabinets.new_btn")}</button>
+        {can(user, "manage:cabinets") && (
+          <button onClick={() => setModal(true)} style={btnGreen}>{t("cabinets.new_btn")}</button>
+        )}
       </div>
 
       {cabinets.length === 0 && (
@@ -157,20 +160,24 @@ export default function Closets({ cabinets, setCabinets, reload }) {
                   </div>
                 </div>
                 <div style={{display:"flex",gap:6,flexDirection:"column",alignItems:"flex-end"}}>
-                  {online && (
+                  {online && can(user, "manage:cabinets") && (
                     <button className="btn-out" onClick={() => handleToggleLock(c)} disabled={loading[c.id]}
                       style={{background: c.isLocked ? "#fdeaea" : "none", border:`1.5px solid ${c.isLocked ? "#fca5a5" : "#E8E8E8"}`, borderRadius:999,padding:"6px 14px",cursor:"pointer",fontSize:12,fontWeight:700,color: c.isLocked ? "#b81b1b" : "#4A4A4A",fontFamily:"inherit",opacity:loading[c.id]?.5:1}}>
                       {loading[c.id] ? "..." : (c.isLocked ? t("cabinets.unlock") : t("cabinets.lock"))}
                     </button>
                   )}
-                  <button className="btn-out" onClick={() => openEdit(c)}
-                    style={{background:"none",border:"1.5px solid #E8E8E8",borderRadius:999,padding:"6px 14px",cursor:"pointer",fontSize:12,fontWeight:700,color:"#4A4A4A",fontFamily:"inherit"}}>
-                    {t("cabinets.edit_ip")}
-                  </button>
-                  <button className="bdel" onClick={() => handleDelete(c.id)} disabled={loading["del_"+c.id]}
-                    style={{background:"none",border:"none",cursor:"pointer",color:"#ddd",fontSize:13,fontWeight:700,fontFamily:"inherit"}}>
-                    {loading["del_"+c.id] ? "..." : t("cabinets.remove")}
-                  </button>
+                  {can(user, "manage:cabinets") && (
+                    <button className="btn-out" onClick={() => openEdit(c)}
+                      style={{background:"none",border:"1.5px solid #E8E8E8",borderRadius:999,padding:"6px 14px",cursor:"pointer",fontSize:12,fontWeight:700,color:"#4A4A4A",fontFamily:"inherit"}}>
+                      {t("cabinets.edit_ip")}
+                    </button>
+                  )}
+                  {can(user, "manage:cabinets") && (
+                    <button className="bdel" onClick={() => handleDelete(c.id)} disabled={loading["del_"+c.id]}
+                      style={{background:"none",border:"none",cursor:"pointer",color:"#ddd",fontSize:13,fontWeight:700,fontFamily:"inherit"}}>
+                      {loading["del_"+c.id] ? "..." : t("cabinets.remove")}
+                    </button>
+                  )}
                 </div>
               </div>
 

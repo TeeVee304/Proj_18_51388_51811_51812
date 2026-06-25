@@ -2,8 +2,9 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { GREEN, ini, Modal, Field, inputStyle, btnGreen } from "../Shared";
 import { createEmployee, deleteEmployee } from "../api";
+import { can } from "../roles";
 
-export default function Users({ users, tools, reload }) {
+export default function Users({ users, tools, reload, user }) {
   const { t } = useTranslation();
   const [modal,   setModal]   = useState(false);
   const [loading, setLoading] = useState({});
@@ -43,9 +44,13 @@ export default function Users({ users, tools, reload }) {
     }
   };
 
-  const roleLabel = (r) => r === "ADMIN" ? t("users.role_admin") : t("users.role_tech");
-  const roleBg    = (r) => r === "ADMIN" ? "#f0f4ff" : "#f5f5f5";
-  const roleColor = (r) => r === "ADMIN" ? "#3b5bdb" : "#555";
+  const roleLabel = (r) => {
+    if (r === "ADMIN") return t("users.role_admin");
+    if (r === "SUPERVISOR") return t("users.role_supervisor");
+    return t("users.role_tech");
+  };
+  const roleBg    = (r) => r === "ADMIN" ? "#f0f4ff" : r === "SUPERVISOR" ? "#fff4eb" : "#f5f5f5";
+  const roleColor = (r) => r === "ADMIN" ? "#3b5bdb" : r === "SUPERVISOR" ? "#c85a00" : "#555";
 
   return (
     <>
@@ -54,7 +59,9 @@ export default function Users({ users, tools, reload }) {
           <h2 style={{fontSize:22,fontWeight:900}}>{t("users.title")}</h2>
           <p style={{fontSize:13,color:"#aaa",marginTop:3,fontWeight:500}}>{t("users.subtitle")}</p>
         </div>
-        <button onClick={() => setModal(true)} style={btnGreen}>{t("users.new_btn")}</button>
+        {can(user, "manage:users") && (
+          <button onClick={() => setModal(true)} style={btnGreen}>{t("users.new_btn")}</button>
+        )}
       </div>
 
       {users.length === 0 && (
@@ -69,10 +76,12 @@ export default function Users({ users, tools, reload }) {
           const fullName = `${u.firstName} ${u.lastName}`;
           return (
             <div key={u.id} className="ucard" style={{background:"white",borderRadius:14,boxShadow:"0 2px 8px rgba(0,0,0,.07)",padding:24,position:"relative"}}>
-              <button className="bdel" onClick={() => handleDelete(u.id)} disabled={loading[u.id]}
-                style={{position:"absolute",top:16,right:16,background:"none",border:"none",cursor:"pointer",color:"#ddd",fontSize:14,opacity:loading[u.id]?.5:1}}>
-                {loading[u.id] ? "..." : "✕"}
-              </button>
+              {can(user, "manage:users") && (
+                <button className="bdel" onClick={() => handleDelete(u.id)} disabled={loading[u.id]}
+                  style={{position:"absolute",top:16,right:16,background:"none",border:"none",cursor:"pointer",color:"#ddd",fontSize:14,opacity:loading[u.id]?.5:1}}>
+                  {loading[u.id] ? "..." : "✕"}
+                </button>
+              )}
               <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:16}}>
                 <div style={{width:46,height:46,borderRadius:"50%",background:GREEN,color:"white",fontSize:15,fontWeight:900,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
                   {ini(fullName)}
@@ -108,9 +117,10 @@ export default function Users({ users, tools, reload }) {
         </Field>
         <Field label={t("users.modal_role_field")}>
           <select value={form.role} onChange={e => setForm(f => ({...f, role:e.target.value}))} style={inputStyle}>
-            <option value="TECHNICIAN">{t("users.role_tech")}</option>
-            <option value="ADMIN">{t("users.role_admin")}</option>
-          </select>
+              <option value="TECHNICIAN">{t("users.role_tech")}</option>
+              <option value="SUPERVISOR">{t("users.role_supervisor")}</option>
+              <option value="ADMIN">{t("users.role_admin")}</option>
+            </select>
         </Field>
         <button onClick={handleAdd} style={{width:"100%",padding:13,fontSize:14,...btnGreen}}>{t("users.modal_add_btn")}</button>
       </Modal>

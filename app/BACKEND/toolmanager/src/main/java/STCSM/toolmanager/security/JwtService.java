@@ -19,7 +19,7 @@ import java.util.function.Function;
 public class JwtService {
 
     private final SecretKey key;
-    private static final long EXPIRATION_TIME = 1000 * 60 * 60 * 24; // 24 hours
+    private static final long EXPIRATION_TIME = 1000 * 60 * 60 * 8; // 8 hours (one work shift)
 
     /**
      * Constructs the JwtService.

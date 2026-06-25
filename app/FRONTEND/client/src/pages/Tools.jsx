@@ -3,8 +3,9 @@ import { useTranslation } from "react-i18next";
 import { GREEN, Modal, Field, inputStyle, btnGreen } from "../Shared";
 import { createTool, deleteTool, allocateTool } from "../api";
 import ToolStatusBadge from "../components/ToolStatusBadge";
+import { can } from "../roles";
 
-export default function Tools({ tools, cabinets, reload }) {
+export default function Tools({ tools, cabinets, reload, user }) {
   const { t, i18n } = useTranslation();
   const [modal,   setModal]   = useState(false);
   const [loading, setLoading] = useState({});
@@ -55,7 +56,9 @@ export default function Tools({ tools, cabinets, reload }) {
           <h2 style={{fontSize:22,fontWeight:900}}>{t("tools.title")}</h2>
           <p style={{fontSize:13,color:"#aaa",marginTop:3,fontWeight:500}}>{t("tools.subtitle")}</p>
         </div>
-        <button onClick={() => setModal(true)} style={btnGreen}>{t("tools.add_btn")}</button>
+        {can(user, "manage:tools") && (
+          <button onClick={() => setModal(true)} style={btnGreen}>{t("tools.add_btn")}</button>
+        )}
       </div>
 
       <div style={{background:"white",borderRadius:14,boxShadow:"0 2px 8px rgba(0,0,0,.07)",overflow:"auto"}}>
@@ -80,10 +83,12 @@ export default function Tools({ tools, cabinets, reload }) {
                   {t.lastUpdated ? new Date(t.lastUpdated).toLocaleString(i18n.language === "pt" ? "pt-PT" : "en-US") : "—"}
                 </td>
                 <td style={{padding:"12px 18px",borderTop:"1px solid #f5f5f5"}}>
-                  <button className="bdel" onClick={() => handleDelete(t.id)} disabled={loading[t.id]}
-                    style={{background:"none",border:"none",cursor:"pointer",color:"#ddd",fontSize:14,opacity:loading[t.id]?.5:1}}>
-                    {loading[t.id] ? "..." : "✕"}
-                  </button>
+                  {can(user, "manage:tools") && (
+                    <button className="bdel" onClick={() => handleDelete(t.id)} disabled={loading[t.id]}
+                      style={{background:"none",border:"none",cursor:"pointer",color:"#ddd",fontSize:14,opacity:loading[t.id]?.5:1}}>
+                      {loading[t.id] ? "..." : "✕"}
+                    </button>
+                  )}
                 </td>
               </tr>
             ))}

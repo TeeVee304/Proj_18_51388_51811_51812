@@ -26,6 +26,7 @@ public class ShiftService {
     private final ShiftScheduleRepository shiftScheduleRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final JsonPayloadSerializer jsonPayloadSerializer;
+    private final org.springframework.messaging.simp.SimpMessagingTemplate messagingTemplate;
 
     private static final int TOLERANCE_MINUTES = 15;
 
@@ -42,6 +43,7 @@ public class ShiftService {
                 "SHIFT_CREATED", "Shift", String.valueOf(saved.getId()),
                 jsonPayloadSerializer.serialize(saved), "system"
         ));
+        messagingTemplate.convertAndSend("/topic/updates", "SHIFT_CREATED");
         return saved;
     }
 
@@ -55,6 +57,7 @@ public class ShiftService {
                 jsonPayloadSerializer.serialize(shift), "system"
         ));
         shiftRepository.deleteById(id);
+        messagingTemplate.convertAndSend("/topic/updates", "SHIFT_DELETED");
     }
 
     @Transactional(readOnly = true)

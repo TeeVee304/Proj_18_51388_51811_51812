@@ -44,6 +44,7 @@ public class CabinetService {
     private final ApplicationEventPublisher eventPublisher;
     private final AuditService auditService;
     private final JsonPayloadSerializer jsonPayloadSerializer;
+    private final org.springframework.messaging.simp.SimpMessagingTemplate messagingTemplate;
 
     /** Retrieves all cabinets. */
     public List<Cabinet> getAll() {
@@ -77,6 +78,7 @@ public class CabinetService {
                 "CABINET_CREATED", "Cabinet", saved.getId(),
                 jsonPayloadSerializer.serialize(saved), "system"
         ));
+        messagingTemplate.convertAndSend("/topic/updates", "CABINET_CREATED");
         return saved;
     }
 
@@ -96,6 +98,7 @@ public class CabinetService {
                 "CABINET_UPDATED", "Cabinet", saved.getId(),
                 jsonPayloadSerializer.serialize(saved), "system"
         ));
+        messagingTemplate.convertAndSend("/topic/updates", "CABINET_UPDATED");
         return saved;
     }
 
@@ -110,6 +113,7 @@ public class CabinetService {
                 "CABINET_DELETED", "Cabinet", id,
                 jsonPayloadSerializer.serialize(cabinet), "system"
         ));
+        messagingTemplate.convertAndSend("/topic/updates", "CABINET_DELETED");
     }
 
     /** Sends a remote lock command to the cabinet. */
@@ -127,6 +131,7 @@ public class CabinetService {
             cabinet.setLocked(true);
             cabinetRepository.save(cabinet);
             auditService.log(actor, "REMOTE_LOCK", "CABINET_" + id, "SUCCESS", "Remote lock command sent successfully", request);
+            messagingTemplate.convertAndSend("/topic/updates", "CABINET_LOCKED");
         } else {
             auditService.log(actor, "REMOTE_LOCK", "CABINET_" + id, "FAILURE", "Remote lock failed: " + lockResult, request);
         }
@@ -158,6 +163,7 @@ public class CabinetService {
             cabinet.setLocked(false);
             cabinetRepository.save(cabinet);
             auditService.log(actor, "REMOTE_UNLOCK", "CABINET_" + id, "SUCCESS", "Remote unlock command sent successfully", request);
+            messagingTemplate.convertAndSend("/topic/updates", "CABINET_UNLOCKED");
         } else {
             auditService.log(actor, "REMOTE_UNLOCK", "CABINET_" + id, "FAILURE", "Remote unlock failed: " + unlockResult, request);
         }
@@ -172,6 +178,7 @@ public class CabinetService {
                 .orElseThrow(() -> new EntityNotFoundException("Cabinet not found with id: " + id));
         cabinet.recordHeartbeat(LocalDateTime.now());
         cabinetRepository.save(cabinet);
+        messagingTemplate.convertAndSend("/topic/updates", "CABINET_HEARTBEAT");
     }
 
     /** Generates a clearance report for a cabinet. */
@@ -217,12 +224,14 @@ public class CabinetService {
     @Transactional
     public void registerCabinetOpen(String id, CabinetOpenEventDTO event, HttpServletRequest request) {
         auditService.log(id, "CABINET_OPEN", "CABINET_" + id, "SUCCESS", "Opened by " + event.getEmployeeId(), request);
+        messagingTemplate.convertAndSend("/topic/updates", "CABINET_OPEN");
     }
 
     /** Logs a successful cabinet closure. */
     @Transactional
     public void logCabinetCloseSuccess(String id, String employeeId, HttpServletRequest request) {
         auditService.log(id, "CABINET_CLOSE", "CABINET_" + id, "SUCCESS", "Closed by " + employeeId + ". Inventory updated via CQRS.", request);
+        messagingTemplate.convertAndSend("/topic/updates", "CABINET_CLOSE");
     }
 
     /** Logs a failed cabinet closure attempt. */

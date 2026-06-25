@@ -21,6 +21,7 @@ public class ToolService {
     private final ToolRepository toolRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final JsonPayloadSerializer jsonPayloadSerializer;
+    private final org.springframework.messaging.simp.SimpMessagingTemplate messagingTemplate;
 
     /** Retrieves all tools. */
     public List<Tool> getAll() {
@@ -46,6 +47,7 @@ public class ToolService {
                 "TOOL_CREATED", "Tool", saved.getId(),
                 jsonPayloadSerializer.serialize(saved), "system"
         ));
+        messagingTemplate.convertAndSend("/topic/updates", "TOOL_CREATED");
         return saved;
     }
 
@@ -61,6 +63,7 @@ public class ToolService {
                 "TOOL_UPDATED", "Tool", saved.getId(),
                 jsonPayloadSerializer.serialize(saved), "system"
         ));
+        messagingTemplate.convertAndSend("/topic/updates", "TOOL_UPDATED");
         return saved;
     }
 
@@ -75,5 +78,6 @@ public class ToolService {
                 "TOOL_DELETED", "Tool", id,
                 jsonPayloadSerializer.serialize(tool), "system"
         ));
+        messagingTemplate.convertAndSend("/topic/updates", "TOOL_DELETED");
     }
 }

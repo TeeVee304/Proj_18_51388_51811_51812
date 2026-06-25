@@ -4,6 +4,7 @@ package STCSM.toolmanager.controller;
 import STCSM.toolmanager.model.Tool;
 import STCSM.toolmanager.service.ToolService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
@@ -25,6 +26,7 @@ public class ToolController {
      * @return List of all tools.
      */
     @GetMapping
+    @PreAuthorize("hasAnyRole('TECHNICIAN','SUPERVISOR','ADMIN')")
     public List<Tool> getAll() {
         return toolService.getAll();
     }
@@ -35,12 +37,9 @@ public class ToolController {
      * @return The tool data.
      */
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('TECHNICIAN','SUPERVISOR','ADMIN')")
     public ResponseEntity<Tool> getById(@PathVariable String id) {
-        try {
-            return ResponseEntity.ok(toolService.getById(id));
-        } catch (Exception e) {
-            return ResponseEntity.notFound().build();
-        }
+        return ResponseEntity.ok(toolService.getById(id));
     }
 
     /**
@@ -49,6 +48,7 @@ public class ToolController {
      * @return The created tool.
      */
     @PostMapping
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN')")
     public Tool create(@RequestBody Tool tool) {
         return toolService.create(tool);
     }
@@ -60,12 +60,9 @@ public class ToolController {
      * @return The updated tool.
      */
     @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN')")
     public ResponseEntity<Tool> update(@PathVariable String id, @RequestBody Tool updated) {
-        try {
-            return ResponseEntity.ok(toolService.update(id, updated));
-        } catch (Exception e) {
-            return ResponseEntity.notFound().build();
-        }
+        return ResponseEntity.ok(toolService.update(id, updated));
     }
 
     /**
@@ -74,12 +71,9 @@ public class ToolController {
      * @return No content.
      */
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN')")
     public ResponseEntity<Void> delete(@PathVariable String id) {
-        try {
-            toolService.delete(id);
-            return ResponseEntity.noContent().build();
-        } catch (Exception e) {
-            return ResponseEntity.notFound().build();
-        }
+        toolService.delete(id);
+        return ResponseEntity.noContent().build();
     }
 }

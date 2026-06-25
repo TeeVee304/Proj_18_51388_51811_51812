@@ -45,14 +45,14 @@ public class CustomUserDetailsService implements UserDetailsService {
             throw new UsernameNotFoundException("Account suspended: " + username);
         }
 
-        if (employee.getRole() != Employee.Role.ADMIN) {
-            throw new UsernameNotFoundException("Access denied — only ADMIN can login");
+        if (employee.getPassword() == null || employee.getPassword().isEmpty()) {
+            throw new UsernameNotFoundException("No password set for: " + username);
         }
 
         return new User(
                 employee.getUsername(),
-                employee.getPassword() != null ? employee.getPassword() : "",
-                Collections.singletonList(new SimpleGrantedAuthority("ROLE_ADMIN"))
+                employee.getPassword(),
+                Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + employee.getRole().name()))
         );
     }
 }

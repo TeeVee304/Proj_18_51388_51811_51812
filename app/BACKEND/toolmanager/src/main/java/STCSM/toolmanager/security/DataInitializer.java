@@ -52,11 +52,21 @@ public class DataInitializer implements ApplicationRunner {
             })
         );
 
-        admin.setUsername("admin");
-        admin.setPassword(passwordEncoder.encode("admin123"));
+        admin.setUsername("carlos.melo@tap.pt");
+        if (admin.getPassword() == null || admin.getPassword().isBlank()) {
+            admin.setPassword(passwordEncoder.encode("password123"));
+        }
         admin.setRole(Employee.Role.ADMIN);
         admin.setSuspended(false);
         repository.save(admin);
         log.info("Default admin credentials configured successfully.");
+
+        // Set default password for any seeded accounts that lack one
+        repository.findAll().stream()
+            .filter(e -> e.getPassword() == null || e.getPassword().isEmpty())
+            .forEach(e -> {
+                e.setPassword(passwordEncoder.encode("password123"));
+                repository.save(e);
+            });
     }
 }

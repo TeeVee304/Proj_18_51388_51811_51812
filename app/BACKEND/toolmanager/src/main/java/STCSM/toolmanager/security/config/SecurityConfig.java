@@ -120,7 +120,12 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .headers(headers -> headers
-                        .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'self'"))
+                        .contentSecurityPolicy(csp -> csp.policyDirectives(
+                                "default-src 'self'; " +
+                                "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+                                "font-src 'self' https://fonts.gstatic.com; " +
+                                "img-src 'self' data:"
+                        ))
                         .httpStrictTransportSecurity(hsts -> hsts
                                 .includeSubDomains(true)
                                 .maxAgeInSeconds(31536000))
@@ -129,11 +134,18 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/auth/login").permitAll()
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                        .requestMatchers("/ws/**").permitAll()
 
-                        // Hardware events, cabinet data and employee list allow access for TECHNICIAN or ADMIN roles
-                        .requestMatchers("/cabinets", "/cabinets/**", "/employees", "/employees/**").hasAnyRole("TECHNICIAN", "ADMIN")
+                        .requestMatchers(
+                                "/cabinets", "/cabinets/**",
+                                "/employees", "/employees/**",
+                                "/tools", "/tools/**",
+                                "/shifts", "/shifts/**",
+                                "/loans", "/loans/**",
+                                "/allocations", "/allocations/**",
+                                "/audit-logs", "/audit-logs/**"
+                        ).hasAnyRole("TECHNICIAN", "SUPERVISOR", "ADMIN")
 
-                        // General dashboard endpoints and operations require ADMIN role
                         .anyRequest().hasRole("ADMIN")
                 )
                 // Filter ordering: JWT Bearer first, then HMAC signatures

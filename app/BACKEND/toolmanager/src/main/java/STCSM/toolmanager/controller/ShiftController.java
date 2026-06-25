@@ -3,6 +3,7 @@ package STCSM.toolmanager.controller;
 import STCSM.toolmanager.model.Shift;
 import STCSM.toolmanager.service.ShiftService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
@@ -24,6 +25,7 @@ public class ShiftController {
      * @return List of all shifts.
      */
     @GetMapping
+    @PreAuthorize("hasAnyRole('TECHNICIAN','SUPERVISOR','ADMIN')")
     public List<Shift> getAll() {
         return shiftService.getAll();
     }
@@ -34,6 +36,7 @@ public class ShiftController {
      * @return The created shift.
      */
     @PostMapping
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN')")
     public Shift create(@RequestBody Shift shift) {
         return shiftService.create(shift);
     }
@@ -44,12 +47,9 @@ public class ShiftController {
      * @return No content.
      */
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN')")
     public ResponseEntity<Void> delete(@PathVariable Integer id) {
-        try {
-            shiftService.delete(id);
-            return ResponseEntity.noContent().build();
-        } catch (Exception e) {
-            return ResponseEntity.notFound().build();
-        }
+        shiftService.delete(id);
+        return ResponseEntity.noContent().build();
     }
 }

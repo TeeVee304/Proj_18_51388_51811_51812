@@ -43,5 +43,5 @@ public class Employee {
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
 
-    public enum Role { TECHNICIAN, ADMIN }
+    public enum Role { TECHNICIAN, SUPERVISOR, ADMIN }
 }

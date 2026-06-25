@@ -62,6 +62,7 @@
     "in_use_tools": "Em Uso",
     "missing_tools": "Desaparecidas",
     "cabinet_status": "Estado dos Armários",
+    "cabinet_label": "Armário",
     "no_cabinets": "Nenhum armário registado.",
     "tools_in_use": "Ferramentas em Uso",
     "no_tools_in_use": "Nenhuma ferramenta em uso.",
@@ -94,6 +95,7 @@
   "cabinets": {
     "title": "Armários Inteligentes",
     "subtitle": "Gestão e monitorização em tempo real",
+    "label": "Armário",
     "new_btn": "+ Novo Armário",
     "no_cabinets": "Sem armários registados",
     "capacity": "Capacidade",
@@ -157,6 +159,7 @@
     "fill_required": "Preenche ID, nome e apelido.",
     "error_create": "Erro ao criar utilizador: ",
     "role_admin": "Administrador",
+    "role_supervisor": "Supervisor de Turno",
     "role_tech": "Técnico",
     "status_lbl": "Estado",
     "status_active": "Ativo",

@@ -32,9 +32,9 @@ public class EmployeeController {
      * @return List of all employees.
      */
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'TECHNICIAN')")
-    public List<EmployeeDTO> getAll() { 
-        return employeeService.getAll().stream().map(EmployeeDTO::from).toList(); 
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR', 'TECHNICIAN')")
+    public List<EmployeeDTO> getAll() {
+        return employeeService.getAll().stream().map(EmployeeDTO::from).toList();
     }
 
     /**
@@ -43,13 +43,9 @@ public class EmployeeController {
      * @return The employee data.
      */
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'TECHNICIAN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR', 'TECHNICIAN')")
     public ResponseEntity<EmployeeDTO> getById(@PathVariable String id) {
-        try {
-            return ResponseEntity.ok(EmployeeDTO.from(employeeService.getById(id)));
-        } catch (Exception e) {
-            return ResponseEntity.notFound().build();
-        }
+        return ResponseEntity.ok(EmployeeDTO.from(employeeService.getById(id)));
     }
 
     /**
@@ -71,12 +67,7 @@ public class EmployeeController {
      */
     @PutMapping("/{id}")
     public ResponseEntity<EmployeeDTO> update(@PathVariable String id, @Valid @RequestBody UpdateEmployeeRequest updatedReq) {
-        try {
-            Employee employee = employeeService.update(id, updatedReq);
-            return ResponseEntity.ok(EmployeeDTO.from(employee));
-        } catch (Exception e) {
-            return ResponseEntity.notFound().build();
-        }
+        return ResponseEntity.ok(EmployeeDTO.from(employeeService.update(id, updatedReq)));
     }
 
     /**
@@ -86,12 +77,8 @@ public class EmployeeController {
      */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable String id) {
-        try {
-            employeeService.delete(id);
-            return ResponseEntity.noContent().build();
-        } catch (Exception e) {
-            return ResponseEntity.notFound().build();
-        }
+        employeeService.delete(id);
+        return ResponseEntity.noContent().build();
     }
 
     /**
@@ -100,12 +87,8 @@ public class EmployeeController {
      * @return The exit clearance status.
      */
     @GetMapping("/{id}/exit-clearance")
-    @PreAuthorize("hasAnyRole('ADMIN', 'TECHNICIAN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR', 'TECHNICIAN')")
     public ResponseEntity<?> exitClearance(@PathVariable String id) {
-        try {
-            return ResponseEntity.ok(employeeService.checkExitClearance(id));
-        } catch (Exception e) {
-            return ResponseEntity.notFound().build();
-        }
+        return ResponseEntity.ok(employeeService.checkExitClearance(id));
     }
 }

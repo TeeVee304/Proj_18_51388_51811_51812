@@ -16,4 +16,12 @@ public interface EmployeeRepository extends JpaRepository<Employee, String> {
      * @return The employee, if found.
      */
     Optional<Employee> findByUsername(String username);
+
+    /**
+     * Checks whether an employee with the given username already exists.
+     *
+     * @param username The username to check.
+     * @return True if a record exists.
+     */
+    boolean existsByUsername(String username);
 }
