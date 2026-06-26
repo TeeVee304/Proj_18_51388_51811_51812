@@ -1,4 +1,7 @@
 Task.md
 
+# IDE metadata
+.idea/
+
 # Fila local do simulator (store-and-forward) — estado de runtime
 app/SIMULATOR/CABINET/local_queue.json

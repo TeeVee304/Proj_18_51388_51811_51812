@@ -57,44 +57,42 @@ As restantes contas de demonstração (inseridas via `app/seed_data.sql`) são i
 
 ## Como Correr — Modo de Desenvolvimento
 
+**Pré-requisitos:** Java JDK 17+, Node.js, Python 3.11+, PostgreSQL 13+ com pgAdmin.
+
 ### 1. Base de Dados (PostgreSQL)
 1. Instale o PostgreSQL 13+ e o pgAdmin.
 2. Crie uma base de dados vazia chamada `tool_management`.
 3. A password por omissão do utilizador `postgres` é `STCSM26` (configurável em `app/BACKEND/toolmanager/src/main/resources/application.properties`).
 
-### 2. Backend (Spring Boot)
-1. Instale o Java JDK 17+.
-2. Abra `app/BACKEND/toolmanager` numa IDE (IntelliJ, Eclipse) ou terminal — a pasta que contém o `pom.xml`.
-3. Execute `ToolmanagerApplication.java`. A API fica disponível em `http://localhost:8080`.
-   - A documentação Swagger está em `http://localhost:8080/swagger-ui/index.html`.
+### 2. Consola de Desenvolvimento (Recomendado)
 
-### 3. Frontend (React + Vite)
-1. Instale o Node.js.
-2. Navegue até `app/FRONTEND/client`.
-3. Execute:
-   ```bash
-   npm install
-   npm run dev
-   ```
-4. O painel fica disponível em `http://localhost:5173`.
+Execute `STCDevConsole.pyw` na raiz do projeto:
 
-### 4. Dados de Demonstração (Opcional)
+```bash
+python STCDevConsole.pyw
+```
+
+A consola centraliza o arranque e monitorização de todos os serviços numa única janela:
+
+- **Base de Dados** — verifica a conectividade ao PostgreSQL na porta `5432`, tenta iniciar o serviço Windows automaticamente, e abre o pgAdmin se disponível.
+- **Start All** — arranca o Backend, Frontend e Cabinet Simulator em simultâneo.
+- **Stop All** — termina todos os serviços em execução.
+- **Clean Vite Cache** — limpa a cache de build do Frontend.
+- **Clear Cabinet Queue** — remove o registo de envios pendentes do Cabinet Simulator.
+
+Os serviços também podem ser iniciados e parados individualmente. O Gate Simulator é iniciado manualmente quando necessário.
+
+A Swagger UI fica disponível em `http://localhost:8080/swagger-ui/index.html` após o Backend arrancar.
+
+### 3. Dados de Demonstração (Opcional)
 Para popular a base de dados com armários, ferramentas, funcionários e turnos de exemplo, execute o script `app/seed_data.sql` no pgAdmin ou via `psql` contra a base de dados `tool_management`.
 
-### 5. Simuladores (Python 3.11+)
+### 4. Instalação de Dependências (Primeira Execução)
 
-#### Cabinet
-```bash
-cd app/SIMULATOR/CABINET
-pip install requests flask
-python cabinet.pyw
-```
-A interface gráfica (Tkinter) abre e liga-se ao Backend na porta `8080`. Suporta modo *Store-and-Forward* se perder a ligação.
+Antes de usar a consola pela primeira vez, instale as dependências de cada serviço:
 
-#### Gate
 ```bash
-cd app/SIMULATOR/GATE
-pip install flask
-python gate.pyw
+cd app/FRONTEND/client && npm install
+cd app/SIMULATOR/CABINET && pip install requests flask
+cd app/SIMULATOR/GATE && pip install flask
 ```
-O serviço arranca na porta `5001`. Opera em modo offline durante até 8 horas se o Backend não estiver acessível.
