@@ -27,6 +27,7 @@ public class AllocationService {
     private final ToolRepository toolRepository;
     private final CabinetRepository cabinetRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final OutboxService outboxService;
     private final JsonPayloadSerializer jsonPayloadSerializer;
     private final org.springframework.messaging.simp.SimpMessagingTemplate messagingTemplate;
 
@@ -56,7 +57,7 @@ public class AllocationService {
         allocation.setCabinet(cabinet);
 
         Allocation saved = allocationRepository.save(allocation);
-        eventPublisher.publishEvent(new AdminActionEvent(
+        outboxService.append(new AdminActionEvent(
                 "TOOL_ALLOCATED", "Allocation",
                 toolId + "@" + cabinetId,
                 jsonPayloadSerializer.serialize(new AllocationPayload(toolId, cabinetId, id.getEntryDate(), null)),
@@ -90,7 +91,7 @@ public class AllocationService {
         allocation.setExitDate(exitDate);
         allocationRepository.save(allocation);
 
-        eventPublisher.publishEvent(new AdminActionEvent(
+        outboxService.append(new AdminActionEvent(
                 "TOOL_DEALLOCATED", "Allocation",
                 toolId + "@" + cabinetId,
                 jsonPayloadSerializer.serialize(new AllocationPayload(toolId, cabinetId, allocation.getId().getEntryDate(), exitDate)),

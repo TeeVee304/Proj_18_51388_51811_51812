@@ -25,6 +25,7 @@ public class ShiftService {
     private final ShiftRepository shiftRepository;
     private final ShiftScheduleRepository shiftScheduleRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final OutboxService outboxService;
     private final JsonPayloadSerializer jsonPayloadSerializer;
     private final org.springframework.messaging.simp.SimpMessagingTemplate messagingTemplate;
 
@@ -39,7 +40,7 @@ public class ShiftService {
     @Transactional
     public Shift create(Shift shift) {
         Shift saved = shiftRepository.save(shift);
-        eventPublisher.publishEvent(new AdminActionEvent(
+        outboxService.append(new AdminActionEvent(
                 "SHIFT_CREATED", "Shift", String.valueOf(saved.getId()),
                 jsonPayloadSerializer.serialize(saved), "system"
         ));
@@ -52,7 +53,7 @@ public class ShiftService {
     public void delete(Integer id) {
         Shift shift = shiftRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Shift not found with id: " + id));
-        eventPublisher.publishEvent(new AdminActionEvent(
+        outboxService.append(new AdminActionEvent(
                 "SHIFT_DELETED", "Shift", String.valueOf(id),
                 jsonPayloadSerializer.serialize(shift), "system"
         ));

@@ -46,6 +46,22 @@ public interface EventStoreRepository extends JpaRepository<DomainEvent, Long> {
     List<DomainEvent> findAllByOrderByIdAsc();
 
     /**
+     * Returns the next event strictly after the given global id, in id order.
+     * Used by the checkpointed inventory subscriber to stream the log one event
+     * at a time.
+     *
+     * @param id The last applied global id.
+     * @return The next event, or empty if caught up.
+     */
+    Optional<DomainEvent> findFirstByIdGreaterThanOrderByIdAsc(Long id);
+
+    /**
+     * @return The highest global event id in the store, if any.
+     */
+    @Query("SELECT MAX(e.id) FROM DomainEvent e")
+    Optional<Long> findMaxId();
+
+    /**
      * Finds the maximum version number for a given aggregate ID.
      *
      * @param aggregateId The ID of the aggregate.

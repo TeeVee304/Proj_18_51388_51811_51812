@@ -8,7 +8,6 @@ import STCSM.toolmanager.repository.EventStoreRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Repository;
 
 import java.util.ArrayList;
@@ -33,16 +32,13 @@ public class EventSourcedToolRepository {
     private final EventStoreRepository eventStore;
     private final EventTypeRegistry eventTypeRegistry;
     private final ObjectMapper objectMapper;
-    private final ApplicationEventPublisher eventPublisher;
 
     public EventSourcedToolRepository(EventStoreRepository eventStore,
                                       EventTypeRegistry eventTypeRegistry,
-                                      ObjectMapper objectMapper,
-                                      ApplicationEventPublisher eventPublisher) {
+                                      ObjectMapper objectMapper) {
         this.eventStore = eventStore;
         this.eventTypeRegistry = eventTypeRegistry;
         this.objectMapper = objectMapper;
-        this.eventPublisher = eventPublisher;
     }
 
     /**
@@ -89,11 +85,9 @@ public class EventSourcedToolRepository {
         for (DomainEventPayload event : events) {
             version++;
             append(toolId, version, event);
-            // Keep the existing asynchronous projection behaviour alive.
-            // (Hardening publish/commit ordering is tracked separately under the
-            //  outbox/checkpointed-subscriber work — point 2.)
-            eventPublisher.publishEvent(event);
         }
+        // No in-memory publish: the appended events are picked up from the
+        // durable Event Store by the checkpointed InventoryProjectionDispatcher.
     }
 
     /**

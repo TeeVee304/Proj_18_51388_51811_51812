@@ -5,18 +5,18 @@ import STCSM.toolmanager.model.AuditLog;
 import STCSM.toolmanager.repository.AuditLogRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.event.EventListener;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 
 /**
- * Asynchronous projector responsible for persisting AdminActionEvents
- * as immutable records in the audit_log.
- *
- * Mirrors the operational Projector pattern, but for the administrative domain.
+ * Projector that persists administrative actions as immutable {@code audit_log}
+ * records.
+ * <p>
+ * Driven by the checkpointed {@code AuditProjectionDispatcher}, which relays
+ * events from the transactional outbox. The apply method runs inside the
+ * dispatcher's per-event transaction, so it is not annotated {@code @Transactional}
+ * itself.
  */
 @Service
 public class AuditProjector {
@@ -35,14 +35,12 @@ public class AuditProjector {
     }
 
     /**
-     * Handles the AdminActionEvent asynchronously to save audit logs.
+     * Persists an administrative action to the audit log. Idempotent enough for
+     * replay: the audit log is an append-only record of facts.
      *
      * @param event The admin action event to be audited.
      */
-    @Async
-    @EventListener
-    @Transactional
-    public void on(AdminActionEvent event) {
+    public void applyAdminAction(AdminActionEvent event) {
         log.info("Auditing admin action: {} on {} [{}]",
                 event.actionType(), event.entityType(), event.entityId());
 

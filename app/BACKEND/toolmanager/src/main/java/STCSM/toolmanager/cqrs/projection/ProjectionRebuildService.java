@@ -1,30 +1,26 @@
 package STCSM.toolmanager.cqrs.projection;
 
-import STCSM.toolmanager.cqrs.event.DomainEventPayload;
-import STCSM.toolmanager.cqrs.event.EventTypeRegistry;
-import STCSM.toolmanager.cqrs.event.ToolRegisteredEvent;
-import STCSM.toolmanager.cqrs.event.ToolReturnedEvent;
-import STCSM.toolmanager.cqrs.event.ToolWithdrawnEvent;
-import STCSM.toolmanager.cqrs.projector.InventoryProjector;
 import STCSM.toolmanager.model.DomainEvent;
+import STCSM.toolmanager.model.ProjectionCheckpoint;
 import STCSM.toolmanager.repository.EventStoreRepository;
 import STCSM.toolmanager.repository.LoanRepository;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import STCSM.toolmanager.repository.ProjectionCheckpointRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * Rebuilds the inventory read model by replaying the entire Event Store.
+ * Rebuilds the inventory read model by replaying the entire Event Store through
+ * the same {@link ToolEventDispatcher} that the live subscriber uses — so a
+ * rebuilt read model is identical to the live-projected one.
  * <p>
- * This is the proof that the Event Store is the source of truth: the derived
- * loan/tool-status read model can be discarded and reconstructed solely from the
- * persisted events. Loans are wiped and re-derived; tool rows are upserted in
- * place (their identity/description is preserved, status is re-derived) so that
- * foreign keys from other tables remain valid.
+ * After replaying, it fast-forwards the live projection's checkpoint to the last
+ * replayed id, so the {@code InventoryProjectionDispatcher} resumes exactly
+ * where the rebuild ended instead of reprocessing history.
  */
 @Service
 public class ProjectionRebuildService {
@@ -32,27 +28,25 @@ public class ProjectionRebuildService {
     private static final Logger log = LoggerFactory.getLogger(ProjectionRebuildService.class);
 
     private final EventStoreRepository eventStore;
-    private final EventTypeRegistry eventTypeRegistry;
-    private final ObjectMapper objectMapper;
-    private final InventoryProjector inventoryProjector;
+    private final ToolEventDispatcher toolEventDispatcher;
     private final LoanRepository loanRepository;
+    private final ProjectionCheckpointRepository checkpointRepository;
 
     public ProjectionRebuildService(EventStoreRepository eventStore,
-                                    EventTypeRegistry eventTypeRegistry,
-                                    ObjectMapper objectMapper,
-                                    InventoryProjector inventoryProjector,
-                                    LoanRepository loanRepository) {
+                                    ToolEventDispatcher toolEventDispatcher,
+                                    LoanRepository loanRepository,
+                                    ProjectionCheckpointRepository checkpointRepository) {
         this.eventStore = eventStore;
-        this.eventTypeRegistry = eventTypeRegistry;
-        this.objectMapper = objectMapper;
-        this.inventoryProjector = inventoryProjector;
+        this.toolEventDispatcher = toolEventDispatcher;
         this.loanRepository = loanRepository;
+        this.checkpointRepository = checkpointRepository;
     }
 
     /**
-     * Wipes and rebuilds the inventory read model from the full event history.
+     * Wipes and rebuilds the inventory read model from the full event history,
+     * then realigns the live checkpoint.
      *
-     * @return A summary of how many events were read and applied.
+     * @return A summary of how many events were read and the new checkpoint.
      */
     @Transactional
     public RebuildResult rebuild() {
@@ -60,46 +54,29 @@ public class ProjectionRebuildService {
         loanRepository.deleteAllInBatch();
 
         List<DomainEvent> all = eventStore.findAllByOrderByIdAsc();
-        long read = 0;
-        long applied = 0;
+        long lastId = 0;
         for (DomainEvent de : all) {
-            read++;
-            Class<? extends DomainEventPayload> type = eventTypeRegistry.resolveOrNull(de.getEventType());
-            if (type == null) {
-                continue; // not part of a rebuildable aggregate
-            }
-            DomainEventPayload event = deserialize(de, type);
-            dispatch(event);
-            applied++;
+            toolEventDispatcher.handle(de.getEventType(), de.getPayload());
+            lastId = de.getId();
         }
-        log.warn("Projection rebuild finished: {} events read, {} applied.", read, applied);
-        return new RebuildResult(read, applied);
-    }
 
-    private void dispatch(DomainEventPayload event) {
-        if (event instanceof ToolRegisteredEvent e) {
-            inventoryProjector.applyRegistered(e);
-        } else if (event instanceof ToolWithdrawnEvent e) {
-            inventoryProjector.applyWithdrawn(e);
-        } else if (event instanceof ToolReturnedEvent e) {
-            inventoryProjector.applyReturned(e);
-        }
-    }
+        // Fast-forward the live subscriber so it resumes after the replayed range.
+        ProjectionCheckpoint cp = checkpointRepository.findById(InventoryProjectionDispatcher.PROJECTION)
+                .orElseGet(() -> new ProjectionCheckpoint(InventoryProjectionDispatcher.PROJECTION, 0));
+        cp.setLastEventId(lastId);
+        cp.setFailureCount(0);
+        cp.setUpdatedAt(LocalDateTime.now());
+        checkpointRepository.save(cp);
 
-    private DomainEventPayload deserialize(DomainEvent de, Class<? extends DomainEventPayload> type) {
-        try {
-            return objectMapper.readValue(de.getPayload(), type);
-        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
-            throw new IllegalStateException(
-                    "Rebuild failed deserializing event " + de.getEventType() + " (id=" + de.getId() + ")", e);
-        }
+        log.warn("Projection rebuild finished: {} events replayed, checkpoint set to {}.", all.size(), lastId);
+        return new RebuildResult(all.size(), lastId);
     }
 
     /**
      * Summary of a rebuild run.
      *
-     * @param eventsRead    Total events scanned from the store.
-     * @param eventsApplied Events that matched a rebuildable aggregate and were applied.
+     * @param eventsReplayed Total events scanned from the store and dispatched.
+     * @param checkpoint     The id the live checkpoint was set to.
      */
-    public record RebuildResult(long eventsRead, long eventsApplied) {}
+    public record RebuildResult(long eventsReplayed, long checkpoint) {}
 }

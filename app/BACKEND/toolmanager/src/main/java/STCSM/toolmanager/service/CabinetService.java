@@ -42,6 +42,7 @@ public class CabinetService {
     private final EmployeeRepository employeeRepository;
     private final ShiftService shiftService;
     private final ApplicationEventPublisher eventPublisher;
+    private final OutboxService outboxService;
     private final AuditService auditService;
     private final JsonPayloadSerializer jsonPayloadSerializer;
     private final org.springframework.messaging.simp.SimpMessagingTemplate messagingTemplate;
@@ -74,7 +75,7 @@ public class CabinetService {
         cabinet.setNetworkStatus(Cabinet.NetworkStatus.OFFLINE);
 
         Cabinet saved = cabinetRepository.save(cabinet);
-        eventPublisher.publishEvent(new AdminActionEvent(
+        outboxService.append(new AdminActionEvent(
                 "CABINET_CREATED", "Cabinet", saved.getId(),
                 jsonPayloadSerializer.serialize(saved), "system"
         ));
@@ -94,7 +95,7 @@ public class CabinetService {
         cabinet.setIpAddress(req.ipAddress());
 
         Cabinet saved = cabinetRepository.save(cabinet);
-        eventPublisher.publishEvent(new AdminActionEvent(
+        outboxService.append(new AdminActionEvent(
                 "CABINET_UPDATED", "Cabinet", saved.getId(),
                 jsonPayloadSerializer.serialize(saved), "system"
         ));
@@ -109,7 +110,7 @@ public class CabinetService {
                 .orElseThrow(() -> new EntityNotFoundException("Cabinet not found with id: " + id));
         cabinet.setDeletedAt(LocalDateTime.now());
         cabinetRepository.save(cabinet);
-        eventPublisher.publishEvent(new AdminActionEvent(
+        outboxService.append(new AdminActionEvent(
                 "CABINET_DELETED", "Cabinet", id,
                 jsonPayloadSerializer.serialize(cabinet), "system"
         ));

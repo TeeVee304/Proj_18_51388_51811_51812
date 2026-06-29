@@ -12,20 +12,20 @@ import STCSM.toolmanager.repository.LoanRepository;
 import STCSM.toolmanager.repository.ToolRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.event.EventListener;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Projector responsible for updating the read model (inventory and loans) from
  * tool domain events.
  * <p>
- * The {@code apply*} methods contain the actual read-model logic and are reused
- * by two drivers: the live {@code @Async @EventListener} handlers (normal
- * operation) and the {@code ProjectionRebuildService} (full replay from the
- * Event Store). Keeping the logic in one place guarantees a rebuilt read model
- * is identical to the live-projected one.
+ * The {@code apply*} methods contain the actual read-model logic and are driven
+ * by the checkpointed {@code InventoryProjectionDispatcher} (live operation) and
+ * by {@code ProjectionRebuildService} (full replay), both via
+ * {@code ToolEventDispatcher}. Keeping the logic in one place guarantees a
+ * rebuilt read model is identical to the live-projected one.
+ * <p>
+ * These methods are invoked inside the dispatcher's per-event transaction, so
+ * they are intentionally not annotated {@code @Transactional} themselves.
  */
 @Service
 public class InventoryProjector {
@@ -52,31 +52,7 @@ public class InventoryProjector {
     }
 
     // =====================================================================
-    // Live projection handlers (asynchronous, normal operation)
-    // =====================================================================
-
-    /** Live handler: projects a tool withdrawal. */
-    @Async
-    @EventListener
-    @Transactional
-    public void on(ToolWithdrawnEvent event) {
-        applyWithdrawn(event);
-    }
-
-    /** Live handler: projects a tool return. */
-    @Async
-    @EventListener
-    @Transactional
-    public void on(ToolReturnedEvent event) {
-        applyReturned(event);
-    }
-
-    // Note: ToolRegisteredEvent is not published on the live path — the tool
-    // read-model row is created synchronously by ToolService. The genesis event
-    // is consumed only during a rebuild (see applyRegistered).
-
-    // =====================================================================
-    // Reusable apply logic (shared by live handlers and rebuild)
+    // Apply logic (driven by the checkpointed dispatcher and by rebuild)
     // =====================================================================
 
     /**

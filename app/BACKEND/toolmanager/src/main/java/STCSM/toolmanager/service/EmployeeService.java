@@ -25,6 +25,7 @@ public class EmployeeService {
     private final EmployeeRepository employeeRepository;
     private final LoanRepository loanRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final OutboxService outboxService;
     private final JsonPayloadSerializer jsonPayloadSerializer;
     private final PasswordEncoder passwordEncoder;
     private final org.springframework.messaging.simp.SimpMessagingTemplate messagingTemplate;
@@ -67,7 +68,7 @@ public class EmployeeService {
         employee.setSuspended(req.suspended());
 
         Employee saved = employeeRepository.save(employee);
-        eventPublisher.publishEvent(new AdminActionEvent(
+        outboxService.append(new AdminActionEvent(
                 "EMPLOYEE_CREATED", "Employee", saved.getId(),
                 jsonPayloadSerializer.serialize(saved), "system"
         ));
@@ -91,7 +92,7 @@ public class EmployeeService {
         employee.setSuspended(req.suspended());
 
         Employee saved = employeeRepository.save(employee);
-        eventPublisher.publishEvent(new AdminActionEvent(
+        outboxService.append(new AdminActionEvent(
                 "EMPLOYEE_UPDATED", "Employee", saved.getId(),
                 jsonPayloadSerializer.serialize(saved), "system"
         ));
@@ -106,7 +107,7 @@ public class EmployeeService {
                 .orElseThrow(() -> new EntityNotFoundException("Employee not found with id: " + id));
         employee.setDeletedAt(LocalDateTime.now());
         employeeRepository.save(employee);
-        eventPublisher.publishEvent(new AdminActionEvent(
+        outboxService.append(new AdminActionEvent(
                 "EMPLOYEE_DELETED", "Employee", id,
                 jsonPayloadSerializer.serialize(employee), "system"
         ));

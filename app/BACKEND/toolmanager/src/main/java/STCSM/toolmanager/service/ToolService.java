@@ -22,6 +22,7 @@ public class ToolService {
 
     private final ToolRepository toolRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final OutboxService outboxService;
     private final JsonPayloadSerializer jsonPayloadSerializer;
     private final org.springframework.messaging.simp.SimpMessagingTemplate messagingTemplate;
     private final EventSourcedToolRepository toolAggregates;
@@ -71,7 +72,7 @@ public class ToolService {
             ));
         }
 
-        eventPublisher.publishEvent(new AdminActionEvent(
+        outboxService.append(new AdminActionEvent(
                 "TOOL_CREATED", "Tool", saved.getId(),
                 jsonPayloadSerializer.serialize(saved), "system"
         ));
@@ -87,7 +88,7 @@ public class ToolService {
         }
         updated.setId(id);
         Tool saved = toolRepository.save(updated);
-        eventPublisher.publishEvent(new AdminActionEvent(
+        outboxService.append(new AdminActionEvent(
                 "TOOL_UPDATED", "Tool", saved.getId(),
                 jsonPayloadSerializer.serialize(saved), "system"
         ));
@@ -102,7 +103,7 @@ public class ToolService {
                 .orElseThrow(() -> new EntityNotFoundException("Tool not found with id: " + id));
         tool.setDeletedAt(LocalDateTime.now());
         toolRepository.save(tool);
-        eventPublisher.publishEvent(new AdminActionEvent(
+        outboxService.append(new AdminActionEvent(
                 "TOOL_DELETED", "Tool", id,
                 jsonPayloadSerializer.serialize(tool), "system"
         ));
