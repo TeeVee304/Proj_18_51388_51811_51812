@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
  */
 @Entity
 @Table(name = "domain_event", uniqueConstraints = {
-    @UniqueConstraint(columnNames = {"aggregateId", "aggregateVersion"})
+    @UniqueConstraint(name = "uk_domain_event_aggregate_version", columnNames = {"aggregateId", "aggregateVersion"})
 })
 @Getter
 public class DomainEvent {

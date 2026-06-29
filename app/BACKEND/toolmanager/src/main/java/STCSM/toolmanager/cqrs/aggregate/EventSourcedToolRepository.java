@@ -121,7 +121,29 @@ public class EventSourcedToolRepository {
             log.info("Appended {} v{} for aggregate {}", domainEvent.getEventType(), version, aggregateId);
         } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
             throw new IllegalStateException("Failed to serialize event for aggregate " + aggregateId, e);
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            // A unique-violation (SQLSTATE 23505) on domain_event can only be the
+            // (aggregateId, aggregateVersion) constraint — i.e. a concurrent
+            // writer reached this version first. Translate to a typed, retryable
+            // signal; rethrow anything else unchanged.
+            if (isVersionConflict(e)) {
+                throw new AggregateConcurrencyException(aggregateId, version, e);
+            }
+            throw e;
         }
+    }
+
+    /**
+     * @return true if the violation is a Postgres unique-violation (SQLSTATE
+     *         23505) anywhere in the cause chain — the version constraint.
+     */
+    private static boolean isVersionConflict(org.springframework.dao.DataIntegrityViolationException e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof java.sql.SQLException sql && "23505".equals(sql.getSQLState())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private DomainEventPayload deserialize(DomainEvent de) {

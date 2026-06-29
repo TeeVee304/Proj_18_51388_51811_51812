@@ -1,5 +1,6 @@
 package STCSM.toolmanager.service;
 
+import STCSM.toolmanager.cqrs.aggregate.AggregateConcurrencyException;
 import STCSM.toolmanager.cqrs.aggregate.EventSourcedToolRepository;
 import STCSM.toolmanager.cqrs.event.AdminActionEvent;
 import STCSM.toolmanager.cqrs.event.ToolRegisteredEvent;
@@ -63,13 +64,19 @@ public class ToolService {
         Tool saved = toolRepository.save(tool);
 
         // Genesis fact: do not publish (the row already exists); replay-only.
+        // A concurrent create of the same id collides on version 1 — surface it
+        // as a duplicate (409) rather than a retryable conflict.
         if (!toolAggregates.exists(saved.getId())) {
-            toolAggregates.appendGenesis(new ToolRegisteredEvent(
-                    saved.getId(),
-                    saved.getDescription(),
-                    saved.getStatus().name(),
-                    saved.getLastUpdated()
-            ));
+            try {
+                toolAggregates.appendGenesis(new ToolRegisteredEvent(
+                        saved.getId(),
+                        saved.getDescription(),
+                        saved.getStatus().name(),
+                        saved.getLastUpdated()
+                ));
+            } catch (AggregateConcurrencyException e) {
+                throw new DuplicateToolException(saved.getId());
+            }
         }
 
         outboxService.append(new AdminActionEvent(

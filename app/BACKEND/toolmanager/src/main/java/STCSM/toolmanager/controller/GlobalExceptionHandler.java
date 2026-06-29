@@ -1,5 +1,8 @@
 package STCSM.toolmanager.controller;
 
+import STCSM.toolmanager.cqrs.aggregate.AggregateConcurrencyException;
+import STCSM.toolmanager.cqrs.handler.ConcurrencyExhaustedException;
+import STCSM.toolmanager.service.DuplicateToolException;
 import jakarta.persistence.EntityNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,6 +34,17 @@ public class GlobalExceptionHandler {
     /** 409 — business-rule conflict (e.g. duplicate username). */
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<Map<String, String>> handleConflict(IllegalStateException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("error", ex.getMessage()));
+    }
+
+    /** 409 — optimistic-concurrency conflict (duplicate id or exhausted retries). */
+    @ExceptionHandler({
+            ConcurrencyExhaustedException.class,
+            AggregateConcurrencyException.class,
+            DuplicateToolException.class
+    })
+    public ResponseEntity<Map<String, String>> handleConcurrencyConflict(RuntimeException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(Map.of("error", ex.getMessage()));
     }

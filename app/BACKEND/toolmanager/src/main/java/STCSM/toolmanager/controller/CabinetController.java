@@ -7,6 +7,7 @@ import STCSM.toolmanager.service.CabinetService;
 import STCSM.toolmanager.service.AllocationService;
 import STCSM.toolmanager.cqrs.command.CabinetCloseCommand;
 import STCSM.toolmanager.cqrs.handler.CommandHandler;
+import STCSM.toolmanager.cqrs.handler.ConcurrencyExhaustedException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
@@ -164,6 +165,11 @@ public class CabinetController {
         } catch (IllegalArgumentException e) {
             cabinetService.logCabinetCloseFailure(id, e.getMessage(), request);
             return ResponseEntity.badRequest().body(e.getMessage());
+        } catch (ConcurrencyExhaustedException e) {
+            log.warn("Cabinet {} close: tools unresolved after OCC retries: {}", id, e.getUnresolvedToolIds());
+            cabinetService.logCabinetCloseFailure(id, "Concurrency conflict on tools " + e.getUnresolvedToolIds(), request);
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body("Concurrency conflict on tools " + e.getUnresolvedToolIds() + ". Please retry.");
         } catch (DataIntegrityViolationException e) {
             log.warn("Concurrency conflict for cabinet {}: {}", id, e.getMessage());
             cabinetService.logCabinetCloseFailure(id, "Concurrency conflict detected", request);
