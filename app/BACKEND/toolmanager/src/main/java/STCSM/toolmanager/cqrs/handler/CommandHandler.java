@@ -15,16 +15,8 @@ import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Orchestrates CQRS commands for the tool manager domain.
- * <p>
- * This class is intentionally <b>not</b> {@code @Transactional}: it is the retry
- * boundary, and a retry must run on a fresh transaction (a transaction marked
- * rollback-only by a conflict cannot be reused). It loops over the tools and,
- * for each, delegates one transactional attempt to {@link ToolCommandExecutor},
- * retrying on {@link AggregateConcurrencyException} by re-rehydrating and
- * re-deciding. Because the aggregate decision is a pure function of state, a
- * retry whose transition was already recorded by the competing writer naturally
- * yields no events and terminates — retries converge instead of duplicating.
+ * Service responsible for orchestrating the execution of domain commands,
+ * managing transactional boundaries, and handling aggregate concurrency conflicts.
  */
 @Service
 public class CommandHandler {
@@ -37,6 +29,15 @@ public class CommandHandler {
     private final int maxAttempts;
     private final long backoffMs;
 
+    /**
+     * Constructs a new CommandHandler.
+     *
+     * @param executor        the executor responsible for applying specific tool commands
+     * @param cabinetService  the service for cabinet validation
+     * @param employeeService the service for employee validation
+     * @param maxAttempts     the maximum number of retry attempts for concurrency conflicts
+     * @param backoffMs       the base backoff delay in milliseconds between retries
+     */
     public CommandHandler(ToolCommandExecutor executor,
                           CabinetService cabinetService,
                           EmployeeService employeeService,
@@ -50,19 +51,18 @@ public class CommandHandler {
     }
 
     /**
-     * Handles a cabinet close command, applying each tool's transition with
-     * bounded optimistic-concurrency retries.
+     * Handles a CabinetCloseCommand by validating prerequisites and delegating
+     * the reconciliation of each tool's status with retry logic.
      *
-     * @param command The command describing the closed cabinet and observed tools.
-     * @throws IllegalArgumentException      if the cabinet or employee is unknown.
-     * @throws ConcurrencyExhaustedException if any tool could not be applied
-     *                                       within {@code maxAttempts}.
+     * @param command the cabinet close command to handle
+     * @throws IllegalArgumentException      if the cabinet or employee does not exist
+     * @throws ConcurrencyExhaustedException if version conflicts persist after maximum retries
      */
     public void handle(CabinetCloseCommand command) {
         String cabinetId = command.cabinetId();
         CabinetCloseEventDTO eventDTO = command.eventDTO();
 
-        // Validate master-data references (classic CRUD entities).
+        
         if (!cabinetService.exists(cabinetId)) {
             throw new IllegalArgumentException("Cabinet not found: " + cabinetId);
         }
@@ -87,9 +87,12 @@ public class CommandHandler {
     }
 
     /**
-     * Applies one tool, retrying on version conflicts up to {@code maxAttempts}.
-     * Each attempt re-rehydrates and re-decides inside the executor's fresh
-     * transaction.
+     * Applies a tool status update, retrying in case of optimistic concurrency conflicts.
+     *
+     * @param cabinetId  the identifier of the cabinet
+     * @param employeeId the identifier of the employee
+     * @param toolStatus the status of the tool reported by the cabinet
+     * @throws AggregateConcurrencyException if conflicts persist after maximum attempts
      */
     private void applyWithRetry(String cabinetId, String employeeId, CabinetCloseEventDTO.ToolStatusDTO toolStatus) {
         for (int attempt = 1; ; attempt++) {
@@ -111,7 +114,11 @@ public class CommandHandler {
         }
     }
 
-    /** Small jittered backoff to avoid a thundering herd at shift change. */
+    /**
+     * Applies an exponential backoff delay with jitter before retrying an operation.
+     *
+     * @param attempt the current attempt number
+     */
     private void backoff(int attempt) {
         if (backoffMs <= 0) {
             return;

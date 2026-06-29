@@ -10,14 +10,9 @@ import lombok.Setter;
 
 import java.time.LocalDateTime;
 
+
 /**
- * Durable cursor of a read-model subscriber over an ordered event log.
- * <p>
- * Each projection (e.g. {@code "inventory"}, {@code "audit"}) owns one row that
- * records the global id of the last event it has successfully applied. The
- * subscriber advances this cursor in the same transaction as the projection
- * write, which is what makes the live projection crash-safe and
- * effectively-once relative to the read model.
+ * DB entity tracking the processing progress of event-sourced projections.
  */
 @Entity
 @Table(name = "projection_checkpoint")
@@ -26,22 +21,40 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 public class ProjectionCheckpoint {
 
-    /** Logical projection name (e.g. "inventory", "audit"). */
+    
+    /**
+     * Name of the projection being tracked.
+     */
     @Id
     @Column(name = "projection_name")
     private String projectionName;
 
-    /** Global id of the last event successfully applied (0 = none yet). */
+    
+    /**
+     * Sequence ID of the last successfully processed event.
+     */
     @Column(nullable = false)
     private long lastEventId;
 
-    /** Consecutive failures on the current head event (for retry/dead-letter). */
+    
+    /**
+     * Number of processing failures encountered.
+     */
     @Column(nullable = false)
     private int failureCount;
 
+    /**
+     * Timestamp of the last checkpoint update.
+     */
     @Column(nullable = false)
     private LocalDateTime updatedAt;
 
+    /**
+     * Initializes a projection checkpoint.
+     *
+     * @param projectionName Identifier of the projection
+     * @param lastEventId ID of the last successfully processed event
+     */
     public ProjectionCheckpoint(String projectionName, long lastEventId) {
         this.projectionName = projectionName;
         this.lastEventId = lastEventId;

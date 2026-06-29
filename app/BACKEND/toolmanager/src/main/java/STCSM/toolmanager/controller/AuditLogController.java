@@ -7,9 +7,9 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+
 /**
- * Read endpoint for querying the administrative actions log.
- * All methods are GET — this controller is strictly read-only.
+ * Controller exposing endpoints for retrieving audit log entries.
  */
 @RestController
 @RequestMapping("/audit-logs")
@@ -17,25 +17,33 @@ public class AuditLogController {
 
     private final AuditLogService auditLogService;
 
+    /**
+     * Constructs the controller.
+     *
+     * @param auditLogService the service providing audit log retrieval logic
+     */
     public AuditLogController(AuditLogService auditLogService) {
         this.auditLogService = auditLogService;
     }
 
+    
     /**
-     * Returns all audit logs, from newest to oldest.
+     * Retrieves all available audit logs.
      *
-     * @return A list of all audit logs.
+     * @return list of audit log entities
      */
     @GetMapping
     public List<AuditLog> getAll() {
         return auditLogService.getAll();
     }
 
+    
     /**
-     * Returns the complete history of actions on a specific entity.
-     * @param entityType The type of the entity.
-     * @param entityId The ID of the entity.
-     * @return A list of audit logs for the specified entity.
+     * Retrieves audit logs for a specific entity type and ID.
+     *
+     * @param entityType the type of the entity
+     * @param entityId the unique identifier of the entity
+     * @return ResponseEntity containing the audit logs or HTTP 404 if none exist
      */
     @GetMapping("/{entityType}/{entityId}")
     public ResponseEntity<List<AuditLog>> getByEntity(

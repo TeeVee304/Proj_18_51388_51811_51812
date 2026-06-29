@@ -1,4 +1,4 @@
-// ToolController.java
+
 package STCSM.toolmanager.controller;
 
 import STCSM.toolmanager.model.Tool;
@@ -8,8 +8,10 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
+
 /**
- * Controller for managing tools.
+ * REST Controller for managing Tool entities.
+ * Exposes endpoints for CRUD operations.
  */
 @RestController
 @RequestMapping("/tools")
@@ -17,13 +19,21 @@ public class ToolController {
 
     private final ToolService toolService;
 
+    /**
+     * Constructs a new ToolController.
+     *
+     * @param toolService the service handling tool operations
+     */
     public ToolController(ToolService toolService) {
         this.toolService = toolService;
     }
 
+    
     /**
-     * Gets all tools.
-     * @return List of all tools.
+     * Retrieves all tools.
+     * Accessible by TECHNICIAN, SUPERVISOR, and ADMIN roles.
+     *
+     * @return a list of all tools
      */
     @GetMapping
     @PreAuthorize("hasAnyRole('TECHNICIAN','SUPERVISOR','ADMIN')")
@@ -31,10 +41,13 @@ public class ToolController {
         return toolService.getAll();
     }
 
+    
     /**
-     * Gets a tool by ID.
-     * @param id The tool ID.
-     * @return The tool data.
+     * Retrieves a tool by its ID.
+     * Accessible by TECHNICIAN, SUPERVISOR, and ADMIN roles.
+     *
+     * @param id the ID of the tool
+     * @return a ResponseEntity containing the tool
      */
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('TECHNICIAN','SUPERVISOR','ADMIN')")
@@ -42,10 +55,13 @@ public class ToolController {
         return ResponseEntity.ok(toolService.getById(id));
     }
 
+    
     /**
      * Creates a new tool.
-     * @param tool The tool to create.
-     * @return The created tool.
+     * Accessible by SUPERVISOR and ADMIN roles.
+     *
+     * @param tool the tool to create
+     * @return the created tool
      */
     @PostMapping
     @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN')")
@@ -53,11 +69,14 @@ public class ToolController {
         return toolService.create(tool);
     }
 
+    
     /**
      * Updates an existing tool.
-     * @param id The tool ID.
-     * @param updated The updated tool data.
-     * @return The updated tool.
+     * Accessible by SUPERVISOR and ADMIN roles.
+     *
+     * @param id the ID of the tool to update
+     * @param updated the updated tool data
+     * @return a ResponseEntity containing the updated tool
      */
     @PutMapping("/{id}")
     @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN')")
@@ -65,10 +84,13 @@ public class ToolController {
         return ResponseEntity.ok(toolService.update(id, updated));
     }
 
+    
     /**
-     * Deletes a tool by ID.
-     * @param id The tool ID.
-     * @return No content.
+     * Deletes a tool by its ID.
+     * Accessible by SUPERVISOR and ADMIN roles.
+     *
+     * @param id the ID of the tool to delete
+     * @return a ResponseEntity with no content upon successful deletion
      */
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN')")

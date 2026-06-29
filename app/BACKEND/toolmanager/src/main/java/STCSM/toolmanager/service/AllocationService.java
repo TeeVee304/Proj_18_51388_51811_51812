@@ -18,7 +18,11 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/** Service for managing tool allocations to cabinets. */
+
+/**
+ * Service encapsulating business rules for tool allocations.
+ * Manages the allocation and deallocation of tools to and from cabinets.
+ */
 @Service
 @RequiredArgsConstructor
 public class AllocationService {
@@ -31,9 +35,21 @@ public class AllocationService {
     private final JsonPayloadSerializer jsonPayloadSerializer;
     private final org.springframework.messaging.simp.SimpMessagingTemplate messagingTemplate;
 
+    /**
+     * Internal record representing the payload of an allocation outbox event.
+     */
     private record AllocationPayload(String toolId, String cabinetId, LocalDateTime entryDate, LocalDateTime exitDate) {}
 
-    /** Allocates a tool to a cabinet. */
+    /**
+     * Allocates a tool to a specific cabinet.
+     * Ensures the tool is not already allocated before proceeding.
+     *
+     * @param toolId    the ID of the tool to allocate
+     * @param cabinetId the ID of the cabinet
+     * @return the saved Allocation entity
+     * @throws EntityNotFoundException if the tool or cabinet is not found
+     * @throws IllegalStateException   if the tool is already allocated
+     */
     @Transactional
     public Allocation allocate(String toolId, String cabinetId) {
         Tool tool = toolRepository.findById(toolId)
@@ -46,6 +62,7 @@ public class AllocationService {
             throw new IllegalStateException("Tool is already allocated to a cabinet");
         }
 
+        // Initialize the composite ID for the new allocation
         AllocationID id = new AllocationID();
         id.setToolId(toolId);
         id.setCabinetId(cabinetId);
@@ -67,7 +84,13 @@ public class AllocationService {
         return saved;
     }
 
-    /** Retrieves the tools currently allocated to a cabinet. */
+    /**
+     * Retrieves a list of all tools currently allocated to a specific cabinet.
+     *
+     * @param cabinetId the ID of the cabinet
+     * @return a list of active tools in the cabinet
+     * @throws EntityNotFoundException if the cabinet is not found
+     */
     public List<Tool> getToolsInCabinet(String cabinetId) {
         if (!cabinetRepository.existsById(cabinetId)) {
             throw new EntityNotFoundException("Cabinet not found: " + cabinetId);
@@ -77,7 +100,14 @@ public class AllocationService {
         return active.stream().map(Allocation::getTool).toList();
     }
 
-    /** Removes the allocation of a tool from a cabinet. */
+    /**
+     * Deallocates a tool from a specific cabinet by setting its exit date.
+     *
+     * @param toolId    the ID of the tool to deallocate
+     * @param cabinetId the ID of the cabinet
+     * @throws EntityNotFoundException if no active allocation is found for the tool
+     * @throws IllegalStateException   if the tool is allocated to a different cabinet
+     */
     @Transactional
     public void deallocate(String toolId, String cabinetId) {
         Allocation allocation = allocationRepository.findActiveAllocationByToolId(toolId)

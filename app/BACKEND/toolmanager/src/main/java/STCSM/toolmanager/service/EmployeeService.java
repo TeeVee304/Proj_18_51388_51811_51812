@@ -17,7 +17,11 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/** Service for managing employees. */
+
+/**
+ * Service encapsulating business rules for employee management.
+ * Handles employee creation, updating, deletion, and clearance checks.
+ */
 @Service
 @RequiredArgsConstructor
 public class EmployeeService {
@@ -30,23 +34,44 @@ public class EmployeeService {
     private final PasswordEncoder passwordEncoder;
     private final org.springframework.messaging.simp.SimpMessagingTemplate messagingTemplate;
 
-    /** Retrieves all employees. */
+    /**
+     * Retrieves all employees.
+     *
+     * @return a list of all employees
+     */
     public List<Employee> getAll() {
         return employeeRepository.findAll();
     }
 
-    /** Retrieves an employee by ID. */
+    /**
+     * Retrieves an employee by their ID.
+     *
+     * @param id the employee ID
+     * @return the Employee entity
+     * @throws EntityNotFoundException if the employee is not found
+     */
     public Employee getById(String id) {
         return employeeRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Employee not found with id: " + id));
     }
 
-    /** Checks if an employee exists by ID. */
+    /**
+     * Checks if an employee exists by their ID.
+     *
+     * @param id the employee ID
+     * @return true if the employee exists, false otherwise
+     */
     public boolean exists(String id) {
         return employeeRepository.existsById(id);
     }
 
-    /** Creates a new employee. */
+    /**
+     * Creates a new employee with a generated username and default password.
+     *
+     * @param req the employee creation request
+     * @return the newly created Employee entity
+     * @throws IllegalStateException if the generated username is already taken
+     */
     @Transactional
     public Employee create(CreateEmployeeRequest req) {
         Employee employee = new Employee();
@@ -54,6 +79,7 @@ public class EmployeeService {
         employee.setFirstName(req.firstName());
         employee.setLastName(req.lastName());
         
+        // Generate a standard TAP email based on first and last name
         String generatedUsername = req.firstName().trim().toLowerCase() + "." + req.lastName().trim().toLowerCase() + "@tap.pt";
         if (employeeRepository.existsByUsername(generatedUsername)) {
             throw new IllegalStateException(
@@ -76,7 +102,15 @@ public class EmployeeService {
         return saved;
     }
 
-    /** Updates an existing employee. */
+    /**
+     * Updates an existing employee's details.
+     * Optionally updates the password if provided.
+     *
+     * @param id  the employee ID
+     * @param req the update request containing new details
+     * @return the updated Employee entity
+     * @throws EntityNotFoundException if the employee is not found
+     */
     @Transactional
     public Employee update(String id, UpdateEmployeeRequest req) {
         Employee employee = employeeRepository.findById(id)
@@ -100,7 +134,12 @@ public class EmployeeService {
         return saved;
     }
 
-    /** Marks an employee as deleted. */
+    /**
+     * Soft deletes an employee by setting their deletedAt timestamp.
+     *
+     * @param id the employee ID
+     * @throws EntityNotFoundException if the employee is not found
+     */
     @Transactional
     public void delete(String id) {
         Employee employee = employeeRepository.findById(id)
@@ -114,7 +153,13 @@ public class EmployeeService {
         messagingTemplate.convertAndSend("/topic/updates", "EMPLOYEE_DELETED");
     }
 
-    /** Checks if an employee has pending tool returns. */
+    /**
+     * Checks if an employee is clear to exit, meaning they have no outstanding open tool loans.
+     *
+     * @param id the employee ID
+     * @return a DTO indicating clearance status and any pending returns
+     * @throws EntityNotFoundException if the employee is not found
+     */
     public EmployeeClearanceDTO checkExitClearance(String id) {
         if (!employeeRepository.existsById(id)) {
             throw new EntityNotFoundException("Employee not found with id: " + id);

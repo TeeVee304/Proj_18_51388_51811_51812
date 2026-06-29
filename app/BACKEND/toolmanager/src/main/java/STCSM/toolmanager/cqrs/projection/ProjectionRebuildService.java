@@ -14,13 +14,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * Rebuilds the inventory read model by replaying the entire Event Store through
- * the same {@link ToolEventDispatcher} that the live subscriber uses — so a
- * rebuilt read model is identical to the live-projected one.
- * <p>
- * After replaying, it fast-forwards the live projection's checkpoint to the last
- * replayed id, so the {@code InventoryProjectionDispatcher} resumes exactly
- * where the rebuild ended instead of reprocessing history.
+ * Service responsible for rebuilding read models by replaying all historical events.
  */
 @Service
 public class ProjectionRebuildService {
@@ -32,6 +26,14 @@ public class ProjectionRebuildService {
     private final LoanRepository loanRepository;
     private final ProjectionCheckpointRepository checkpointRepository;
 
+    /**
+     * Constructs a new ProjectionRebuildService.
+     *
+     * @param eventStore           the repository to read past domain events
+     * @param toolEventDispatcher  the dispatcher to process tool-related events
+     * @param loanRepository       the repository for loan read models
+     * @param checkpointRepository the repository for managing projection checkpoints
+     */
     public ProjectionRebuildService(EventStoreRepository eventStore,
                                     ToolEventDispatcher toolEventDispatcher,
                                     LoanRepository loanRepository,
@@ -43,10 +45,9 @@ public class ProjectionRebuildService {
     }
 
     /**
-     * Wipes and rebuilds the inventory read model from the full event history,
-     * then realigns the live checkpoint.
+     * Rebuilds the read model by wiping existing records and replaying the event store.
      *
-     * @return A summary of how many events were read and the new checkpoint.
+     * @return a result object containing the number of events replayed and the final checkpoint
      */
     @Transactional
     public RebuildResult rebuild() {
@@ -60,7 +61,7 @@ public class ProjectionRebuildService {
             lastId = de.getId();
         }
 
-        // Fast-forward the live subscriber so it resumes after the replayed range.
+        
         ProjectionCheckpoint cp = checkpointRepository.findById(InventoryProjectionDispatcher.PROJECTION)
                 .orElseGet(() -> new ProjectionCheckpoint(InventoryProjectionDispatcher.PROJECTION, 0));
         cp.setLastEventId(lastId);
@@ -73,10 +74,10 @@ public class ProjectionRebuildService {
     }
 
     /**
-     * Summary of a rebuild run.
+     * Record containing the result of a projection rebuild operation.
      *
-     * @param eventsReplayed Total events scanned from the store and dispatched.
-     * @param checkpoint     The id the live checkpoint was set to.
+     * @param eventsReplayed the total number of events applied
+     * @param checkpoint     the final event ID checkpoint
      */
     public record RebuildResult(long eventsReplayed, long checkpoint) {}
 }

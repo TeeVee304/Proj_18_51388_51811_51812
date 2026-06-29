@@ -10,7 +10,10 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/** Service for monitoring cabinet connectivity heartbeats. */
+/**
+ * Service encapsulating business rules for monitoring cabinet health.
+ * Regularly checks for active heartbeats and updates cabinet network status.
+ */
 @Service
 public class HeartbeatService {
 
@@ -21,14 +24,17 @@ public class HeartbeatService {
         this.cabinetRepository = cabinetRepository;
     }
 
-    /** Periodically checks cabinet connectivity status. */
+    /**
+     * Periodically checks the heartbeat of all cabinets.
+     * Marks cabinets as offline if they miss the heartbeat threshold.
+     */
     @Scheduled(fixedRate = 10000)
     public void checkCabinetStatus() {
         LocalDateTime threshold = LocalDateTime.now().minusSeconds(30);
         List<Cabinet> cabinets = cabinetRepository.findAll();
 
         for (Cabinet cabinet : cabinets) {
-            // Only update if it's currently online
+            // Evaluates only cabinets currently marked as online
             if (cabinet.getNetworkStatus() == Cabinet.NetworkStatus.ONLINE) {
                 if (cabinet.getLastHeartbeat() == null || cabinet.getLastHeartbeat().isBefore(threshold)) {
                     cabinet.setNetworkStatus(Cabinet.NetworkStatus.OFFLINE);

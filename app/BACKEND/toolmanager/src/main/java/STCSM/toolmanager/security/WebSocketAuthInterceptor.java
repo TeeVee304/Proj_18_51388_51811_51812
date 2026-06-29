@@ -11,17 +11,34 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
+/**
+ * Interceptor for authenticating WebSocket connections using JWT tokens.
+ */
 @Component
 public class WebSocketAuthInterceptor implements ChannelInterceptor {
 
     private final JwtService jwtService;
     private final CustomUserDetailsService userDetailsService;
 
+    /**
+     * Constructs the WebSocketAuthInterceptor.
+     *
+     * @param jwtService the service for JWT validation
+     * @param userDetailsService the service to load user details
+     */
     public WebSocketAuthInterceptor(JwtService jwtService, CustomUserDetailsService userDetailsService) {
         this.jwtService = jwtService;
         this.userDetailsService = userDetailsService;
     }
 
+    /**
+     * Intercepts messages before they are sent to the channel.
+     * Validates JWT token on STOMP CONNECT events.
+     *
+     * @param message the message to send
+     * @param channel the target channel
+     * @return the intercepted message, or throws an exception if unauthorized
+     */
     @Override
     public Message<?> preSend(Message<?> message, MessageChannel channel) {
         StompHeaderAccessor accessor = MessageHeaderAccessor.getAccessor(message, StompHeaderAccessor.class);

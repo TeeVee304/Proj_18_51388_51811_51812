@@ -16,10 +16,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/**
- * Unit tests for the drain loop: process-until-idle, and stop-the-line +
- * failure recording when an event cannot be applied.
- */
+
 @ExtendWith(MockitoExtension.class)
 class ProjectionRunnerTest {
 
@@ -57,6 +54,6 @@ class ProjectionRunnerTest {
 
         assertFalse(applied);
         verify(tx).recordFailure(eq(NAME), eq(poison), anyString());
-        verify(tx, times(1)).applyNext(eq(NAME), any(), any()); // stopped after the failure
+        verify(tx, times(1)).applyNext(eq(NAME), any(), any()); 
     }
 }

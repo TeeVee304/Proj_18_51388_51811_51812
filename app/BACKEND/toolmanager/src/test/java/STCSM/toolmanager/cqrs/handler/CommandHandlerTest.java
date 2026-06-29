@@ -23,11 +23,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/**
- * Unit tests for the optimistic-concurrency retry orchestration: convergence on
- * retry, exhaustion → {@link ConcurrencyExhaustedException}, and sibling-tool
- * isolation (a conflict on one tool must not abort the others).
- */
+
 @ExtendWith(MockitoExtension.class)
 class CommandHandlerTest {
 
@@ -81,7 +77,7 @@ class CommandHandlerTest {
         mastersExist();
         when(executor.applyClose(any(), any(), any()))
                 .thenThrow(new AggregateConcurrencyException("T1", 2, new RuntimeException()))
-                .thenReturn(ToolCommandExecutor.Outcome.NOOP); // re-decide became a no-op
+                .thenReturn(ToolCommandExecutor.Outcome.NOOP); 
 
         handler.handle(command("T1"));
 
@@ -104,7 +100,7 @@ class CommandHandlerTest {
     @Test
     void siblingToolStillAppliedWhenAnotherConflicts() {
         mastersExist();
-        // T1 always conflicts (exhausts); T2 applies cleanly.
+        
         when(executor.applyClose(eq(CAB), eq(EMP), argThat(t -> "T1".equals(t.getToolId()))))
                 .thenThrow(new AggregateConcurrencyException("T1", 2, new RuntimeException()));
         when(executor.applyClose(eq(CAB), eq(EMP), argThat(t -> "T2".equals(t.getToolId()))))
@@ -114,7 +110,7 @@ class CommandHandlerTest {
                 assertThrows(ConcurrencyExhaustedException.class, () -> handler.handle(command("T1", "T2")));
 
         assertEquals(List.of("T1"), ex.getUnresolvedToolIds());
-        // T2 was still attempted despite T1's conflict.
+        
         verify(executor).applyClose(eq(CAB), eq(EMP), argThat(t -> "T2".equals(t.getToolId())));
     }
 

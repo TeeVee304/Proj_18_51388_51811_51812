@@ -8,21 +8,23 @@ import org.springframework.stereotype.Repository;
 import java.util.Optional;
 
 /**
- * Repository for the {@link OutboxEvent} log.
+ * Repository interface for managing OutboxEvent entities.
  */
 @Repository
 public interface OutboxEventRepository extends JpaRepository<OutboxEvent, Long> {
 
     /**
-     * Next outbox event strictly after the given id, in id order.
+     * Retrieves the first outbox event with an ID greater than the specified ID.
      *
-     * @param id The last applied global id.
-     * @return The next event, or empty if caught up.
+     * @param id Threshold event ID
+     * @return Optional containing the next outbox event
      */
     Optional<OutboxEvent> findFirstByIdGreaterThanOrderByIdAsc(Long id);
 
     /**
-     * @return The highest outbox id, if any.
+     * Retrieves the maximum outbox event ID currently in the store.
+     *
+     * @return Optional containing the highest ID
      */
     @Query("SELECT MAX(o.id) FROM OutboxEvent o")
     Optional<Long> findMaxId();

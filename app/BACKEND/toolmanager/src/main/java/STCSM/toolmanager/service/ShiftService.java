@@ -17,7 +17,10 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 
-/** Service for managing shifts. */
+/**
+ * Service encapsulating business rules for shifts.
+ * Manages the creation, deletion, and validation of employee shifts.
+ */
 @Service
 @RequiredArgsConstructor
 public class ShiftService {
@@ -31,12 +34,21 @@ public class ShiftService {
 
     private static final int TOLERANCE_MINUTES = 15;
 
-    /** Retrieves all shifts. */
+    /**
+     * Retrieves all configured shifts.
+     *
+     * @return a list of all shifts
+     */
     public List<Shift> getAll() {
         return shiftRepository.findAll();
     }
 
-    /** Creates a new shift. */
+    /**
+     * Creates a new shift.
+     *
+     * @param shift the shift entity to create
+     * @return the saved shift
+     */
     @Transactional
     public Shift create(Shift shift) {
         Shift saved = shiftRepository.save(shift);
@@ -48,7 +60,12 @@ public class ShiftService {
         return saved;
     }
 
-    /** Physically deletes a shift by ID. */
+    /**
+     * Deletes a shift by its ID.
+     *
+     * @param id the shift ID
+     * @throws EntityNotFoundException if the shift is not found
+     */
     @Transactional
     public void delete(Integer id) {
         Shift shift = shiftRepository.findById(id)
@@ -61,6 +78,13 @@ public class ShiftService {
         messagingTemplate.convertAndSend("/topic/updates", "SHIFT_DELETED");
     }
 
+    /**
+     * Verifies if an employee is currently in an active shift, accounting for a tolerance window.
+     *
+     * @param employeeId the employee ID
+     * @param now        the current time to check against
+     * @return true if the employee is in an active shift, false otherwise
+     */
     @Transactional(readOnly = true)
     public boolean isEmployeeInActiveShift(String employeeId, LocalDateTime now) {
         LocalDate today = now.toLocalDate();
@@ -76,14 +100,14 @@ public class ShiftService {
             LocalTime startTime = schedule.getShift().getStartTime();
             LocalTime endTime = schedule.getShift().getEndTime();
 
-            // Calculate tolerant times
+            // Calculate tolerant start and end times
             LocalTime tolerantStartTime = startTime.minusMinutes(TOLERANCE_MINUTES);
             LocalTime tolerantEndTime = endTime.plusMinutes(TOLERANCE_MINUTES);
 
-            boolean isNightShift = endTime.isBefore(startTime); // e.g., 23:00 to 07:00
+            boolean isNightShift = endTime.isBefore(startTime); 
             
             if (isNightShift) {
-                // For night shift crossing midnight
+                // Night shift spans across midnight
                 if (currentTime.isAfter(tolerantStartTime) || currentTime.isBefore(tolerantEndTime)) {
                     return true;
                 }

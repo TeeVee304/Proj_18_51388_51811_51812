@@ -7,32 +7,35 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 
+
 /**
- * Service for logging security-related audit events.
+ * Service responsible for recording security-related audit logs.
  */
 @Service
 public class AuditService {
 
     private final SecurityAuditLogRepository repository;
 
+    
     /**
      * Constructs the AuditService.
      *
-     * @param repository The repository to store audit logs.
+     * @param repository the repository for persisting security audit logs
      */
     public AuditService(SecurityAuditLogRepository repository) {
         this.repository = repository;
     }
 
+    
     /**
-     * Logs a security audit event.
+     * Logs a security action into the audit trail.
      *
-     * @param actor The user or system performing the action.
-     * @param action The action being performed.
-     * @param resource The resource being accessed or modified.
-     * @param status The outcome of the action (e.g., SUCCESS, FAILURE).
-     * @param details Additional context or details about the event.
-     * @param request The HTTP request associated with the event.
+     * @param actor the entity performing the action
+     * @param action the action performed
+     * @param resource the resource affected
+     * @param status the outcome status of the action
+     * @param details additional details about the action
+     * @param request the HTTP request context for extracting IP address
      */
     public void log(String actor, String action, String resource, String status, String details, HttpServletRequest request) {
         SecurityAuditLog entry = SecurityAuditLog.builder()

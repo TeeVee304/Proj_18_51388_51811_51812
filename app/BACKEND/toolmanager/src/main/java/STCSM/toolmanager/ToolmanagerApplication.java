@@ -4,9 +4,9 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.annotation.EnableScheduling;
-
 /**
- * Main application class for the Toolmanager service.
+ * Main application class for the Tool Manager Spring Boot backend.
+ * Enables asynchronous execution and task scheduling.
  */
 @SpringBootApplication
 @EnableAsync
@@ -14,9 +14,9 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 public class ToolmanagerApplication {
 
 	/**
-	 * Main method to start the Spring Boot application.
+	 * Application entry point.
 	 *
-	 * @param args Command line arguments.
+	 * @param args command-line arguments.
 	 */
 	public static void main(String[] args) {
 		SpringApplication.run(ToolmanagerApplication.class, args);

@@ -5,7 +5,12 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 /**
- * Data transfer object for updating a cabinet.
+ * DTO containing data required to update an existing cabinet.
+ *
+ * @param location Physical deployment location
+ * @param macAddress Cabinet's network MAC address
+ * @param capacity Maximum number of tool slots
+ * @param ipAddress Assigned network IP address
  */
 public record UpdateCabinetRequest(
     @NotBlank(message = "Location is required") String location,

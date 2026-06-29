@@ -3,34 +3,31 @@ package STCSM.toolmanager.cqrs.projection;
 import java.util.Optional;
 
 /**
- * Abstraction over an append-only, globally-ordered event log that a
- * checkpointed subscriber can stream.
- * <p>
- * Both the operational Event Store ({@code domain_event}) and the audit outbox
- * ({@code outbox_event}) implement this, so a single projection runtime can
- * drive every read model.
+ * Interface defining a readable log of domain events for projection consumption.
  */
 public interface EventLog {
 
     /**
-     * Returns the next event strictly after the given global id, if any.
+     * Retrieves the first logged event that occurred after the given event ID.
      *
-     * @param afterId The last applied global id (0 to start from the beginning).
-     * @return The next event in id order, or empty if the log is caught up.
+     * @param afterId the ID after which to search
+     * @return an optional containing the next event, or empty if none exist
      */
     Optional<LoggedEvent> findFirstAfter(long afterId);
 
     /**
-     * @return the highest global id currently in the log (0 if empty).
+     * Retrieves the maximum event ID currently present in the log.
+     *
+     * @return the highest event ID, or 0 if empty
      */
     long maxId();
 
     /**
-     * Minimal, storage-agnostic view of a persisted event.
+     * Represents a serialized event loaded from the log.
      *
-     * @param id        Global, monotonically increasing log id.
-     * @param eventType Type discriminator used to deserialize the payload.
-     * @param payload   JSON payload.
+     * @param id        the unique sequential ID of the event
+     * @param eventType the type name of the event
+     * @param payload   the JSON serialized payload
      */
     record LoggedEvent(long id, String eventType, String payload) {}
 }

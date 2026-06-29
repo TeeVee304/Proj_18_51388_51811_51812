@@ -9,32 +9,32 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Repository interface for managing {@link Loan} entities.
+ * Repository interface for managing tool loans.
  */
 public interface LoanRepository extends JpaRepository<Loan, LoanID> {
 
     /**
-     * Finds an open loan for a specific tool.
+     * Finds an active loan for a specific tool.
      *
-     * @param toolId The ID of the tool.
-     * @return The open loan for the tool, if present.
+     * @param toolId Identifier of the tool
+     * @return Optional containing the loan if open
      */
     @Query("SELECT l FROM Loan l WHERE l.id.toolId = :toolId AND l.returnDate IS NULL")
     Optional<Loan> findOpenLoanByToolId(@Param("toolId") String toolId);
 
     /**
-     * Finds all open loans for a specific employee.
+     * Finds all active loans for a specific employee.
      *
-     * @param employeeId The ID of the employee.
-     * @return A list of open loans for the employee.
+     * @param employeeId Identifier of the employee
+     * @return List of open loans
      */
     @Query("SELECT l FROM Loan l WHERE l.id.employeeId = :employeeId AND l.returnDate IS NULL")
     List<Loan> findOpenLoansByEmployeeId(@Param("employeeId") String employeeId);
 
     /**
-     * Finds all currently open loans.
+     * Finds all currently active loans in the system.
      *
-     * @return A list of all open loans.
+     * @return List of all open loans
      */
     @Query("SELECT l FROM Loan l WHERE l.returnDate IS NULL")
     List<Loan> findAllOpenLoans();

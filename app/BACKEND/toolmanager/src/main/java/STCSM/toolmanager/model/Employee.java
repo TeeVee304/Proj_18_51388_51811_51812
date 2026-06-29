@@ -5,8 +5,9 @@ import lombok.Data;
 import org.hibernate.annotations.SQLRestriction;
 import java.time.LocalDateTime;
 
+
 /**
- * Represents an employee in the system.
+ * DB entity modeling a system user or staff member.
  */
 @Data
 @Entity
@@ -14,34 +15,58 @@ import java.time.LocalDateTime;
 @SQLRestriction("deleted_at IS NULL")
 public class Employee {
 
+    /**
+     * Unique identifier for the employee.
+     */
     @Id
     private String id;
 
+    /**
+     * First name of the employee.
+     */
     @Column(nullable = false)
     private String firstName;
 
+    /**
+     * Last name of the employee.
+     */
     @Column(nullable = false)
     private String lastName;
 
+    /**
+     * Unique login username.
+     */
     @Column(unique = true)
     private String username;
 
+    /**
+     * Encrypted login password.
+     */
     @Column
     private String password;
 
+    /**
+     * Assigned role determining system permissions.
+     */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Role role;
 
+    /**
+     * Flag indicating if the employee's access is suspended.
+     */
     @Column(nullable = false)
     private Boolean suspended;
 
+    
     /**
-     * Filled in at the time of a logical removal (soft delete).
-     * NULL indicates that the employee is active in the system.
+     * Timestamp indicating when the employee was soft-deleted.
      */
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
 
+    /**
+     * Defines access and privilege levels for an employee.
+     */
     public enum Role { TECHNICIAN, SUPERVISOR, ADMIN }
 }

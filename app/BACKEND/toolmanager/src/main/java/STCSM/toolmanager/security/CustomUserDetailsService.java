@@ -11,30 +11,32 @@ import org.springframework.stereotype.Service;
 
 import java.util.Collections;
 
+
 /**
- * Loads users from the employee table in the DB.
- * Only ADMIN role can login to the dashboard interface.
+ * Service that loads user-specific data during authentication.
  */
 @Service
 public class CustomUserDetailsService implements UserDetailsService {
 
     private final EmployeeRepository repository;
 
+    
     /**
      * Constructs the CustomUserDetailsService.
      *
-     * @param repository The employee repository.
+     * @param repository the employee repository
      */
     public CustomUserDetailsService(EmployeeRepository repository) {
         this.repository = repository;
     }
 
+    
     /**
-     * Loads a user by their username.
+     * Loads a user's details given their username.
      *
-     * @param username The username to load.
-     * @return The user details.
-     * @throws UsernameNotFoundException If the user is not found or cannot login.
+     * @param username the username identifying the user
+     * @return UserDetails containing the user's credentials and authorities
+     * @throws UsernameNotFoundException if the user cannot be found, is suspended, or has no password
      */
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {

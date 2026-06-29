@@ -9,21 +9,16 @@ import org.springframework.stereotype.Repository;
 import java.util.Optional;
 
 /**
- * Repository for {@link ProjectionCheckpoint} cursors.
+ * Repository interface for managing ProjectionCheckpoint entities.
  */
 @Repository
 public interface ProjectionCheckpointRepository extends JpaRepository<ProjectionCheckpoint, String> {
 
     /**
-     * Acquires the checkpoint row for exclusive processing.
-     * <p>
-     * Uses {@code FOR UPDATE SKIP LOCKED} so that, if another poller (or another
-     * application instance) is already processing this projection, the query
-     * returns no row instead of blocking — the caller simply backs off until the
-     * next tick. This guarantees a single active processor per projection.
+     * Retrieves and locks a projection checkpoint for exclusive processing.
      *
-     * @param name The projection name.
-     * @return The locked checkpoint, or empty if currently held elsewhere.
+     * @param name Name of the projection
+     * @return Optional containing the locked checkpoint if found
      */
     @Query(value = "SELECT * FROM projection_checkpoint c WHERE c.projection_name = :name FOR UPDATE SKIP LOCKED",
             nativeQuery = true)

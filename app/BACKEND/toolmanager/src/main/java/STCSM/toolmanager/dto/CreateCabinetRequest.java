@@ -5,7 +5,13 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 /**
- * Data transfer object for creating a new cabinet.
+ * DTO containing data required to register a new cabinet.
+ *
+ * @param id Unique identifier to assign
+ * @param location Physical deployment location
+ * @param macAddress Cabinet's network MAC address
+ * @param capacity Maximum number of tool slots
+ * @param ipAddress Assigned network IP address
  */
 public record CreateCabinetRequest(
     @NotBlank(message = "ID is required") String id,

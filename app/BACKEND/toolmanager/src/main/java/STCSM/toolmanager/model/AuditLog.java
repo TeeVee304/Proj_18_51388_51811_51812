@@ -3,48 +3,77 @@ package STCSM.toolmanager.model;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
+
 /**
- * Represents an immutable audit log record.
+ * DB entity recording system-wide audit events and state changes.
  */
 @Entity
 @Table(name = "audit_log")
 public class AuditLog {
 
+    /**
+     * Primary key for the audit log entry.
+     */
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /** Action type, e.g.: TOOL_CREATED, CABINET_DELETED. */
+    
+    /**
+     * Type of action performed (e.g., CREATE, UPDATE, DELETE).
+     */
     @Column(nullable = false)
     private String actionType;
 
-    /** Name of the affected entity, e.g.: Tool, Cabinet, Employee. */
+    
+    /**
+     * Domain type of the targeted entity.
+     */
     @Column(nullable = false)
     private String entityType;
 
-    /** Identifier of the affected entity. */
+    
+    /**
+     * Identifier of the targeted entity.
+     */
     @Column(nullable = false)
     private String entityId;
 
+    
     /**
-     * JSON snapshot with the entity's main fields at the time of the action.
-     * Allows state reconstruction without querying master data tables.
+     * Serialized state or context data of the event.
      */
     @Column(nullable = false, columnDefinition = "TEXT")
     private String payload;
 
+    
     /**
-     * Identifier of the operator who triggered the action.
-     * Uses "system" while no authentication is configured.
+     * Identifier of the user or system that initiated the action.
      */
     @Column(nullable = false)
     private String performedBy;
 
+    /**
+     * Timestamp of when the event occurred.
+     */
     @Column(nullable = false)
     private LocalDateTime timestamp;
 
+    /**
+     * Default constructor for JPA.
+     */
     protected AuditLog() {}
 
+    /**
+     * Constructs a new audit log entry.
+     *
+     * @param actionType Operation performed
+     * @param entityType Target entity domain type
+     * @param entityId Target entity identifier
+     * @param payload Serialized state or context data
+     * @param performedBy User or system identifier initiating the action
+     * @param timestamp Event occurrence time
+     */
     public AuditLog(String actionType, String entityType, String entityId,
                     String payload, String performedBy, LocalDateTime timestamp) {
         this.actionType  = actionType;
@@ -55,13 +84,47 @@ public class AuditLog {
         this.timestamp   = timestamp;
     }
 
-    // --- Getters (read-only – immutable after creation) ---
+    
 
+    /**
+     * Retrieves the primary key.
+     * @return Audit log ID
+     */
     public Long getId()            { return id; }
+
+    /**
+     * Retrieves the operation type.
+     * @return Action type
+     */
     public String getActionType()  { return actionType; }
+
+    /**
+     * Retrieves the target entity type.
+     * @return Entity type
+     */
     public String getEntityType()  { return entityType; }
+
+    /**
+     * Retrieves the target entity identifier.
+     * @return Entity ID
+     */
     public String getEntityId()    { return entityId; }
+
+    /**
+     * Retrieves the serialized payload.
+     * @return Payload string
+     */
     public String getPayload()     { return payload; }
+
+    /**
+     * Retrieves the initiator of the action.
+     * @return User or system identifier
+     */
     public String getPerformedBy() { return performedBy; }
+
+    /**
+     * Retrieves the event timestamp.
+     * @return Event time
+     */
     public LocalDateTime getTimestamp() { return timestamp; }
 }

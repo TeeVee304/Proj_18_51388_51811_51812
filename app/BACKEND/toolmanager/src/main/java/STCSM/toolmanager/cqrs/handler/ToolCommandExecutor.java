@@ -13,14 +13,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * Applies a single tool's cabinet-close transition in its own transaction.
- * <p>
- * Kept as a separate bean so the {@code @Transactional} boundary is per tool
- * (a real proxy boundary, not self-invocation). This is what lets the
- * orchestrator retry a single tool on a version conflict without poisoning the
- * other tools in the same command — the previous single command-wide
- * transaction made catch-and-continue impossible (a collision marked the whole
- * transaction rollback-only).
+ * Executor responsible for applying specific tool-related domain commands
+ * within transactional boundaries, directly interacting with aggregates.
  */
 @Service
 public class ToolCommandExecutor {
@@ -29,31 +23,40 @@ public class ToolCommandExecutor {
 
     private final EventSourcedToolRepository toolAggregates;
 
+    /**
+     * Constructs a new ToolCommandExecutor.
+     *
+     * @param toolAggregates the repository for loading and saving tool aggregates
+     */
     public ToolCommandExecutor(EventSourcedToolRepository toolAggregates) {
         this.toolAggregates = toolAggregates;
     }
 
-    /** Result of applying one tool's transition. */
+    /**
+     * Represents the outcome of an aggregate command execution.
+     */
     public enum Outcome {
-        /** A transition event was appended. */
+        /**
+         * State was mutated and new events were appended.
+         */
         APPLIED,
-        /** State already consistent; nothing to do. */
+        /**
+         * The command resulted in no state change.
+         */
         NOOP,
-        /** Tool has no event stream (unknown to the event-sourced model). */
+        /**
+         * The target aggregate does not exist or has no prior events.
+         */
         UNREGISTERED
     }
 
     /**
-     * Rehydrates the tool, decides the transition, and appends the resulting
-     * event(s) — all in one transaction.
+     * Applies a cabinet close reconciliation to a specific tool aggregate.
      *
-     * @param cabinetId  Cabinet that emitted the close.
-     * @param employeeId Technician associated with the cycle.
-     * @param toolStatus Observed presence of the tool.
-     * @return The outcome of the attempt.
-     * @throws STCSM.toolmanager.cqrs.aggregate.AggregateConcurrencyException
-     *         if a concurrent writer advanced the stream first (rolls back; the
-     *         caller is expected to retry on fresh state).
+     * @param cabinetId  the identifier of the cabinet
+     * @param employeeId the identifier of the employee
+     * @param toolStatus the detected status of the tool
+     * @return the outcome of the operation
      */
     @Transactional
     public Outcome applyClose(String cabinetId, String employeeId, CabinetCloseEventDTO.ToolStatusDTO toolStatus) {
@@ -72,8 +75,8 @@ public class ToolCommandExecutor {
             return Outcome.NOOP;
         }
 
-        // Append at expectedVersion+1; a concurrent writer at the same version
-        // triggers AggregateConcurrencyException, rolling back this transaction.
+        
+        
         toolAggregates.save(toolId, tool.getVersion(), events);
         return Outcome.APPLIED;
     }

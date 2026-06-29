@@ -6,37 +6,37 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Maps the {@code eventType} string persisted in {@code domain_event} to the
- * concrete {@link DomainEventPayload} class, so events can be deserialized when
- * replaying an aggregate's history or rebuilding a projection.
- * <p>
- * The persisted type discriminator is the event's simple class name (e.g.
- * {@code "ToolWithdrawnEvent"}), matching how {@code EventSourcedToolRepository}
- * writes it. New event types must be registered here.
+ * Registry component responsible for maintaining the mapping between event type names
+ * and their corresponding domain event payload classes.
  */
 @Component
 public class EventTypeRegistry {
 
     private final Map<String, Class<? extends DomainEventPayload>> byName = new HashMap<>();
 
-    /** Registers all known event types. */
+    /**
+     * Constructs a new EventTypeRegistry and registers all known domain event payload types.
+     */
     public EventTypeRegistry() {
         register(ToolRegisteredEvent.class);
         register(ToolWithdrawnEvent.class);
         register(ToolReturnedEvent.class);
     }
 
+    /**
+     * Registers a single event payload type by its simple class name.
+     *
+     * @param type the class representing the domain event payload
+     */
     private void register(Class<? extends DomainEventPayload> type) {
         byName.put(type.getSimpleName(), type);
     }
 
     /**
-     * Resolves an event type name to its class, or {@code null} if unknown.
-     * Returning null lets the rebuild process safely skip event types that do
-     * not belong to a rebuildable aggregate.
+     * Resolves an event type name to its corresponding class.
      *
-     * @param eventType The persisted event type discriminator.
-     * @return The matching class, or {@code null} if not registered.
+     * @param eventType the name of the event type
+     * @return the corresponding domain event payload class, or null if unknown
      */
     public Class<? extends DomainEventPayload> resolveOrNull(String eventType) {
         return byName.get(eventType);

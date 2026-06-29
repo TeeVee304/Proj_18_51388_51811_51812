@@ -6,22 +6,30 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+
 /**
- * Controller for managing tool allocations to cabinets.
+ * Controller handling HTTP requests for allocating and deallocating tools to cabinets.
  */
 @RestController
 public class AllocationController {
 
     private final AllocationService allocationService;
 
+    /**
+     * Constructs the controller with the required allocation service.
+     *
+     * @param allocationService the service to handle allocation logic
+     */
     public AllocationController(AllocationService allocationService) {
         this.allocationService = allocationService;
     }
 
+    
     /**
      * Allocates a tool to a cabinet.
-     * @param request The allocation request details.
-     * @return The allocation details or error response.
+     *
+     * @param request the allocation details containing toolId and cabinetId
+     * @return ResponseEntity with the allocated data or an error message
      */
     @PostMapping("/allocations")
     @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN')")
@@ -36,11 +44,13 @@ public class AllocationController {
         }
     }
 
+    
     /**
-     * Removes an active allocation for a tool in a cabinet.
-     * @param toolId The ID of the tool.
-     * @param cabinetId The ID of the cabinet.
-     * @return Success or error response.
+     * Deallocates a tool from a cabinet.
+     *
+     * @param toolId the ID of the tool to deallocate
+     * @param cabinetId the ID of the cabinet from which the tool is removed
+     * @return ResponseEntity indicating success or containing an error message
      */
     @DeleteMapping("/allocations/{toolId}/{cabinetId}")
     @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN')")

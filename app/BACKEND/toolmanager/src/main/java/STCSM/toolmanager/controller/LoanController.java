@@ -6,8 +6,10 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+
 /**
- * Controller for managing tool loans.
+ * REST Controller for managing Loan entities.
+ * Exposes endpoints for retrieving loans.
  */
 @RestController
 @RequestMapping("/loans")
@@ -15,20 +17,29 @@ public class LoanController {
 
     private final LoanService loanService;
 
+    /**
+     * Constructs a new LoanController.
+     *
+     * @param loanService the service handling loan operations
+     */
     public LoanController(LoanService loanService) {
         this.loanService = loanService;
     }
 
+    
     /**
-     * Gets all loans.
-     * @return List of all loans.
+     * Retrieves all loans.
+     *
+     * @return a list of all loans
      */
     @GetMapping
     public List<Loan> getAll() { return loanService.getAll(); }
 
+    
     /**
-     * Gets open loans that have not been returned.
-     * @return List of open loans.
+     * Retrieves all currently open loans.
+     *
+     * @return a list of open loans
      */
     @GetMapping("/open")
     public List<Loan> getOpenLoans() { return loanService.getOpenLoans(); }

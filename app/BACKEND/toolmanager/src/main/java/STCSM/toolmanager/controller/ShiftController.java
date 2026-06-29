@@ -7,8 +7,10 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
+
 /**
- * Controller for managing employee shifts.
+ * REST Controller for managing Shift entities.
+ * Exposes endpoints for retrieving, creating, and deleting shifts.
  */
 @RestController
 @RequestMapping("/shifts")
@@ -16,13 +18,21 @@ public class ShiftController {
 
     private final ShiftService shiftService;
 
+    /**
+     * Constructs a new ShiftController.
+     *
+     * @param shiftService the service handling shift operations
+     */
     public ShiftController(ShiftService shiftService) {
         this.shiftService = shiftService;
     }
 
+    
     /**
-     * Gets all shifts.
-     * @return List of all shifts.
+     * Retrieves all shifts.
+     * Accessible by TECHNICIAN, SUPERVISOR, and ADMIN roles.
+     *
+     * @return a list of all shifts
      */
     @GetMapping
     @PreAuthorize("hasAnyRole('TECHNICIAN','SUPERVISOR','ADMIN')")
@@ -30,10 +40,13 @@ public class ShiftController {
         return shiftService.getAll();
     }
 
+    
     /**
      * Creates a new shift.
-     * @param shift The shift to create.
-     * @return The created shift.
+     * Accessible by SUPERVISOR and ADMIN roles.
+     *
+     * @param shift the shift to create
+     * @return the created shift
      */
     @PostMapping
     @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN')")
@@ -41,10 +54,13 @@ public class ShiftController {
         return shiftService.create(shift);
     }
 
+    
     /**
-     * Deletes a shift by ID.
-     * @param id The shift ID.
-     * @return No content.
+     * Deletes a shift by its ID.
+     * Accessible by SUPERVISOR and ADMIN roles.
+     *
+     * @param id the ID of the shift to delete
+     * @return a ResponseEntity with no content upon successful deletion
      */
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN')")

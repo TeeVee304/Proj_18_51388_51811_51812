@@ -9,10 +9,9 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
+
 /**
- * Initializer executed on application startup.
- * <p>
- * Ensures the existence of the default administration account with secure credentials for initial panel access.
+ * Application runner responsible for initializing essential data on startup.
  */
 @Component
 public class DataInitializer implements ApplicationRunner {
@@ -22,21 +21,24 @@ public class DataInitializer implements ApplicationRunner {
     private final EmployeeRepository repository;
     private final PasswordEncoder passwordEncoder;
 
+    
     /**
      * Constructs the DataInitializer.
      *
-     * @param repository The employee repository.
-     * @param passwordEncoder The password encoder.
+     * @param repository the employee repository
+     * @param passwordEncoder the encoder used for hashing passwords
      */
     public DataInitializer(EmployeeRepository repository, PasswordEncoder passwordEncoder) {
         this.repository = repository;
         this.passwordEncoder = passwordEncoder;
     }
 
+    
     /**
-     * Executes the initialization logic on application startup.
+     * Executes logic after the application context is loaded.
+     * Ensures an admin user exists and sets default passwords for users missing them.
      *
-     * @param args Application arguments.
+     * @param args incoming application arguments
      */
     @Override
     public void run(ApplicationArguments args) {
@@ -61,7 +63,7 @@ public class DataInitializer implements ApplicationRunner {
         repository.save(admin);
         log.info("Default admin credentials configured successfully.");
 
-        // Set default password for any seeded accounts that lack one
+        
         repository.findAll().stream()
             .filter(e -> e.getPassword() == null || e.getPassword().isEmpty())
             .forEach(e -> {

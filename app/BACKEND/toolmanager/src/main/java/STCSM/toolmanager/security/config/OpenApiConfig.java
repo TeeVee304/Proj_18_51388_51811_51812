@@ -7,16 +7,18 @@ import io.swagger.v3.oas.models.info.Info;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+
 /**
- * Configuration for OpenAPI (Swagger) documentation.
+ * Configuration for OpenAPI/Swagger documentation.
  */
 @Configuration
 public class OpenApiConfig {
 
+    
     /**
-     * Configures the OpenAPI instance with security schemes.
+     * Configures the OpenAPI bean with security definitions and API metadata.
      *
-     * @return The OpenAPI configuration.
+     * @return the configured OpenAPI instance
      */
     @Bean
     public OpenAPI customOpenAPI() {

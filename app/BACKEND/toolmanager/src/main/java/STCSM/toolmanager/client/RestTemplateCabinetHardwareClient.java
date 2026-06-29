@@ -10,8 +10,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
 
+
 /**
- * Implementation of CabinetHardwareClient using RestTemplate.
+ * REST-based implementation of the {@link CabinetHardwareClient}.
+ * Uses RestTemplate to send HTTP requests to the cabinet hardware to perform lock and unlock operations.
  */
 @Component
 public class RestTemplateCabinetHardwareClient implements CabinetHardwareClient {
@@ -19,15 +21,19 @@ public class RestTemplateCabinetHardwareClient implements CabinetHardwareClient 
     private static final Logger log = LoggerFactory.getLogger(RestTemplateCabinetHardwareClient.class);
     private final RestTemplate restTemplate;
 
+    /**
+     * Constructs a new RestTemplateCabinetHardwareClient and initializes the RestTemplate.
+     */
     public RestTemplateCabinetHardwareClient() {
         this.restTemplate = new RestTemplate();
     }
 
     /**
-     * Sends a lock command to the cabinet hardware.
-     * @param ipAddress The IP address of the hardware.
-     * @param cabinetId The ID of the cabinet.
-     * @return The result of the lock command.
+     * Sends an HTTP PUT request to lock the cabinet.
+     *
+     * @param ipAddress the IP address of the cabinet
+     * @param cabinetId the ID of the cabinet
+     * @return a status string indicating success or failure
      */
     @Override
     public String sendLockCommand(String ipAddress, String cabinetId) {
@@ -49,16 +55,18 @@ public class RestTemplateCabinetHardwareClient implements CabinetHardwareClient 
             return "ok:" + response.getStatusCode();
 
         } catch (Exception e) {
+            // Logs the error and returns unreachable status if the cabinet hardware is offline or request fails
             log.warn("Could not reach cabinet {} at {} — {}", cabinetId, lockUrl, e.getMessage());
             return "unreachable:" + e.getMessage();
         }
     }
 
     /**
-     * Sends an unlock command to the cabinet hardware.
-     * @param ipAddress The IP address of the hardware.
-     * @param cabinetId The ID of the cabinet.
-     * @return The result of the unlock command.
+     * Sends an HTTP PUT request to unlock the cabinet.
+     *
+     * @param ipAddress the IP address of the cabinet
+     * @param cabinetId the ID of the cabinet
+     * @return a status string indicating success or failure
      */
     @Override
     public String sendUnlockCommand(String ipAddress, String cabinetId) {
@@ -80,6 +88,7 @@ public class RestTemplateCabinetHardwareClient implements CabinetHardwareClient 
             return "ok:" + response.getStatusCode();
 
         } catch (Exception e) {
+            // Logs the error and returns unreachable status if the cabinet hardware is offline or request fails
             log.warn("Could not reach cabinet {} at {} — {}", cabinetId, unlockUrl, e.getMessage());
             return "unreachable:" + e.getMessage();
         }

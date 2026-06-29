@@ -14,38 +14,48 @@ import java.time.LocalDateTime;
 import java.util.Optional;
 
 /**
- * Transactional unit of work for the projection runtime.
- * <p>
- * Kept in a dedicated bean (separate from {@link ProjectionRunner}) so that
- * Spring's transactional proxy actually applies — these methods are invoked
- * across the bean boundary, never via self-invocation.
- * <p>
- * The core invariant of the whole point-2 fix lives here: applying an event and
- * advancing the checkpoint happen in the <b>same transaction</b>. A handler
- * failure rolls both back, leaving the cursor untouched, so nothing is ever
- * half-projected and a crash simply re-reads from the last good checkpoint.
+ * Transactional boundary service for processing a single projection event
+ * and managing its associated checkpoint or failure state.
  */
 @Component
 public class ProjectionTx {
 
     private static final Logger log = LoggerFactory.getLogger(ProjectionTx.class);
 
-    /** Attempts on the head event before it is dead-lettered and skipped. */
+    /**
+     * The maximum number of retry attempts for processing an event before dead-lettering.
+     */
     public static final int MAX_ATTEMPTS = 5;
 
-    /** Result of attempting to apply the next event. */
+    /**
+     * Represents the outcome of applying the next event.
+     */
     public enum Outcome {
-        /** One event was applied and the checkpoint advanced. */
+        /**
+         * The event was successfully processed.
+         */
         PROCESSED,
-        /** The log is caught up; nothing to do. */
+        
+        /**
+         * The projection is idle (no new events available).
+         */
         IDLE,
-        /** Another processor holds this projection's checkpoint. */
+        
+        /**
+         * The projection checkpoint is locked by another process.
+         */
         BUSY
     }
 
     private final ProjectionCheckpointRepository checkpointRepository;
     private final ProjectionDeadLetterRepository deadLetterRepository;
 
+    /**
+     * Constructs a new ProjectionTx.
+     *
+     * @param checkpointRepository the repository for managing projection checkpoints
+     * @param deadLetterRepository the repository for recording dead-letter events
+     */
     public ProjectionTx(ProjectionCheckpointRepository checkpointRepository,
                         ProjectionDeadLetterRepository deadLetterRepository) {
         this.checkpointRepository = checkpointRepository;
@@ -53,14 +63,12 @@ public class ProjectionTx {
     }
 
     /**
-     * Applies the next event after the projection's checkpoint and advances it,
-     * atomically.
+     * Attempts to apply the next available event for a projection within a transaction.
      *
-     * @param name    Projection name.
-     * @param eventLog Ordered source log to read from.
-     * @param handler Idempotent apply logic.
-     * @return The outcome of the attempt.
-     * @throws ProjectionHandlerException if the handler fails (rolls back).
+     * @param name     the projection name
+     * @param eventLog the event log source
+     * @param handler  the handler to process the event
+     * @return the outcome of the attempt
      */
     @Transactional
     public Outcome applyNext(String name, EventLog eventLog, EventHandler handler) {
@@ -78,7 +86,7 @@ public class ProjectionTx {
         try {
             handler.handle(event.eventType(), event.payload());
         } catch (RuntimeException ex) {
-            // Propagate to roll back any partial apply; the cursor stays put.
+            
             throw new ProjectionHandlerException(event, ex);
         }
 
@@ -90,14 +98,12 @@ public class ProjectionTx {
     }
 
     /**
-     * Records a failed apply in its own transaction (so the bookkeeping survives
-     * the rollback of {@link #applyNext}). After {@link #MAX_ATTEMPTS} the event
-     * is dead-lettered and the cursor advanced past it so the projection is not
-     * blocked forever by a single poison event.
+     * Records a failure encountered while processing an event, updating the failure count
+     * or moving the event to a dead letter queue if retries are exhausted.
      *
-     * @param name  Projection name.
-     * @param event The offending event.
-     * @param error A short description of the failure.
+     * @param name  the projection name
+     * @param event the event that failed
+     * @param error the description of the error
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void recordFailure(String name, EventLog.LoggedEvent event, String error) {

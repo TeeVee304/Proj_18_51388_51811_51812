@@ -10,8 +10,9 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+
 /**
- * Represents a report for a clearance check.
+ * DB entity storing clearance audit reports for cabinets.
  */
 @Entity
 @Table(name = "clearance_reports")
@@ -20,24 +21,52 @@ import java.util.UUID;
 @AllArgsConstructor
 public class ClearanceReport {
 
+    /**
+     * Unique identifier for the clearance report.
+     */
     @Id
     private String id;
-    private String cabinetId;
-    private LocalDateTime generatedAt;
-    private String generatedBy;
-    private boolean cleared;
-    private int totalAllocated;
-    private int missingToolsCount;
 
     /**
-     * Creates a new ClearanceReport.
+     * Target cabinet identifier.
+     */
+    private String cabinetId;
+
+    /**
+     * Timestamp of report generation.
+     */
+    private LocalDateTime generatedAt;
+
+    /**
+     * User who generated the report.
+     */
+    private String generatedBy;
+
+    /**
+     * Indicates if the cabinet is fully cleared.
+     */
+    private boolean cleared;
+
+    /**
+     * Total number of tools allocated to the cabinet.
+     */
+    private int totalAllocated;
+
+    /**
+     * Number of missing tools during clearance.
+     */
+    private int missingToolsCount;
+
+    
+    /**
+     * Instantiates a new clearance report with a generated UUID and current timestamp.
      *
-     * @param cabinetId The ID of the cabinet.
-     * @param generatedBy The user who generated the report.
-     * @param cleared Whether the cabinet is cleared.
-     * @param totalAllocated The total number of tools allocated.
-     * @param missingToolsCount The number of missing tools.
-     * @return The created ClearanceReport.
+     * @param cabinetId Target cabinet identifier
+     * @param generatedBy User generating the report
+     * @param cleared Indicates if the cabinet is fully cleared
+     * @param totalAllocated Total tools allocated
+     * @param missingToolsCount Count of missing tools
+     * @return Initialized clearance report instance
      */
     public static ClearanceReport create(String cabinetId, String generatedBy, boolean cleared, int totalAllocated, int missingToolsCount) {
         return new ClearanceReport(

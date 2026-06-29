@@ -6,13 +6,18 @@ import org.springframework.stereotype.Component;
 import java.util.Optional;
 
 /**
- * {@link EventLog} view over the audit outbox ({@code outbox_event}).
+ * Implementation of EventLog backed by the outbox event repository.
  */
 @Component
 public class OutboxEventLog implements EventLog {
 
     private final OutboxEventRepository outboxRepository;
 
+    /**
+     * Constructs a new OutboxEventLog.
+     *
+     * @param outboxRepository the repository accessing the outbox store
+     */
     public OutboxEventLog(OutboxEventRepository outboxRepository) {
         this.outboxRepository = outboxRepository;
     }

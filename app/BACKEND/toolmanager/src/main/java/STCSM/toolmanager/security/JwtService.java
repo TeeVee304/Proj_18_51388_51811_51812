@@ -12,53 +12,58 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
 
+
 /**
- * Service for generating and validating JWT tokens.
+ * Service managing JWT creation, parsing, and validation.
  */
 @Service
 public class JwtService {
 
     private final SecretKey key;
-    private static final long EXPIRATION_TIME = 1000 * 60 * 60 * 8; // 8 hours (one work shift)
+    private static final long EXPIRATION_TIME = 1000 * 60 * 60 * 8; 
 
+    
     /**
      * Constructs the JwtService.
      *
-     * @param secretString The secret key for JWT signing.
+     * @param secretString the secret key used for signing JWTs
      */
     public JwtService(@org.springframework.beans.factory.annotation.Value("${stcsm.security.jwt-secret}") String secretString) {
         this.key = Keys.hmacShaKeyFor(secretString.getBytes(StandardCharsets.UTF_8));
     }
 
+    
     /**
-     * Extracts the username from the token.
+     * Extracts the username (subject) from a given JWT token.
      *
-     * @param token The JWT token.
-     * @return The username.
+     * @param token the JWT token
+     * @return the username
      */
     public String extractUsername(String token) {
         return extractClaim(token, Claims::getSubject);
     }
 
+    
     /**
-     * Extracts a specific claim from the token.
+     * Extracts a specific claim from a given JWT token.
      *
-     * @param token The JWT token.
-     * @param claimsResolver A function to resolve the specific claim.
-     * @param <T> The type of the claim.
-     * @return The extracted claim.
+     * @param <T> the type of the claim
+     * @param token the JWT token
+     * @param claimsResolver a function to extract the claim
+     * @return the extracted claim
      */
     public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
         final Claims claims = extractAllClaims(token);
         return claimsResolver.apply(claims);
     }
 
+    
     /**
-     * Generates a token for a user with extra claims.
+     * Generates a JWT token for a user with additional claims.
      *
-     * @param username The username.
-     * @param extraClaims Additional claims to include.
-     * @return The generated JWT token.
+     * @param username the username
+     * @param extraClaims map of additional claims
+     * @return the generated JWT token
      */
     public String generateToken(String username, Map<String, Object> extraClaims) {
         return Jwts.builder()
@@ -70,22 +75,24 @@ public class JwtService {
                 .compact();
     }
 
+    
     /**
-     * Generates a token for a user.
+     * Generates a JWT token for a user.
      *
-     * @param username The username.
-     * @return The generated JWT token.
+     * @param username the username
+     * @return the generated JWT token
      */
     public String generateToken(String username) {
         return generateToken(username, new HashMap<>());
     }
 
+    
     /**
-     * Checks if a token is valid for a given username.
+     * Validates if a token belongs to a specific user and is not expired.
      *
-     * @param token The JWT token.
-     * @param expectedUsername The expected username.
-     * @return True if valid, false otherwise.
+     * @param token the JWT token
+     * @param expectedUsername the expected username
+     * @return true if valid, false otherwise
      */
     public boolean isTokenValid(String token, String expectedUsername) {
         final String username = extractUsername(token);

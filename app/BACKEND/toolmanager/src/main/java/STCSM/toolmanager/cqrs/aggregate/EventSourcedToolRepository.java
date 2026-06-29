@@ -14,15 +14,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Loads and persists {@link ToolAggregate} instances against the operational
- * Event Store.
- * <p>
- * Loading rehydrates the aggregate from its event stream (the write model is
- * derived from events, not from the SQL read model). Saving appends new events
- * with monotonically increasing versions, relying on the
- * {@code (aggregateId, aggregateVersion)} unique constraint for optimistic
- * concurrency, and republishes them so the asynchronous projectors update the
- * read model live.
+ * Repository responsible for managing the persistence and retrieval of Tool aggregates
+ * using event sourcing principles.
  */
 @Repository
 public class EventSourcedToolRepository {
@@ -33,6 +26,13 @@ public class EventSourcedToolRepository {
     private final EventTypeRegistry eventTypeRegistry;
     private final ObjectMapper objectMapper;
 
+    /**
+     * Constructs a new EventSourcedToolRepository.
+     *
+     * @param eventStore        the event store repository for persistence
+     * @param eventTypeRegistry the registry for resolving event types
+     * @param objectMapper      the object mapper for serialization
+     */
     public EventSourcedToolRepository(EventStoreRepository eventStore,
                                       EventTypeRegistry eventTypeRegistry,
                                       ObjectMapper objectMapper) {
@@ -42,10 +42,10 @@ public class EventSourcedToolRepository {
     }
 
     /**
-     * Rehydrates the tool aggregate from its persisted event stream.
+     * Loads a ToolAggregate from the event store by reconstructing its state from past events.
      *
-     * @param toolId The tool (aggregate) id.
-     * @return The reconstructed aggregate (not registered if no events exist).
+     * @param toolId the identifier of the tool aggregate
+     * @return the fully reconstructed ToolAggregate
      */
     public ToolAggregate load(String toolId) {
         List<DomainEvent> stream = eventStore.findByAggregateIdOrderByAggregateVersionAsc(toolId);
@@ -53,7 +53,7 @@ public class EventSourcedToolRepository {
         for (DomainEvent de : stream) {
             DomainEventPayload payload = deserialize(de);
             if (payload == null) {
-                continue; // event type not part of the tool aggregate
+                continue; 
             }
             final long v = de.getAggregateVersion();
             events.add(new ToolAggregate.VersionedEvent() {
@@ -72,13 +72,11 @@ public class EventSourcedToolRepository {
     }
 
     /**
-     * Appends the given events to the aggregate's stream and publishes them for
-     * live projection.
+     * Appends a sequence of domain events to the aggregate's event stream.
      *
-     * @param toolId          The aggregate id.
-     * @param expectedVersion The version the caller observed when deciding
-     *                        (the rehydrated aggregate version).
-     * @param events          The new events to append (may be empty).
+     * @param toolId          the identifier of the tool aggregate
+     * @param expectedVersion the expected current version of the aggregate
+     * @param events          the list of events to append
      */
     public void save(String toolId, long expectedVersion, List<DomainEventPayload> events) {
         long version = expectedVersion;
@@ -86,27 +84,36 @@ public class EventSourcedToolRepository {
             version++;
             append(toolId, version, event);
         }
-        // No in-memory publish: the appended events are picked up from the
-        // durable Event Store by the checkpointed InventoryProjectionDispatcher.
+        
+        
     }
 
     /**
-     * Appends a genesis {@link ToolRegisteredEvent} (version 1) without
-     * publishing it. Used when a tool is created: the read-model row is written
-     * synchronously by the service, so the event only needs to exist in the
-     * store to make a future rebuild possible.
+     * Appends the initial registration event for a new tool aggregate.
      *
-     * @param event The genesis event.
+     * @param event the tool registered event
      */
     public void appendGenesis(ToolRegisteredEvent event) {
         append(event.toolId(), 1L, event);
     }
 
-    /** @return true if the aggregate already has at least one persisted event. */
+    /**
+     * Checks whether an aggregate with the given identifier exists in the event store.
+     *
+     * @param toolId the identifier of the tool aggregate
+     * @return true if the aggregate exists, false otherwise
+     */
     public boolean exists(String toolId) {
         return eventStore.findMaxVersionByAggregateId(toolId).isPresent();
     }
 
+    /**
+     * Internal method to append a single domain event to the event store.
+     *
+     * @param aggregateId the identifier of the aggregate
+     * @param version     the version of the aggregate for this event
+     * @param event       the domain event payload
+     */
     private void append(String aggregateId, long version, DomainEventPayload event) {
         try {
             String payloadJson = objectMapper.writeValueAsString(event);
@@ -122,10 +129,10 @@ public class EventSourcedToolRepository {
         } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
             throw new IllegalStateException("Failed to serialize event for aggregate " + aggregateId, e);
         } catch (org.springframework.dao.DataIntegrityViolationException e) {
-            // A unique-violation (SQLSTATE 23505) on domain_event can only be the
-            // (aggregateId, aggregateVersion) constraint — i.e. a concurrent
-            // writer reached this version first. Translate to a typed, retryable
-            // signal; rethrow anything else unchanged.
+            
+            
+            
+            
             if (isVersionConflict(e)) {
                 throw new AggregateConcurrencyException(aggregateId, version, e);
             }
@@ -134,8 +141,10 @@ public class EventSourcedToolRepository {
     }
 
     /**
-     * @return true if the violation is a Postgres unique-violation (SQLSTATE
-     *         23505) anywhere in the cause chain — the version constraint.
+     * Determines whether a given database exception is caused by an optimistic concurrency conflict.
+     *
+     * @param e the data integrity violation exception
+     * @return true if caused by a version conflict, false otherwise
      */
     private static boolean isVersionConflict(org.springframework.dao.DataIntegrityViolationException e) {
         for (Throwable t = e; t != null; t = t.getCause()) {
@@ -146,6 +155,12 @@ public class EventSourcedToolRepository {
         return false;
     }
 
+    /**
+     * Deserializes a persistent domain event into its corresponding payload object.
+     *
+     * @param de the persistent domain event
+     * @return the deserialized domain event payload, or null if type is unknown
+     */
     private DomainEventPayload deserialize(DomainEvent de) {
         Class<? extends DomainEventPayload> type = eventTypeRegistry.resolveOrNull(de.getEventType());
         if (type == null) {

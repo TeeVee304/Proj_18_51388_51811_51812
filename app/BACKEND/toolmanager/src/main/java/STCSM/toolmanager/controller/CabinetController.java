@@ -23,8 +23,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.LinkedHashMap;
 
+
 /**
- * Controller for managing cabinets and their operations.
+ * Controller managing operations and events for tool cabinets.
  */
 @RestController
 @RequestMapping("/cabinets")
@@ -38,6 +39,14 @@ public class CabinetController {
     private final AllocationService allocationService;
     private final HttpServletRequest request;
 
+    /**
+     * Constructs the controller.
+     *
+     * @param cabinetService service managing cabinet domain operations
+     * @param commandHandler handler for CQRS commands
+     * @param allocationService service for tool allocations
+     * @param request HTTP request for audit logging context
+     */
     public CabinetController(CabinetService cabinetService,
                              CommandHandler commandHandler,
                              AllocationService allocationService,
@@ -48,9 +57,11 @@ public class CabinetController {
         this.request = request;
     }
 
+    
     /**
-     * Gets all cabinets.
-     * @return List of all cabinets.
+     * Retrieves all cabinets.
+     *
+     * @return list of cabinets
      */
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'TECHNICIAN')")
@@ -58,10 +69,12 @@ public class CabinetController {
         return cabinetService.getAll().stream().map(CabinetDTO::from).toList(); 
     }
 
+    
     /**
-     * Gets a cabinet by its ID.
-     * @param id The cabinet ID.
-     * @return The cabinet data.
+     * Retrieves a cabinet by its ID.
+     *
+     * @param id cabinet identifier
+     * @return the cabinet data
      */
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN', 'TECHNICIAN')")
@@ -69,10 +82,12 @@ public class CabinetController {
         return ResponseEntity.ok(CabinetDTO.from(cabinetService.getById(id)));
     }
 
+    
     /**
      * Creates a new cabinet.
-     * @param cabinetReq The cabinet creation request.
-     * @return The created cabinet.
+     *
+     * @param cabinetReq creation payload
+     * @return the created cabinet
      */
     @PostMapping
     @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN')")
@@ -81,11 +96,13 @@ public class CabinetController {
         return ResponseEntity.status(HttpStatus.CREATED).body(CabinetDTO.from(cabinet));
     }
 
+    
     /**
      * Updates an existing cabinet.
-     * @param id The cabinet ID.
-     * @param updatedReq The cabinet update request.
-     * @return The updated cabinet.
+     *
+     * @param id cabinet identifier
+     * @param updatedReq update payload
+     * @return the updated cabinet
      */
     @PutMapping("/{id}")
     @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN')")
@@ -93,10 +110,12 @@ public class CabinetController {
         return ResponseEntity.ok(CabinetDTO.from(cabinetService.update(id, updatedReq)));
     }
 
+    
     /**
      * Deletes a cabinet.
-     * @param id The cabinet ID.
-     * @return No content.
+     *
+     * @param id cabinet identifier
+     * @return HTTP 204 No Content
      */
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN')")
@@ -105,10 +124,12 @@ public class CabinetController {
         return ResponseEntity.noContent().build();
     }
 
+    
     /**
-     * Locks a cabinet.
-     * @param id The cabinet ID.
-     * @return The lock result.
+     * Remotely locks a cabinet.
+     *
+     * @param id cabinet identifier
+     * @return result of the locking operation
      */
     @PutMapping("/{id}/lock")
     @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN')")
@@ -117,10 +138,12 @@ public class CabinetController {
         return ResponseEntity.ok(cabinetService.lockCabinet(id, actor, request));
     }
 
+    
     /**
-     * Unlocks a cabinet.
-     * @param id The cabinet ID.
-     * @return The unlock result.
+     * Remotely unlocks a cabinet.
+     *
+     * @param id cabinet identifier
+     * @return result of the unlocking operation
      */
     @PutMapping("/{id}/unlock")
     @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN')")
@@ -129,11 +152,13 @@ public class CabinetController {
         return ResponseEntity.ok(cabinetService.unlockCabinet(id, actor, request));
     }
 
+    
     /**
-     * Handles cabinet open event.
-     * @param id The cabinet ID.
-     * @param event The open event data.
-     * @return Confirmation message.
+     * Processes a physical door open event for a cabinet.
+     *
+     * @param id cabinet identifier
+     * @param event the physical event details
+     * @return confirmation response
      */
     @PostMapping("/{id}/events/open")
     @PreAuthorize("hasAnyRole('ADMIN', 'TECHNICIAN')")
@@ -145,11 +170,13 @@ public class CabinetController {
         return ResponseEntity.ok("Cabinet " + id + " opened by " + event.getEmployeeId());
     }
 
+    
     /**
-     * Handles cabinet close event.
-     * @param id The cabinet ID.
-     * @param event The close event data.
-     * @return Accepted response or error message.
+     * Processes a physical door close event for a cabinet.
+     *
+     * @param id cabinet identifier
+     * @param event the physical event details with inventory changes
+     * @return acceptance or error message depending on success
      */
     @PostMapping("/{id}/events/close")
     @PreAuthorize("hasAnyRole('ADMIN', 'TECHNICIAN')")
@@ -181,10 +208,12 @@ public class CabinetController {
         }
     }
 
+    
     /**
-     * Registers a heartbeat for the cabinet.
-     * @param id The cabinet ID.
-     * @return No content.
+     * Receives a heartbeat ping from the cabinet hardware.
+     *
+     * @param id cabinet identifier
+     * @return HTTP 200 OK
      */
     @PostMapping("/{id}/heartbeat")
     @PreAuthorize("hasAnyRole('ADMIN', 'TECHNICIAN')")
@@ -193,10 +222,12 @@ public class CabinetController {
         return ResponseEntity.ok().build();
     }
 
+    
     /**
-     * Generates a clearance report for the cabinet.
-     * @param id The cabinet ID.
-     * @return The clearance report.
+     * Generates a clearance report detailing tool status in the cabinet.
+     *
+     * @param id cabinet identifier
+     * @return the clearance report
      */
     @GetMapping("/{id}/clearance-report")
     @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN')")
@@ -205,10 +236,12 @@ public class CabinetController {
         return ResponseEntity.ok(cabinetService.generateClearanceReport(id, actor, request));
     }
 
+    
     /**
-     * Lists tools currently allocated to the cabinet (exitDate IS NULL).
-     * @param id The cabinet ID.
-     * @return List of tools in the cabinet.
+     * Fetches all tools stored inside a specific cabinet.
+     *
+     * @param id cabinet identifier
+     * @return a list of simple tool representations
      */
     @GetMapping("/{id}/tools")
     @PreAuthorize("hasAnyRole('ADMIN', 'TECHNICIAN')")

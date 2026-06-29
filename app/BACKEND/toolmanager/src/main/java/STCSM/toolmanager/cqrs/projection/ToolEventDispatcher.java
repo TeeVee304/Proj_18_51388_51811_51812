@@ -11,11 +11,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Component;
 
 /**
- * {@link EventHandler} that applies tool domain events to the inventory read
- * model. This single dispatch path is shared by the live checkpointed
- * subscriber ({@code InventoryProjectionDispatcher}) and the full
- * {@code ProjectionRebuildService}, so a rebuilt read model is guaranteed
- * identical to the live-projected one.
+ * Dispatcher responsible for deserializing tool domain events and delegating
+ * them to the InventoryProjector for read model updates.
  */
 @Component
 public class ToolEventDispatcher implements EventHandler {
@@ -24,6 +21,13 @@ public class ToolEventDispatcher implements EventHandler {
     private final ObjectMapper objectMapper;
     private final InventoryProjector inventoryProjector;
 
+    /**
+     * Constructs a new ToolEventDispatcher.
+     *
+     * @param eventTypeRegistry  the registry for mapping event types
+     * @param objectMapper       the mapper for JSON deserialization
+     * @param inventoryProjector the projector that updates inventory read models
+     */
     public ToolEventDispatcher(EventTypeRegistry eventTypeRegistry,
                                ObjectMapper objectMapper,
                                InventoryProjector inventoryProjector) {
@@ -32,11 +36,18 @@ public class ToolEventDispatcher implements EventHandler {
         this.inventoryProjector = inventoryProjector;
     }
 
+    /**
+     * Handles an incoming event by resolving its type, deserializing its payload,
+     * and delegating to the appropriate projector method.
+     *
+     * @param eventType the type name of the event
+     * @param payload   the serialized JSON payload of the event
+     */
     @Override
     public void handle(String eventType, String payload) {
         Class<? extends DomainEventPayload> type = eventTypeRegistry.resolveOrNull(eventType);
         if (type == null) {
-            return; // not a tool-aggregate event; skip
+            return; 
         }
         DomainEventPayload event = deserialize(payload, type);
 
@@ -49,6 +60,14 @@ public class ToolEventDispatcher implements EventHandler {
         }
     }
 
+    /**
+     * Deserializes a JSON payload into a specific domain event payload type.
+     *
+     * @param payload the JSON payload to deserialize
+     * @param type    the expected class of the domain event
+     * @return the deserialized domain event payload
+     * @throws IllegalStateException if deserialization fails
+     */
     private DomainEventPayload deserialize(String payload, Class<? extends DomainEventPayload> type) {
         try {
             return objectMapper.readValue(payload, type);

@@ -13,8 +13,9 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+
 /**
- * Controller for managing employees.
+ * Controller exposing endpoints for employee management and operations.
  */
 @RestController
 @RequestMapping("/employees")
@@ -23,13 +24,20 @@ public class EmployeeController {
 
     private final EmployeeService employeeService;
 
+    /**
+     * Constructs the employee controller.
+     *
+     * @param employeeService service handling employee operations
+     */
     public EmployeeController(EmployeeService employeeService) {
         this.employeeService = employeeService;
     }
 
+    
     /**
-     * Gets all employees.
-     * @return List of all employees.
+     * Retrieves all employees.
+     *
+     * @return list of employee data
      */
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR', 'TECHNICIAN')")
@@ -37,10 +45,12 @@ public class EmployeeController {
         return employeeService.getAll().stream().map(EmployeeDTO::from).toList();
     }
 
+    
     /**
-     * Gets an employee by ID.
-     * @param id The employee ID.
-     * @return The employee data.
+     * Retrieves a specific employee by ID.
+     *
+     * @param id employee identifier
+     * @return the employee data
      */
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR', 'TECHNICIAN')")
@@ -48,10 +58,12 @@ public class EmployeeController {
         return ResponseEntity.ok(EmployeeDTO.from(employeeService.getById(id)));
     }
 
+    
     /**
      * Creates a new employee.
-     * @param employeeReq The employee creation request.
-     * @return The created employee.
+     *
+     * @param employeeReq employee creation payload
+     * @return the created employee
      */
     @PostMapping
     public ResponseEntity<EmployeeDTO> create(@Valid @RequestBody CreateEmployeeRequest employeeReq) {
@@ -59,21 +71,25 @@ public class EmployeeController {
         return ResponseEntity.status(HttpStatus.CREATED).body(EmployeeDTO.from(employee));
     }
 
+    
     /**
      * Updates an existing employee.
-     * @param id The employee ID.
-     * @param updatedReq The employee update request.
-     * @return The updated employee.
+     *
+     * @param id employee identifier
+     * @param updatedReq update payload
+     * @return the updated employee data
      */
     @PutMapping("/{id}")
     public ResponseEntity<EmployeeDTO> update(@PathVariable String id, @Valid @RequestBody UpdateEmployeeRequest updatedReq) {
         return ResponseEntity.ok(EmployeeDTO.from(employeeService.update(id, updatedReq)));
     }
 
+    
     /**
-     * Deletes an employee.
-     * @param id The employee ID.
-     * @return No content.
+     * Deletes an employee by ID.
+     *
+     * @param id employee identifier
+     * @return HTTP 204 No Content
      */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable String id) {
@@ -81,10 +97,13 @@ public class EmployeeController {
         return ResponseEntity.noContent().build();
     }
 
+    
     /**
-     * Checks exit clearance for an employee.
-     * @param id The employee ID.
-     * @return The exit clearance status.
+     * Validates if an employee can exit the premises.
+     * Checks if all loaned tools are properly returned.
+     *
+     * @param id employee identifier
+     * @return exit clearance status and any pending tool references
      */
     @GetMapping("/{id}/exit-clearance")
     @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR', 'TECHNICIAN')")

@@ -5,20 +5,22 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.SecureRandom;
 
+
 /**
- * Utility for generating secure hex keys.
+ * Utility class for generating secure random cryptographic keys.
  */
 public class SecretKeyGenerator {
 
     private static final SecureRandom secureRandom = new SecureRandom();
 
+    
     /**
-     * Generates a 32-byte random hex key.
+     * Generates a random 32-byte hexadecimal key string.
      *
-     * @return The generated hex string.
+     * @return the generated hex string
      */
     public static String generateHexKey() {
-        byte[] bytes = new byte[32]; // 32 bytes = 256 bits
+        byte[] bytes = new byte[32]; 
         secureRandom.nextBytes(bytes);
 
         StringBuilder hexString = new StringBuilder();
@@ -28,10 +30,11 @@ public class SecretKeyGenerator {
         return hexString.toString();
     }
 
+    
     /**
-     * Generates a key and saves it to a file.
+     * Generates a hex key and saves it directly to a specified file.
      *
-     * @param filePath The path where the key will be saved.
+     * @param filePath the path of the file to save the key
      */
     public static void generateAndSaveToFile(String filePath) {
         try {
@@ -44,10 +47,11 @@ public class SecretKeyGenerator {
         }
     }
 
+    
     /**
-     * Main method to print newly generated keys.
+     * Main method to act as a CLI utility for printing generated keys.
      *
-     * @param args Command line arguments.
+     * @param args command line arguments
      */
     public static void main(String[] args) {
         System.out.println("--- Gerador de Chaves STCSM ---");

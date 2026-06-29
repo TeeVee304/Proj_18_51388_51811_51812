@@ -7,16 +7,16 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 
 /**
- * Repository interface for managing {@link ClearanceReport} entities.
+ * Repository interface for managing ClearanceReport entities.
  */
 @Repository
 public interface ClearanceReportRepository extends JpaRepository<ClearanceReport, String> {
     
     /**
-     * Finds clearance reports by cabinet ID, ordered by generation date descending.
+     * Finds all clearance reports for a specific cabinet, ordered by generation date descending.
      *
-     * @param cabinetId The ID of the cabinet.
-     * @return A list of clearance reports.
+     * @param cabinetId Target cabinet identifier
+     * @return List of clearance reports
      */
     List<ClearanceReport> findByCabinetIdOrderByGeneratedAtDesc(String cabinetId);
 }

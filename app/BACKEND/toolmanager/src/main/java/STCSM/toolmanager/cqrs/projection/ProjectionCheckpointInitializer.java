@@ -11,17 +11,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Creates the projection checkpoints on first startup.
- * <p>
- * New checkpoints are initialized to the <b>current max id</b> of their source
- * log, so deploying the checkpointed subscribers onto an already-populated read
- * model does not replay the entire history. A fresh/empty database simply starts
- * at 0. To guarantee correctness against a read model that may have drifted
- * under the old async mechanism, run {@code POST /admin/projections/rebuild}
- * once after deploying.
- * <p>
- * Runs after {@code EventStoreBackfill} (which seeds genesis events) so the
- * inventory checkpoint accounts for those rows.
+ * Component responsible for ensuring that all projection checkpoints exist at application startup.
  */
 @Component
 @Order(200)
@@ -33,6 +23,13 @@ public class ProjectionCheckpointInitializer implements ApplicationRunner {
     private final DomainEventLog domainEventLog;
     private final OutboxEventLog outboxEventLog;
 
+    /**
+     * Constructs a new ProjectionCheckpointInitializer.
+     *
+     * @param checkpointRepository the repository for managing projection checkpoints
+     * @param domainEventLog       the event log for domain events
+     * @param outboxEventLog       the event log for outbox events
+     */
     public ProjectionCheckpointInitializer(ProjectionCheckpointRepository checkpointRepository,
                                            DomainEventLog domainEventLog,
                                            OutboxEventLog outboxEventLog) {
@@ -41,6 +38,11 @@ public class ProjectionCheckpointInitializer implements ApplicationRunner {
         this.outboxEventLog = outboxEventLog;
     }
 
+    /**
+     * Executes the initialization of projection checkpoints on application startup.
+     *
+     * @param args the application arguments
+     */
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
@@ -48,6 +50,12 @@ public class ProjectionCheckpointInitializer implements ApplicationRunner {
         ensure(AuditProjectionDispatcher.PROJECTION, outboxEventLog.maxId());
     }
 
+    /**
+     * Ensures that a checkpoint exists for a given projection, creating one if necessary.
+     *
+     * @param name    the projection name
+     * @param startAt the event ID to start at if creating a new checkpoint
+     */
     private void ensure(String name, long startAt) {
         if (!checkpointRepository.existsById(name)) {
             checkpointRepository.save(new ProjectionCheckpoint(name, startAt));

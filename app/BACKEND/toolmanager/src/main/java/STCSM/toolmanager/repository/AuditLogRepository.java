@@ -7,14 +7,25 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 
 /**
- * Repository interface for managing {@link AuditLog} entities.
+ * Repository interface for persisting and querying audit logs.
  */
 @Repository
 public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
 
-    /** Returns all records of a specific entity, in chronological order. */
+    /**
+     * Finds audit logs for a specific entity, ordered by timestamp ascending.
+     *
+     * @param entityType Type of the entity
+     * @param entityId Identifier of the entity
+     * @return List of matching audit logs
+     */
     List<AuditLog> findByEntityTypeAndEntityIdOrderByTimestampAsc(String entityType, String entityId);
 
-    /** Returns all records of an action type, e.g.: TOOL_DELETED. */
+    /**
+     * Finds audit logs by action type, ordered by timestamp descending.
+     *
+     * @param actionType Action type to filter by
+     * @return List of matching audit logs
+     */
     List<AuditLog> findByActionTypeOrderByTimestampDesc(String actionType);
 }

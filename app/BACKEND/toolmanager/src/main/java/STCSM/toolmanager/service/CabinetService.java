@@ -28,7 +28,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/** Service for managing cabinets and their operations. */
+/**
+ * Service encapsulating business rules for cabinets.
+ * Handles operations related to cabinet management, clearance reports, and hardware interactions.
+ */
 @Service
 @RequiredArgsConstructor
 public class CabinetService {
@@ -47,23 +50,43 @@ public class CabinetService {
     private final JsonPayloadSerializer jsonPayloadSerializer;
     private final org.springframework.messaging.simp.SimpMessagingTemplate messagingTemplate;
 
-    /** Retrieves all cabinets. */
+    /**
+     * Retrieves all cabinets.
+     *
+     * @return a list of all cabinets
+     */
     public List<Cabinet> getAll() {
         return cabinetRepository.findAll();
     }
 
-    /** Retrieves a cabinet by its ID. */
+    /**
+     * Retrieves a cabinet by its ID.
+     *
+     * @param id the cabinet ID
+     * @return the Cabinet entity
+     * @throws EntityNotFoundException if the cabinet is not found
+     */
     public Cabinet getById(String id) {
         return cabinetRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Cabinet not found with id: " + id));
     }
 
-    /** Checks if a cabinet exists by ID. */
+    /**
+     * Checks if a cabinet exists.
+     *
+     * @param id the cabinet ID
+     * @return true if the cabinet exists, false otherwise
+     */
     public boolean exists(String id) {
         return cabinetRepository.existsById(id);
     }
 
-    /** Creates a new cabinet. */
+    /**
+     * Creates a new cabinet with default OFFLINE network status.
+     *
+     * @param req the creation request containing cabinet details
+     * @return the saved Cabinet entity
+     */
     @Transactional
     public Cabinet create(CreateCabinetRequest req) {
         Cabinet cabinet = new Cabinet();
@@ -83,7 +106,14 @@ public class CabinetService {
         return saved;
     }
 
-    /** Updates an existing cabinet. */
+    /**
+     * Updates an existing cabinet's details.
+     *
+     * @param id  the cabinet ID
+     * @param req the update request containing new details
+     * @return the updated Cabinet entity
+     * @throws EntityNotFoundException if the cabinet is not found
+     */
     @Transactional
     public Cabinet update(String id, UpdateCabinetRequest req) {
         Cabinet cabinet = cabinetRepository.findById(id)
@@ -103,7 +133,12 @@ public class CabinetService {
         return saved;
     }
 
-    /** Marks a cabinet as deleted. */
+    /**
+     * Soft deletes a cabinet by setting its deletedAt timestamp.
+     *
+     * @param id the cabinet ID
+     * @throws EntityNotFoundException if the cabinet is not found
+     */
     @Transactional
     public void delete(String id) {
         Cabinet cabinet = cabinetRepository.findById(id)
@@ -117,7 +152,15 @@ public class CabinetService {
         messagingTemplate.convertAndSend("/topic/updates", "CABINET_DELETED");
     }
 
-    /** Sends a remote lock command to the cabinet. */
+    /**
+     * Sends a remote lock command to the cabinet hardware and updates its state.
+     *
+     * @param id      the cabinet ID
+     * @param actor   the username of the employee initiating the lock
+     * @param request the HTTP request context for audit logging
+     * @return a DTO containing the result of the lock operation
+     * @throws EntityNotFoundException if the cabinet is not found
+     */
     @Transactional
     public CabinetLockResultDTO lockCabinet(String id, String actor, HttpServletRequest request) {
         Cabinet cabinet = cabinetRepository.findById(id)
@@ -140,13 +183,24 @@ public class CabinetService {
         return result;
     }
 
-    /** Sends a remote unlock command to the cabinet. */
+    /**
+     * Sends a remote unlock command to the cabinet hardware.
+     * Validates technician shift requirements before executing the unlock command.
+     *
+     * @param id      the cabinet ID
+     * @param actor   the username of the employee initiating the unlock
+     * @param request the HTTP request context for audit logging
+     * @return a DTO containing the result of the unlock operation
+     * @throws AccessDeniedException   if a technician attempts to unlock outside an active shift
+     * @throws EntityNotFoundException if the cabinet is not found
+     */
     @Transactional
     public CabinetLockResultDTO unlockCabinet(String id, String actor, HttpServletRequest request) {
         Cabinet cabinet = cabinetRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Cabinet not found with id: " + id));
 
-        // SECURITY CHECK: Verify if actor is allowed to open cabinet based on shift TBAC
+        
+        // Technicians are strictly allowed to unlock only during their active shift hours
         Employee employee = employeeRepository.findByUsername(actor).orElse(null);
         if (employee != null && employee.getRole() == Employee.Role.TECHNICIAN) {
             boolean inShift = shiftService.isEmployeeInActiveShift(employee.getId(), LocalDateTime.now());
@@ -172,7 +226,12 @@ public class CabinetService {
         return result;
     }
 
-    /** Registers a heartbeat signal from a cabinet. */
+    /**
+     * Registers a heartbeat ping from the cabinet to indicate it is online.
+     *
+     * @param id the cabinet ID
+     * @throws EntityNotFoundException if the cabinet is not found
+     */
     @Transactional
     public void registerHeartbeat(String id) {
         Cabinet cabinet = cabinetRepository.findById(id)
@@ -182,7 +241,15 @@ public class CabinetService {
         messagingTemplate.convertAndSend("/topic/updates", "CABINET_HEARTBEAT");
     }
 
-    /** Generates a clearance report for a cabinet. */
+    /**
+     * Generates a clearance report for a cabinet, checking if any allocated tools are missing.
+     *
+     * @param id          the cabinet ID
+     * @param generatedBy the username generating the report
+     * @param request     the HTTP request context for audit logging
+     * @return a DTO containing the clearance report details
+     * @throws EntityNotFoundException if the cabinet is not found
+     */
     @Transactional
     public ClearanceReportDTO generateClearanceReport(String id, String generatedBy, HttpServletRequest request) {
         if (!cabinetRepository.existsById(id)) {
@@ -191,6 +258,7 @@ public class CabinetService {
 
         List<Allocation> active = allocationRepository.findActiveAllocationsByCabinetId(id);
 
+        // Identifies tools allocated to this cabinet that are currently not marked as IN_CABINET
         List<MissingToolDTO> missing = active.stream()
                 .filter(a -> a.getTool().getStatus() != Tool.ToolStatus.IN_CABINET)
                 .map(a -> new MissingToolDTO(
@@ -221,21 +289,39 @@ public class CabinetService {
         );
     }
 
-    /** Logs when a cabinet is opened. */
+    /**
+     * Records a cabinet open event when physical access is detected.
+     *
+     * @param id      the cabinet ID
+     * @param event   the event details including employee ID
+     * @param request the HTTP request context
+     */
     @Transactional
     public void registerCabinetOpen(String id, CabinetOpenEventDTO event, HttpServletRequest request) {
         auditService.log(id, "CABINET_OPEN", "CABINET_" + id, "SUCCESS", "Opened by " + event.getEmployeeId(), request);
         messagingTemplate.convertAndSend("/topic/updates", "CABINET_OPEN");
     }
 
-    /** Logs a successful cabinet closure. */
+    /**
+     * Logs a successful cabinet close event after inventory synchronization is completed.
+     *
+     * @param id         the cabinet ID
+     * @param employeeId the employee who closed the cabinet
+     * @param request    the HTTP request context
+     */
     @Transactional
     public void logCabinetCloseSuccess(String id, String employeeId, HttpServletRequest request) {
         auditService.log(id, "CABINET_CLOSE", "CABINET_" + id, "SUCCESS", "Closed by " + employeeId + ". Inventory updated via CQRS.", request);
         messagingTemplate.convertAndSend("/topic/updates", "CABINET_CLOSE");
     }
 
-    /** Logs a failed cabinet closure attempt. */
+    /**
+     * Logs a failure event if closing the cabinet or synchronizing its inventory fails.
+     *
+     * @param id      the cabinet ID
+     * @param message the failure reason
+     * @param request the HTTP request context
+     */
     @Transactional
     public void logCabinetCloseFailure(String id, String message, HttpServletRequest request) {
         auditService.log(id, "CABINET_CLOSE_ATTEMPT", "CABINET_" + id, "FAILURE", message, request);

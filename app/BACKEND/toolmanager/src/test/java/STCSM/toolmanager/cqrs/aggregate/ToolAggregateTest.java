@@ -17,11 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * Pure unit tests for the event-sourced {@link ToolAggregate}. No Spring or DB:
- * the aggregate is a deterministic state machine, so its behaviour can be proven
- * by feeding event streams and inspecting decisions.
- */
+
 class ToolAggregateTest {
 
     private static final String TOOL = "T-100";
@@ -29,7 +25,7 @@ class ToolAggregateTest {
     private static final String EMP = "E-1";
     private static final LocalDateTime TS = LocalDateTime.of(2026, 1, 1, 8, 0);
 
-    // --- small helper to build the version-tagged stream the aggregate expects ---
+    
     private static ToolAggregate.VersionedEvent ev(DomainEventPayload p, long version) {
         return new ToolAggregate.VersionedEvent() {
             @Override public DomainEventPayload payload() { return p; }
@@ -88,10 +84,10 @@ class ToolAggregateTest {
         assertEquals(EMP, agg.getHolderEmployeeId());
         assertEquals(2L, agg.getVersion());
 
-        // Still out: reporting absent again is not a new transition.
+        
         assertTrue(agg.reconcilePresence(CAB, EMP, false, TS).isEmpty());
 
-        // Now present again: must emit a return.
+        
         List<DomainEventPayload> events = agg.reconcilePresence(CAB, EMP, true, TS);
         assertEquals(1, events.size());
         assertInstanceOf(ToolReturnedEvent.class, events.get(0));

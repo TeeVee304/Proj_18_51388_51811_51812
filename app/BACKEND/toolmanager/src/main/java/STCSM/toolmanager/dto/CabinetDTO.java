@@ -5,7 +5,16 @@ import STCSM.toolmanager.model.Cabinet.NetworkStatus;
 import java.time.LocalDateTime;
 
 /**
- * Data transfer object representing a tool cabinet.
+ * DTO for transferring cabinet state data.
+ *
+ * @param id Unique identifier of the cabinet
+ * @param location Physical location of the cabinet
+ * @param macAddress MAC address for network identity
+ * @param capacity Maximum tool capacity
+ * @param networkStatus Current network connection status
+ * @param ipAddress Current IP address
+ * @param lastHeartbeat Timestamp of the most recent heartbeat
+ * @param isLocked Indicates whether the cabinet is currently locked
  */
 public record CabinetDTO(
     String id,
@@ -18,10 +27,10 @@ public record CabinetDTO(
     boolean isLocked
 ) {
     /**
-     * Converts a Cabinet model to a CabinetDTO.
+     * Maps a Cabinet entity to its corresponding DTO.
      *
-     * @param c The Cabinet model to convert.
-     * @return The resulting CabinetDTO.
+     * @param c Source cabinet entity
+     * @return Mapped cabinet DTO
      */
     public static CabinetDTO from(Cabinet c) {
         if (c == null) return null;

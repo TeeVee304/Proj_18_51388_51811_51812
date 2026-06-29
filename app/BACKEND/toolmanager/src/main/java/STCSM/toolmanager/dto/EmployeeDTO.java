@@ -3,7 +3,14 @@ package STCSM.toolmanager.dto;
 import STCSM.toolmanager.model.Employee;
 
 /**
- * Data transfer object representing an employee.
+ * DTO for transferring employee state data.
+ *
+ * @param id Unique identifier of the employee
+ * @param firstName First name
+ * @param lastName Last name
+ * @param username Login username
+ * @param role Assigned role
+ * @param suspended Suspension status
  */
 public record EmployeeDTO(
         String id,
@@ -14,10 +21,10 @@ public record EmployeeDTO(
         Boolean suspended
 ) {
     /**
-     * Converts an Employee model to an EmployeeDTO.
+     * Maps an Employee entity to its corresponding DTO.
      *
-     * @param e The Employee model to convert.
-     * @return The resulting EmployeeDTO.
+     * @param e Source employee entity
+     * @return Mapped employee DTO
      */
     public static EmployeeDTO from(Employee e) {
         return new EmployeeDTO(

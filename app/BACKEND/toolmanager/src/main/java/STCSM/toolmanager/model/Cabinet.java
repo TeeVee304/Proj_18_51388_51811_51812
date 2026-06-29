@@ -8,8 +8,9 @@ import lombok.Setter;
 import org.hibernate.annotations.SQLRestriction;
 import java.time.LocalDateTime;
 
+
 /**
- * Represents a smart cabinet.
+ * DB entity representing a physical tool storage cabinet.
  */
 @Entity
 @Table(name = "cabinet")
@@ -19,83 +20,92 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 public class Cabinet {
 
+    
     /**
-     * Unique identifier of the cabinet.
+     * Unique identifier for the cabinet.
      */
     @Id
     private String id;
 
+    
     /**
-     * Physical location of the cabinet (e.g.: Hangar, Zone).
+     * Physical location of the cabinet.
      */
     @Column(nullable = false)
     private String location;
 
+    
     /**
-     * MAC address of the cabinet's controller device.
+     * MAC address for network identification.
      */
     @Column(nullable = false)
     private String macAddress;
 
+    
     /**
-     * Maximum capacity of tools allocatable to the cabinet.
+     * Maximum number of tools the cabinet can hold.
      */
     @Column(nullable = false)
     private Integer capacity;
 
+    
     /**
-     * Current connectivity state of the cabinet on the network.
+     * Current network connectivity status.
      */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private NetworkStatus networkStatus;
 
+    
     /**
-     * IP address assigned to the physical cabinet (Raspberry Pi).
-     * Used for submitting remote commands (e.g.: physical locking).
+     * Current IP address of the cabinet on the network.
      */
     @Column
     private String ipAddress;
 
+    
     /**
-     * Whether the cabinet is currently locked remotely.
+     * Indicates whether the cabinet is currently locked.
      */
     @Column(name = "is_locked", nullable = false)
     private boolean isLocked = false;
 
+    
     /**
-     * Timestamp of the last received activity signal (heartbeat).
-     * Used by connectivity monitoring.
+     * Timestamp of the last received heartbeat signal.
      */
     @Column
     private LocalDateTime lastHeartbeat;
 
+    
     /**
-     * Filled in at the time of a logical removal (soft delete).
-     * NULL indicates that the cabinet is active in the system.
+     * Timestamp indicating when the cabinet was soft-deleted.
      */
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
 
+    
     /**
-     * Enumeration of possible connectivity states.
+     * Defines possible network connectivity states for a cabinet.
      */
     public enum NetworkStatus { 
         ONLINE, 
         OFFLINE 
     }
 
+    
     /**
-     * Marks the cabinet as offline.
+     * Transitions the network status to offline.
      */
     public void markOffline() {
         this.networkStatus = NetworkStatus.OFFLINE;
     }
 
+    
     /**
-     * Records a heartbeat from the cabinet.
+     * Updates the last heartbeat timestamp and sets status to online.
      *
-     * @param timestamp The time the heartbeat was received.
+     * @param timestamp Heartbeat reception time
      */
     public void recordHeartbeat(LocalDateTime timestamp) {
         this.lastHeartbeat = timestamp;

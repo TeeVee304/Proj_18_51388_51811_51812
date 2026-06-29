@@ -5,8 +5,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+
 /**
- * Serializes objects into JSON payloads.
+ * Utility component for serializing objects to JSON payloads.
+ * Acts as an infrastructure service for generating JSON strings using Jackson's ObjectMapper.
  */
 @Component
 @RequiredArgsConstructor
@@ -15,10 +17,11 @@ public class JsonPayloadSerializer {
     private final ObjectMapper objectMapper;
 
     /**
-     * Serializes the given entity into a JSON string.
+     * Serializes the given entity object into a JSON string.
      *
-     * @param entity The object to serialize.
-     * @return The JSON string representation of the entity.
+     * @param entity the object to serialize
+     * @return a JSON string representation of the object
+     * @throws IllegalStateException if JSON processing fails
      */
     public String serialize(Object entity) {
         try {

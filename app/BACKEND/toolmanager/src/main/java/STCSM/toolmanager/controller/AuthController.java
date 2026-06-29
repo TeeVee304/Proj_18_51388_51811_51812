@@ -21,10 +21,9 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
+
 /**
- * Authentication endpoint for the administrator dashboard interface.
- * <p>
- * Implements Rate Limiting via Bucket4j with Caffeine cache to mitigate brute force attacks.
+ * Controller handling authentication and JWT generation.
  */
 @RestController
 @RequestMapping("/auth")
@@ -33,16 +32,28 @@ public class AuthController {
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
     
-    // Capacity of 5 attempts per minute per IP address
+    
     private final Cache<String, Bucket> buckets = Caffeine.newBuilder()
             .expireAfterAccess(10, TimeUnit.MINUTES)
             .build();
 
+    /**
+     * Constructs the controller.
+     *
+     * @param jwtService service for generating JSON Web Tokens
+     * @param authenticationManager manager handling authentication
+     */
     public AuthController(JwtService jwtService, AuthenticationManager authenticationManager) {
         this.jwtService = jwtService;
         this.authenticationManager = authenticationManager;
     }
 
+    /**
+     * Retrieves the rate-limiting bucket for a given client IP.
+     *
+     * @param ip the client IP address
+     * @return the rate-limiting bucket
+     */
     private Bucket getBucket(String ip) {
         return buckets.get(ip, key -> Bucket.builder()
                 .addLimit(Bandwidth.builder()
@@ -52,11 +63,14 @@ public class AuthController {
                 .build());
     }
 
+    
     /**
-     * Authenticates a user and generates a JWT token.
-     * @param request The login credentials.
-     * @param httpRequest The HTTP request context.
-     * @return A response containing the JWT token, or an error.
+     * Authenticates user credentials and returns a JWT if successful.
+     * Enforces rate limiting per IP address.
+     *
+     * @param request the user credentials
+     * @param httpRequest the incoming HTTP request
+     * @return ResponseEntity containing token and role, or an error message
      */
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequest request, HttpServletRequest httpRequest) {
@@ -88,8 +102,9 @@ public class AuthController {
         }
     }
 
+    
     /**
-     * DTO for login request payload.
+     * DTO containing user credentials for login.
      */
     @Data
     @NoArgsConstructor

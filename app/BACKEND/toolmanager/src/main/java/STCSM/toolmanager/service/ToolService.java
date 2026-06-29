@@ -16,7 +16,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/** Service for managing tools. */
+/**
+ * Service encapsulating business rules for tools.
+ * Manages tool lifecycle including creation, updates, and deletion.
+ */
 @Service
 @RequiredArgsConstructor
 public class ToolService {
@@ -28,30 +31,43 @@ public class ToolService {
     private final org.springframework.messaging.simp.SimpMessagingTemplate messagingTemplate;
     private final EventSourcedToolRepository toolAggregates;
 
-    /** Retrieves all tools. */
+    /**
+     * Retrieves all tools.
+     *
+     * @return a list of all tools
+     */
     public List<Tool> getAll() {
         return toolRepository.findAll();
     }
 
-    /** Retrieves a tool by ID. */
+    /**
+     * Retrieves a tool by its ID.
+     *
+     * @param id the tool ID
+     * @return the Tool entity
+     * @throws EntityNotFoundException if the tool is not found
+     */
     public Tool getById(String id) {
         return toolRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Tool not found with id: " + id));
     }
 
-    /** Checks if a tool exists by ID. */
+    /**
+     * Checks if a tool exists.
+     *
+     * @param id the tool ID
+     * @return true if the tool exists, false otherwise
+     */
     public boolean exists(String id) {
         return toolRepository.existsById(id);
     }
 
     /**
-     * Creates a new tool.
-     * <p>
-     * The read-model row is written synchronously (so the API is read-your-write
-     * consistent), and a genesis {@link ToolRegisteredEvent} is appended to the
-     * Event Store in the same transaction so the tool can later be reconstructed
-     * by a projection rebuild. Both writes target the same database, so the
-     * dual write is atomic.
+     * Creates a new tool, defaults its status to IN_CABINET, and appends a genesis event.
+     *
+     * @param tool the tool entity to create
+     * @return the saved Tool entity
+     * @throws DuplicateToolException if the tool already exists in the event store
      */
     @Transactional
     public Tool create(Tool tool) {
@@ -63,9 +79,7 @@ public class ToolService {
         }
         Tool saved = toolRepository.save(tool);
 
-        // Genesis fact: do not publish (the row already exists); replay-only.
-        // A concurrent create of the same id collides on version 1 — surface it
-        // as a duplicate (409) rather than a retryable conflict.
+        // Ensure consistency with the event sourcing aggregate by appending a genesis event if it does not exist
         if (!toolAggregates.exists(saved.getId())) {
             try {
                 toolAggregates.appendGenesis(new ToolRegisteredEvent(
@@ -87,7 +101,14 @@ public class ToolService {
         return saved;
     }
 
-    /** Updates an existing tool. */
+    /**
+     * Updates an existing tool's details.
+     *
+     * @param id      the tool ID
+     * @param updated the updated tool details
+     * @return the saved Tool entity
+     * @throws EntityNotFoundException if the tool is not found
+     */
     @Transactional
     public Tool update(String id, Tool updated) {
         if (!toolRepository.existsById(id)) {
@@ -103,7 +124,12 @@ public class ToolService {
         return saved;
     }
 
-    /** Marks a tool as deleted (soft delete). */
+    /**
+     * Soft deletes a tool by setting its deletedAt timestamp.
+     *
+     * @param id the tool ID
+     * @throws EntityNotFoundException if the tool is not found
+     */
     @Transactional
     public void delete(String id) {
         Tool tool = toolRepository.findById(id)

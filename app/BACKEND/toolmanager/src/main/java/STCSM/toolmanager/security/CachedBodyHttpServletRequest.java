@@ -10,19 +10,21 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 
+
 /**
- * Wrapper for HttpServletRequest that caches its body so it can be read multiple times.
+ * A custom HttpServletRequestWrapper that caches the request body so it can be read multiple times.
  */
 @Getter
 public class CachedBodyHttpServletRequest extends HttpServletRequestWrapper {
 
     private final byte[] cachedBody;
 
+    
     /**
-     * Constructs the cached body request wrapper.
+     * Constructs the wrapper and caches the body of the provided request.
      *
-     * @param request The original HTTP request.
-     * @throws IOException If an I/O error occurs while reading the body.
+     * @param request the original HTTP request
+     * @throws IOException if an error occurs reading the request body
      */
     public CachedBodyHttpServletRequest(HttpServletRequest request) throws IOException {
         super(request);
@@ -30,16 +32,20 @@ public class CachedBodyHttpServletRequest extends HttpServletRequestWrapper {
         this.cachedBody = requestInputStream.readAllBytes();
     }
 
+    
     /**
-     * Returns the cached body as a ServletInputStream.
+     * Returns an input stream that reads from the cached body array.
      *
-     * @return The cached input stream.
+     * @return a new ServletInputStream for the cached body
      */
     @Override
     public ServletInputStream getInputStream() {
         return new CachedBodyServletInputStream(this.cachedBody);
     }
 
+    /**
+     * Custom ServletInputStream that delegates to a ByteArrayInputStream.
+     */
     private static class CachedBodyServletInputStream extends ServletInputStream {
         private final InputStream cachedBodyInputStream;
 

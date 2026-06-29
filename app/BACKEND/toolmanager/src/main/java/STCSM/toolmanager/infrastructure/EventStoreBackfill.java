@@ -14,18 +14,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 
+
 /**
- * One-time / idempotent migration that seeds a genesis {@link ToolRegisteredEvent}
- * for any tool that exists in the read model but has no event stream yet.
- * <p>
- * Tools predating the move to Event Sourcing (e.g. inserted via {@code seed_data.sql})
- * have a row in {@code tool} but no events. Without a genesis fact a from-zero
- * projection rebuild could not reconstruct them. This runner back-fills that
- * fact from the tool's current state. It only appends when no events exist for a
- * tool, so it is safe to run on every startup.
+ * Application runner responsible for backfilling the Event Store.
+ * Ensures that pre-existing tools have an initial genesis event created in the event store.
+ * Handles the infrastructure concern of event store data synchronization.
  */
 @Component
-@Order(100) // after DataInitializer
+@Order(100) 
 public class EventStoreBackfill implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(EventStoreBackfill.class);
@@ -33,20 +29,35 @@ public class EventStoreBackfill implements ApplicationRunner {
     private final ToolRepository toolRepository;
     private final EventSourcedToolRepository toolAggregates;
 
+    /**
+     * Constructs the EventStoreBackfill with required repositories.
+     *
+     * @param toolRepository the repository containing current tool states
+     * @param toolAggregates the event-sourced aggregate repository for tools
+     */
     public EventStoreBackfill(ToolRepository toolRepository,
                               EventSourcedToolRepository toolAggregates) {
         this.toolRepository = toolRepository;
         this.toolAggregates = toolAggregates;
     }
 
+    /**
+     * Executes the backfill process on application startup.
+     * Iterates over all tools and creates genesis events for those missing them.
+     *
+     * @param args the application arguments
+     */
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
         int backfilled = 0;
         for (Tool tool : toolRepository.findAll()) {
+            // Skips tools that already have events in the event store
             if (toolAggregates.exists(tool.getId())) {
                 continue;
             }
+            
+            // Creates a genesis event to reflect the initial tool registration state
             LocalDateTime at = tool.getLastUpdated() != null ? tool.getLastUpdated() : LocalDateTime.now();
             Tool.ToolStatus status = tool.getStatus() != null ? tool.getStatus() : Tool.ToolStatus.IN_CABINET;
             toolAggregates.appendGenesis(new ToolRegisteredEvent(

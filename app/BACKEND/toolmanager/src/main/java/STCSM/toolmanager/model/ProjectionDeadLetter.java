@@ -11,11 +11,9 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
+
 /**
- * Records a poison event that a projection failed to apply after the maximum
- * number of retries. The subscriber dead-letters the event and advances past it
- * so a single bad event cannot block the projection forever. These rows are for
- * forensic inspection and manual reprocessing.
+ * DB entity logging events that failed to process during projection updates.
  */
 @Entity
 @Table(name = "projection_dead_letter")
@@ -23,26 +21,52 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 public class ProjectionDeadLetter {
 
+    /**
+     * Unique identifier for the dead letter entry.
+     */
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /**
+     * Target projection name where the failure occurred.
+     */
     @Column(nullable = false)
     private String projectionName;
 
-    /** Global id of the offending event in its source log. */
+    
+    /**
+     * ID of the event that caused the failure.
+     */
     @Column(nullable = false)
     private long eventId;
 
+    /**
+     * Type identifier of the failed event.
+     */
     @Column(nullable = false)
     private String eventType;
 
+    /**
+     * Error message or stack trace of the failure.
+     */
     @Column(columnDefinition = "TEXT")
     private String error;
 
+    /**
+     * Timestamp of when the event was dead-lettered.
+     */
     @Column(nullable = false)
     private LocalDateTime deadLetteredAt;
 
+    /**
+     * Records a failed projection event.
+     *
+     * @param projectionName Target projection identifier
+     * @param eventId Problematic event identifier
+     * @param eventType Type of the failed event
+     * @param error Error message or stack trace
+     */
     public ProjectionDeadLetter(String projectionName, long eventId, String eventType, String error) {
         this.projectionName = projectionName;
         this.eventId = eventId;

@@ -10,11 +10,8 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 
 /**
- * Writes events to the transactional outbox.
- * <p>
- * Intentionally <b>not</b> annotated with its own transaction: it must join the
- * caller's transaction so the outbox row commits atomically with the state
- * change that produced it (the essence of the transactional-outbox pattern).
+ * Service encapsulating business rules for outbox event management.
+ * Handles persisting administrative events for reliable asynchronous processing.
  */
 @Service
 public class OutboxService {
@@ -28,10 +25,9 @@ public class OutboxService {
     }
 
     /**
-     * Appends an administrative action to the outbox within the caller's
-     * transaction.
+     * Appends an administrative action event to the outbox for background processing.
      *
-     * @param event The admin action to record.
+     * @param event the admin action event to serialize and save
      */
     public void append(AdminActionEvent event) {
         outboxRepository.save(new OutboxEvent("AdminActionEvent", serialize(event), LocalDateTime.now()));

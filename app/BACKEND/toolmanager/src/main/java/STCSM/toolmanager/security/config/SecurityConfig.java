@@ -23,8 +23,10 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.List;
 
+
 /**
- * Main Spring Security configuration class.
+ * Main configuration class for Spring Security.
+ * Configures authentication, authorization, cors, and filters.
  */
 @Configuration
 @EnableWebSecurity
@@ -35,12 +37,13 @@ public class SecurityConfig {
     private final HmacSecurityFilter hmacFilter;
     private final CustomUserDetailsService userDetailsService;
 
+    
     /**
      * Constructs the SecurityConfig.
      *
-     * @param jwtFilter The JWT filter.
-     * @param hmacFilter The HMAC filter.
-     * @param userDetailsService The custom user details service.
+     * @param jwtFilter the filter handling JWT validation
+     * @param hmacFilter the filter handling HMAC signature validation
+     * @param userDetailsService the service to load user credentials
      */
     public SecurityConfig(JwtAuthenticationFilter jwtFilter,
                           HmacSecurityFilter hmacFilter,
@@ -50,20 +53,22 @@ public class SecurityConfig {
         this.userDetailsService = userDetailsService;
     }
 
+    
     /**
-     * Provides the password encoder.
+     * Configures the password encoder.
      *
-     * @return The password encoder.
+     * @return the configured PasswordEncoder
      */
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
+    
     /**
-     * Provides the authentication provider.
+     * Configures the authentication provider using the custom user details service.
      *
-     * @return The authentication provider.
+     * @return the configured DaoAuthenticationProvider
      */
     @Bean
     public DaoAuthenticationProvider authenticationProvider() {
@@ -72,22 +77,24 @@ public class SecurityConfig {
         return provider;
     }
 
+    
     /**
-     * Provides the authentication manager.
+     * Exposes the AuthenticationManager bean.
      *
-     * @param config The authentication configuration.
-     * @return The authentication manager.
-     * @throws Exception If an error occurs.
+     * @param config the authentication configuration
+     * @return the AuthenticationManager
+     * @throws Exception if an error occurs while retrieving the manager
      */
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
         return config.getAuthenticationManager();
     }
 
+    
     /**
-     * Provides the CORS configuration source.
+     * Configures Cross-Origin Resource Sharing (CORS).
      *
-     * @return The CORS configuration source.
+     * @return the CORS configuration source
      */
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
@@ -106,12 +113,14 @@ public class SecurityConfig {
         return source;
     }
 
+    
     /**
-     * Configures the security filter chain.
+     * Configures the HTTP security filter chain.
+     * Sets up stateless sessions, CORS, CSP headers, endpoint authorization, and filter order.
      *
-     * @param http The HTTP security builder.
-     * @return The configured security filter chain.
-     * @throws Exception If an error occurs.
+     * @param http the HttpSecurity to modify
+     * @return the configured SecurityFilterChain
+     * @throws Exception if an error occurs during configuration
      */
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
@@ -148,7 +157,7 @@ public class SecurityConfig {
 
                         .anyRequest().hasRole("ADMIN")
                 )
-                // Filter ordering: JWT Bearer first, then HMAC signatures
+                
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterAfter(hmacFilter, UsernamePasswordAuthenticationFilter.class);
 

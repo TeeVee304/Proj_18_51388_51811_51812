@@ -6,14 +6,18 @@ import org.springframework.stereotype.Component;
 import java.util.Optional;
 
 /**
- * {@link EventLog} view over the operational Event Store ({@code domain_event}).
- * This is the durable, ordered source the inventory read model subscribes to.
+ * Implementation of EventLog backed by the main domain event store repository.
  */
 @Component
 public class DomainEventLog implements EventLog {
 
     private final EventStoreRepository eventStore;
 
+    /**
+     * Constructs a new DomainEventLog.
+     *
+     * @param eventStore the repository accessing the domain event store
+     */
     public DomainEventLog(EventStoreRepository eventStore) {
         this.eventStore = eventStore;
     }

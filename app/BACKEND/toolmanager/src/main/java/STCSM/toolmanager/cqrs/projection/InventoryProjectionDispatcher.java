@@ -5,19 +5,15 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * Live, checkpointed subscriber that projects the operational Event Store into
- * the inventory read model.
- * <p>
- * Replaces the previous fire-and-forget {@code @Async @EventListener}: it reads
- * only committed events, in order, advancing a durable checkpoint in the same
- * transaction as each apply. A single WebSocket signal is emitted only after the
- * batch commits, so the dashboard is told to refresh once the read model is
- * actually current (correct RNF06 semantics).
+ * Dispatcher responsible for scheduling and draining the domain event log
+ * for the inventory projection on a regular interval.
  */
 @Component
 public class InventoryProjectionDispatcher {
 
-    /** Projection (checkpoint) name. */
+    /**
+     * The name of the inventory projection checkpoint.
+     */
     public static final String PROJECTION = "inventory";
 
     private static final int MAX_BATCH = 500;
@@ -27,6 +23,14 @@ public class InventoryProjectionDispatcher {
     private final ToolEventDispatcher toolEventDispatcher;
     private final SimpMessagingTemplate messagingTemplate;
 
+    /**
+     * Constructs a new InventoryProjectionDispatcher.
+     *
+     * @param runner              the projection runner for executing batches
+     * @param domainEventLog      the event log source for domain events
+     * @param toolEventDispatcher the handler for dispatching individual tool events
+     * @param messagingTemplate   the messaging template for WebSocket notifications
+     */
     public InventoryProjectionDispatcher(ProjectionRunner runner,
                                          DomainEventLog domainEventLog,
                                          ToolEventDispatcher toolEventDispatcher,
@@ -38,8 +42,8 @@ public class InventoryProjectionDispatcher {
     }
 
     /**
-     * Polls the Event Store and projects any new tool events. The short fixed
-     * delay (default 250ms) keeps propagation well under the 2s RNF06 budget.
+     * Periodically polls the domain event log and drains a batch of events to the dispatcher.
+     * Triggers a WebSocket notification if events were applied.
      */
     @Scheduled(fixedDelayString = "${projection.inventory.poll-ms:250}")
     public void poll() {

@@ -11,14 +11,9 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
+
 /**
- * Transactional outbox row for events that have no natural durable log of their
- * own (currently administrative/audit actions).
- * <p>
- * CRUD services insert a row here in the same transaction as the state change,
- * so the fact is durable and ordered. A checkpointed subscriber
- * ({@code AuditProjectionDispatcher}) relays it to the audit read model. This
- * removes the previous fire-and-forget in-memory publish for audit events.
+ * DB entity representing a pending integration event in the transactional outbox pattern.
  */
 @Entity
 @Table(name = "outbox_event")
@@ -26,20 +21,39 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 public class OutboxEvent {
 
-    /** Global, monotonically increasing id — the subscriber's ordering key. */
+    
+    /**
+     * Unique identifier for the outbox event.
+     */
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /**
+     * Type identifier for the event.
+     */
     @Column(nullable = false)
     private String eventType;
 
+    /**
+     * JSON payload containing the event's data.
+     */
     @Column(nullable = false, columnDefinition = "TEXT")
     private String payload;
 
+    /**
+     * Timestamp of when the event occurred.
+     */
     @Column(nullable = false)
     private LocalDateTime occurredAt;
 
+    /**
+     * Constructs a new outbox event.
+     *
+     * @param eventType Type of the outgoing event
+     * @param payload Serialized event data
+     * @param occurredAt Timestamp of event creation
+     */
     public OutboxEvent(String eventType, String payload, LocalDateTime occurredAt) {
         this.eventType = eventType;
         this.payload = payload;

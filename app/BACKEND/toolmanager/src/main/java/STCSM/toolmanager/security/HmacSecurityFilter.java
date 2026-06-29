@@ -21,8 +21,10 @@ import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+
 /**
- * Security filter that validates HMAC signatures for hardware requests.
+ * Filter that intercepts requests to hardware-related endpoints to verify HMAC signatures.
+ * Ensures that requests from the cabinet hardware are authentic.
  */
 @Component
 public class HmacSecurityFilter extends OncePerRequestFilter {
@@ -36,12 +38,13 @@ public class HmacSecurityFilter extends OncePerRequestFilter {
             .maximumSize(10_000)
             .build();
 
+    
     /**
-     * Constructs the HmacSecurityFilter.
+     * Constructs the filter.
      *
-     * @param hmacService The service used to verify HMAC signatures.
-     * @param auditService The service used to log security events.
-     * @param sharedSecret The shared secret key for HMAC validation.
+     * @param hmacService the service to calculate and verify HMACs
+     * @param auditService the service for logging security events
+     * @param sharedSecret the shared secret for HMAC generation
      */
     public HmacSecurityFilter(HmacService hmacService, AuditService auditService, 
                               @Value("${stcsm.security.hmac-secret}") String sharedSecret) {
@@ -52,21 +55,36 @@ public class HmacSecurityFilter extends OncePerRequestFilter {
 
     private static final java.util.Set<String> HMAC_REQUIRED_PATHS = java.util.Set.of("/cabinets", "/employees");
 
+    /**
+     * Checks if the requested path requires HMAC verification.
+     *
+     * @param path the request URI path
+     * @return true if HMAC verification is required
+     */
     private boolean requiresHmac(String path) {
         return HMAC_REQUIRED_PATHS.stream().anyMatch(path::startsWith);
     }
 
+    /**
+     * Intercepts incoming requests to perform HMAC signature validation.
+     *
+     * @param request the HTTP request
+     * @param response the HTTP response
+     * @param filterChain the filter chain
+     * @throws ServletException if a servlet error occurs
+     * @throws IOException if an I/O error occurs
+     */
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) 
             throws ServletException, IOException {
 
-        // Bypass HMAC filter for CORS preflight
+        
         if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
             filterChain.doFilter(request, response);
             return;
         }
 
-        // Se já estiver autenticado (por JWT), ignoramos a verificação HMAC (permite Swagger e Dashboard)
+        
         if (SecurityContextHolder.getContext().getAuthentication() != null &&
             SecurityContextHolder.getContext().getAuthentication().isAuthenticated()) {
             filterChain.doFilter(request, response);
@@ -90,7 +108,7 @@ public class HmacSecurityFilter extends OncePerRequestFilter {
         if (signature != null && timestamp != null) {
             CachedBodyHttpServletRequest wrappedRequest = new CachedBodyHttpServletRequest(request);
 
-            // Anti-replay: 5 minute window
+            
             try {
                 long requestTime = Long.parseLong(timestamp);
                 long now = System.currentTimeMillis();

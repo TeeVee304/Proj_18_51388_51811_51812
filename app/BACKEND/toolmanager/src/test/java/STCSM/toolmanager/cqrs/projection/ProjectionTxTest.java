@@ -21,10 +21,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/**
- * Unit tests for the transactional core of the projection runtime: the
- * atomic apply+advance contract and the retry/dead-letter bookkeeping.
- */
+
 @ExtendWith(MockitoExtension.class)
 class ProjectionTxTest {
 
@@ -79,7 +76,7 @@ class ProjectionTxTest {
         doThrow(new RuntimeException("boom")).when(handler).handle(any(), any());
 
         assertThrows(ProjectionHandlerException.class, () -> tx.applyNext(NAME, log, handler));
-        assertEquals(5, cp.getLastEventId()); // unchanged
+        assertEquals(5, cp.getLastEventId()); 
         verify(checkpointRepository, never()).save(any());
     }
 
@@ -105,7 +102,7 @@ class ProjectionTxTest {
         tx.recordFailure(NAME, new EventLog.LoggedEvent(6, "T", "{}"), "err");
 
         verify(deadLetterRepository).save(any(ProjectionDeadLetter.class));
-        assertEquals(6, cp.getLastEventId()); // skipped past poison event
+        assertEquals(6, cp.getLastEventId()); 
         assertEquals(0, cp.getFailureCount());
         verify(checkpointRepository).save(cp);
     }

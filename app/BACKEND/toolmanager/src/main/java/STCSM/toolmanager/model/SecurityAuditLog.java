@@ -7,8 +7,9 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 
+
 /**
- * Represents a security audit log entry.
+ * DB entity storing security-related audit events.
  */
 @Entity
 @Table(name = "security_audit_log")
@@ -18,22 +19,46 @@ import java.time.LocalDateTime;
 @Builder
 public class SecurityAuditLog {
 
+    /**
+     * Unique identifier for the security audit log.
+     */
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /**
+     * Timestamp of the security event.
+     */
     private LocalDateTime timestamp;
     
-    private String actor; // username or cabinetId
+    /**
+     * User or system component that initiated the action.
+     */
+    private String actor; 
     
-    private String action; // e.g., LOGIN, HMAC_AUTH, REMOTE_LOCK
+    /**
+     * Security-related action performed.
+     */
+    private String action; 
     
-    private String resource; // e.g., CABINET_A1
+    /**
+     * Target resource of the action.
+     */
+    private String resource; 
     
-    private String status; // e.g., SUCCESS, FAILURE
+    /**
+     * Result status (e.g., SUCCESS, FAILURE).
+     */
+    private String status; 
     
+    /**
+     * Additional details or context of the event.
+     */
     @Column(length = 1000)
     private String details;
     
+    /**
+     * IP address from which the action was initiated.
+     */
     private String ipAddress;
 }

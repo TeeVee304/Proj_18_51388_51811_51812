@@ -7,6 +7,7 @@ import STCSM.toolmanager.cqrs.projection.InventoryProjectionDispatcher;
 import STCSM.toolmanager.cqrs.projection.OutboxEventLog;
 import STCSM.toolmanager.cqrs.projection.ProjectionRebuildService;
 import STCSM.toolmanager.cqrs.projection.ProjectionRebuildService.RebuildResult;
+import STCSM.toolmanager.gate.GateSyncService;
 import STCSM.toolmanager.model.ProjectionCheckpoint;
 import STCSM.toolmanager.repository.ProjectionCheckpointRepository;
 import org.springframework.http.ResponseEntity;
@@ -18,8 +19,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+
 /**
- * Administrative operations endpoint (projection ops, restricted to ADMIN).
+ * Controller responsible for administrative operations regarding CQRS projections.
  */
 @RestController
 @RequestMapping("/admin")
@@ -29,22 +31,46 @@ public class AdminController {
     private final ProjectionCheckpointRepository checkpointRepository;
     private final DomainEventLog domainEventLog;
     private final OutboxEventLog outboxEventLog;
+    private final GateSyncService gateSyncService;
 
+    /**
+     * Constructs the admin controller with necessary services and event logs.
+     *
+     * @param rebuildService the service managing projection rebuilds
+     * @param checkpointRepository the repository tracking projection state
+     * @param domainEventLog the domain event log
+     * @param outboxEventLog the outbox event log
+     */
     public AdminController(ProjectionRebuildService rebuildService,
                            ProjectionCheckpointRepository checkpointRepository,
                            DomainEventLog domainEventLog,
-                           OutboxEventLog outboxEventLog) {
+                           OutboxEventLog outboxEventLog,
+                           GateSyncService gateSyncService) {
         this.rebuildService = rebuildService;
         this.checkpointRepository = checkpointRepository;
         this.domainEventLog = domainEventLog;
         this.outboxEventLog = outboxEventLog;
+        this.gateSyncService = gateSyncService;
     }
 
     /**
-     * Rebuilds the inventory read model by replaying the entire Event Store.
-     * Doubles as the operational proof that the Event Store is the source of truth.
+     * Resynchronizes the gate state.
+     * Accessible only by ADMIN role.
      *
-     * @return The rebuild summary.
+     * @return ResponseEntity with a success message
+     */
+    @PostMapping("/gate/resync")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<String> resyncGate() {
+        gateSyncService.syncAll();
+        return ResponseEntity.accepted().body("Gate full snapshot pushed.");
+    }
+
+    
+    /**
+     * Rebuilds CQRS projections from event logs.
+     *
+     * @return ResponseEntity containing rebuild results
      */
     @PostMapping("/projections/rebuild")
     @PreAuthorize("hasRole('ADMIN')")
@@ -52,11 +78,11 @@ public class AdminController {
         return ResponseEntity.ok(rebuildService.rebuild());
     }
 
+    
     /**
-     * Reports each projection's checkpoint position and lag behind its source
-     * log, so staleness and stuck subscribers are observable.
+     * Retrieves the synchronization status of system projections.
      *
-     * @return Per-projection status.
+     * @return list of projection statuses
      */
     @GetMapping("/projections/status")
     @PreAuthorize("hasRole('ADMIN')")
@@ -67,6 +93,13 @@ public class AdminController {
         );
     }
 
+    /**
+     * Computes the synchronization status of a specific projection.
+     *
+     * @param name the projection identifier
+     * @param log the event log associated with the projection
+     * @return the computed projection status
+     */
     private ProjectionStatus statusOf(String name, EventLog log) {
         ProjectionCheckpoint cp = checkpointRepository.findById(name).orElse(null);
         long last = cp != null ? cp.getLastEventId() : 0L;
@@ -75,12 +108,9 @@ public class AdminController {
         return new ProjectionStatus(name, last, max, Math.max(0, max - last), failures);
     }
 
+    
     /**
-     * @param name         Projection name.
-     * @param lastEventId  Last applied global id.
-     * @param logMaxId     Highest id currently in the source log.
-     * @param lag          Number of unprocessed events.
-     * @param failureCount Consecutive failures on the current head event.
+     * Represents the synchronization state of a projection.
      */
     public record ProjectionStatus(String name, long lastEventId, long logMaxId, long lag, int failureCount) {}
 }

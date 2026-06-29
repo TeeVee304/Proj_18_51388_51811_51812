@@ -7,19 +7,30 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 
-/** Service for managing tool loans. */
+/**
+ * Service encapsulating business rules for tool loans.
+ * Provides read-only operations for tracking loan history and current open loans.
+ */
 @Service
 @RequiredArgsConstructor
 public class LoanService {
 
     private final LoanRepository loanRepository;
 
-    /** Retrieves all loans. */
+    /**
+     * Retrieves all loan records, including past and active ones.
+     *
+     * @return a list of all loans
+     */
     public List<Loan> getAll() {
         return loanRepository.findAll();
     }
 
-    /** Retrieves all open loans. */
+    /**
+     * Retrieves only currently active open loans.
+     *
+     * @return a list of open loans
+     */
     public List<Loan> getOpenLoans() {
         return loanRepository.findAllOpenLoans();
     }

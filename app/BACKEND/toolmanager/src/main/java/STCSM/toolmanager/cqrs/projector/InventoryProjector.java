@@ -7,6 +7,7 @@ import STCSM.toolmanager.model.Employee;
 import STCSM.toolmanager.model.Loan;
 import STCSM.toolmanager.model.LoanID;
 import STCSM.toolmanager.model.Tool;
+import STCSM.toolmanager.gate.GateSyncQueue;
 import STCSM.toolmanager.repository.EmployeeRepository;
 import STCSM.toolmanager.repository.LoanRepository;
 import STCSM.toolmanager.repository.ToolRepository;
@@ -15,17 +16,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /**
- * Projector responsible for updating the read model (inventory and loans) from
- * tool domain events.
- * <p>
- * The {@code apply*} methods contain the actual read-model logic and are driven
- * by the checkpointed {@code InventoryProjectionDispatcher} (live operation) and
- * by {@code ProjectionRebuildService} (full replay), both via
- * {@code ToolEventDispatcher}. Keeping the logic in one place guarantees a
- * rebuilt read model is identical to the live-projected one.
- * <p>
- * These methods are invoked inside the dispatcher's per-event transaction, so
- * they are intentionally not annotated {@code @Transactional} themselves.
+ * Projector responsible for updating the read model based on tool inventory domain events.
+ * Updates tool statuses, manages loans, and flags employees for gate synchronization.
  */
 @Service
 public class InventoryProjector {
@@ -35,31 +27,35 @@ public class InventoryProjector {
     private final ToolRepository toolRepository;
     private final LoanRepository loanRepository;
     private final EmployeeRepository employeeRepository;
+    private final GateSyncQueue gateSyncQueue;
+
 
     /**
-     * Constructs the InventoryProjector.
+     * Constructs a new InventoryProjector.
      *
-     * @param toolRepository     Repository for tool entities.
-     * @param loanRepository     Repository for loan entities.
-     * @param employeeRepository Repository for employee entities.
+     * @param toolRepository     the repository for updating tool read models
+     * @param loanRepository     the repository for managing loan records
+     * @param employeeRepository the repository for looking up employee details
+     * @param gateSyncQueue      the queue for flagging gate synchronization requirements
      */
     public InventoryProjector(ToolRepository toolRepository,
                               LoanRepository loanRepository,
-                              EmployeeRepository employeeRepository) {
+                              EmployeeRepository employeeRepository,
+                              GateSyncQueue gateSyncQueue) {
         this.toolRepository = toolRepository;
         this.loanRepository = loanRepository;
         this.employeeRepository = employeeRepository;
+        this.gateSyncQueue = gateSyncQueue;
     }
 
-    // =====================================================================
-    // Apply logic (driven by the checkpointed dispatcher and by rebuild)
-    // =====================================================================
+    
+    
+    
 
     /**
-     * Ensures the tool read-model row exists with its initial state. Idempotent:
-     * on rebuild it upserts the existing row rather than failing.
+     * Applies a ToolRegisteredEvent to initialize or update a tool in the read model.
      *
-     * @param event The genesis event.
+     * @param event the domain event containing tool registration details
      */
     public void applyRegistered(ToolRegisteredEvent event) {
         Tool tool = toolRepository.findById(event.toolId()).orElseGet(() -> {
@@ -76,9 +72,9 @@ public class InventoryProjector {
     }
 
     /**
-     * Projects a withdrawal: marks the tool IN_USE and opens a loan.
+     * Applies a ToolWithdrawnEvent to update tool status to IN_USE and open a new loan record.
      *
-     * @param event The withdrawal event.
+     * @param event the domain event containing tool withdrawal details
      */
     public void applyWithdrawn(ToolWithdrawnEvent event) {
         log.info("Projecting ToolWithdrawnEvent for tool {}", event.toolId());
@@ -93,13 +89,15 @@ public class InventoryProjector {
         tool.setLastUpdated(event.timestamp());
         toolRepository.save(tool);
 
+        gateSyncQueue.markDirty(event.employeeId());
+
         Employee employee = employeeRepository.findById(event.employeeId()).orElse(null);
         if (employee == null) {
             log.warn("InventoryProjector: Employee {} not found. Tool status updated without loan.", event.employeeId());
             return;
         }
 
-        // Idempotency guard for replay: avoid duplicate open loans.
+        
         if (loanRepository.findOpenLoanByToolId(tool.getId()).isPresent()) {
             return;
         }
@@ -117,9 +115,9 @@ public class InventoryProjector {
     }
 
     /**
-     * Projects a return: marks the tool IN_CABINET and closes the open loan.
+     * Applies a ToolReturnedEvent to update tool status to IN_CABINET and close any open loan record.
      *
-     * @param event The return event.
+     * @param event the domain event containing tool return details
      */
     public void applyReturned(ToolReturnedEvent event) {
         log.info("Projecting ToolReturnedEvent for tool {}", event.toolId());
@@ -133,6 +131,8 @@ public class InventoryProjector {
         tool.setStatus(Tool.ToolStatus.IN_CABINET);
         tool.setLastUpdated(event.timestamp());
         toolRepository.save(tool);
+
+        gateSyncQueue.markDirty(event.employeeId());
 
         loanRepository.findOpenLoanByToolId(tool.getId()).ifPresentOrElse(
                 loan -> {

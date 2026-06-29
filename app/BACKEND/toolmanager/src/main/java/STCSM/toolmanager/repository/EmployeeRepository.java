@@ -5,23 +5,23 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.Optional;
 
 /**
- * Repository interface for managing {@link Employee} entities.
+ * Repository interface for managing Employee entities.
  */
 public interface EmployeeRepository extends JpaRepository<Employee, String> {
     
     /**
      * Finds an employee by their username.
      *
-     * @param username The username of the employee.
-     * @return The employee, if found.
+     * @param username Exact login username
+     * @return Optional containing the employee if found
      */
     Optional<Employee> findByUsername(String username);
 
     /**
-     * Checks whether an employee with the given username already exists.
+     * Checks if an employee with the given username exists.
      *
-     * @param username The username to check.
-     * @return True if a record exists.
+     * @param username Username to check
+     * @return True if the username exists, false otherwise
      */
     boolean existsByUsername(String username);
 }

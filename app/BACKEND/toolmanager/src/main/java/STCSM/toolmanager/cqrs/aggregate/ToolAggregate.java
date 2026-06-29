@@ -10,19 +10,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * Event-sourced write-model of a single tool.
- * <p>
- * This is a pure, in-memory state machine with no JPA or Spring dependencies.
- * Its state is reconstructed by replaying the tool's event stream
- * ({@link #rehydrate}), and command methods decide whether new events are
- * warranted based on that reconstructed state — never by reading the SQL read
- * model. This is what makes the Event Store the source of truth rather than a
- * parallel audit log.
- * <p>
- * Decision methods do not mutate the aggregate; they return the resulting
- * events. The {@code EventSourcedToolRepository} is responsible for appending
- * those events with the expected version. Apply methods are the only mutators
- * and contain no validation, so they are safe to use for replay.
+ * Represents the Tool Aggregate in the domain, enforcing business invariants and computing state
+ * changes based on applied domain events.
  */
 public class ToolAggregate {
 
@@ -32,16 +21,21 @@ public class ToolAggregate {
     private String holderEmployeeId;
     private long version;
 
+    /**
+     * Constructs a new ToolAggregate with the specified identifier.
+     *
+     * @param id the unique identifier of the tool
+     */
     private ToolAggregate(String id) {
         this.id = id;
     }
 
     /**
-     * Reconstructs a tool aggregate by applying its event stream in version order.
+     * Rehydrates a ToolAggregate by applying a chronological stream of past events.
      *
-     * @param id     The tool (aggregate) id.
-     * @param stream The events for this aggregate, already ordered by version.
-     * @return The rehydrated aggregate (not yet registered if the stream is empty).
+     * @param id     the unique identifier of the tool
+     * @param stream the sequence of versioned events to apply
+     * @return the fully reconstructed ToolAggregate
      */
     public static ToolAggregate rehydrate(String id, List<? extends VersionedEvent> stream) {
         ToolAggregate agg = new ToolAggregate(id);
@@ -52,44 +46,45 @@ public class ToolAggregate {
         return agg;
     }
 
-    // ---------------------------------------------------------------------
-    // Command (decision) methods — validate invariants, return events.
-    // ---------------------------------------------------------------------
+    
+    
+    
 
     /**
-     * Reconciles the tool against its observed physical presence when a cabinet
-     * closes, returning at most one transition event.
-     * <p>
-     * The decision is made on the rehydrated state, so redundant observations
-     * (e.g. a tool reported absent while it is already "in use") produce no
-     * event. This keeps the stream a faithful record of real transitions.
+     * Reconciles the presence of the tool inside a cabinet, determining if a return or withdrawal event
+     * has occurred based on current state.
      *
-     * @param cabinetId  Cabinet that emitted the close event.
-     * @param employeeId Technician associated with the cycle.
-     * @param present    Whether the tool was physically detected in the cabinet.
-     * @param at         Timestamp of the cabinet-close cycle.
-     * @return Zero or one event describing the resulting transition.
+     * @param cabinetId  the identifier of the cabinet
+     * @param employeeId the identifier of the employee performing the action
+     * @param present    true if the tool was detected as present, false otherwise
+     * @param at         the timestamp of the detection
+     * @return a list containing the resulting domain event, or an empty list if no change occurred
      */
     public List<DomainEventPayload> reconcilePresence(String cabinetId, String employeeId,
                                                       boolean present, LocalDateTime at) {
         requireRegistered();
         if (present) {
             if (status == ToolStatus.IN_CABINET) {
-                return List.of(); // already accounted for
+                return List.of(); 
             }
             return List.of(new ToolReturnedEvent(id, cabinetId, employeeId, at));
         } else {
             if (status == ToolStatus.IN_CABINET) {
                 return List.of(new ToolWithdrawnEvent(id, cabinetId, employeeId, at));
             }
-            return List.of(); // already out (or missing); not a new transition
+            return List.of(); 
         }
     }
 
-    // ---------------------------------------------------------------------
-    // Apply methods — the only state mutators. No validation (replay-safe).
-    // ---------------------------------------------------------------------
+    
+    
+    
 
+    /**
+     * Applies a domain event to mutate the internal state of the aggregate.
+     *
+     * @param event the domain event payload to apply
+     */
     private void apply(DomainEventPayload event) {
         if (event instanceof ToolRegisteredEvent e) {
             this.registered = true;
@@ -102,44 +97,71 @@ public class ToolAggregate {
             this.status = ToolStatus.IN_CABINET;
             this.holderEmployeeId = null;
         }
-        // Unknown event types are ignored on the write model.
+        
     }
 
+    /**
+     * Enforces that the aggregate has a genesis event applied.
+     *
+     * @throws IllegalStateException if the aggregate is not registered
+     */
     private void requireRegistered() {
         if (!registered) {
             throw new IllegalStateException("Tool " + id + " has no genesis event; cannot decide commands");
         }
     }
 
-    // ---------------------------------------------------------------------
-    // Accessors
-    // ---------------------------------------------------------------------
+    
+    
+    
 
+    /**
+     * Retrieves the aggregate identifier.
+     *
+     * @return the aggregate identifier
+     */
     public String getId() {
         return id;
     }
 
+    /**
+     * Checks whether the aggregate has been initialized.
+     *
+     * @return true if registered, false otherwise
+     */
     public boolean isRegistered() {
         return registered;
     }
 
+    /**
+     * Retrieves the current status of the tool.
+     *
+     * @return the tool status
+     */
     public ToolStatus getStatus() {
         return status;
     }
 
+    /**
+     * Retrieves the identifier of the employee currently holding the tool.
+     *
+     * @return the employee identifier, or null if the tool is not in use
+     */
     public String getHolderEmployeeId() {
         return holderEmployeeId;
     }
 
-    /** @return version of the last applied event (0 if the stream was empty). */
+    /**
+     * Retrieves the current version of the aggregate.
+     *
+     * @return the current version
+     */
     public long getVersion() {
         return version;
     }
 
     /**
-     * Lightweight pairing of an event payload with its persisted aggregate
-     * version, used to feed {@link #rehydrate} without coupling the aggregate
-     * to the JPA entity.
+     * Represents a domain event combined with its sequence version in the aggregate's event stream.
      */
     public interface VersionedEvent {
         DomainEventPayload payload();

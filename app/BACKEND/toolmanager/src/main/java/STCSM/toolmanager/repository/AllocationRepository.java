@@ -9,24 +9,24 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Repository interface for managing {@link Allocation} entities.
+ * Repository interface for managing tool allocations.
  */
 public interface AllocationRepository extends JpaRepository<Allocation, AllocationID> {
 
     /**
-     * Finds active allocations for a given cabinet.
+     * Finds all active (non-terminated) allocations for a given cabinet.
      *
-     * @param cabinetId The ID of the cabinet.
-     * @return A list of active allocations for the cabinet.
+     * @param cabinetId Identifier of the cabinet
+     * @return List of active allocations
      */
     @Query("SELECT a FROM Allocation a WHERE a.id.cabinetId = :cabinetId AND a.exitDate IS NULL")
     List<Allocation> findActiveAllocationsByCabinetId(@Param("cabinetId") String cabinetId);
 
     /**
-     * Finds the active allocation for a given tool.
+     * Finds the active allocation for a specific tool, if it exists.
      *
-     * @param toolId The ID of the tool.
-     * @return The active allocation for the tool, if present.
+     * @param toolId Identifier of the tool
+     * @return Optional containing the allocation if active
      */
     @Query("SELECT a FROM Allocation a WHERE a.id.toolId = :toolId AND a.exitDate IS NULL")
     Optional<Allocation> findActiveAllocationByToolId(@Param("toolId") String toolId);

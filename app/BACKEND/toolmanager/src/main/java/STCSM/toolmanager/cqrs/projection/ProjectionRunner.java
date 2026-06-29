@@ -3,32 +3,31 @@ package STCSM.toolmanager.cqrs.projection;
 import org.springframework.stereotype.Component;
 
 /**
- * Non-transactional orchestrator that drains an {@link EventLog} into a read
- * model through {@link ProjectionTx}.
- * <p>
- * It applies events one transaction at a time (preserving strict ordering),
- * stops the line on the first failing event so ordering is never violated, and
- * delegates retry/dead-letter bookkeeping to a separate transaction.
+ * Service that orchestrates the draining of an event log in batches.
  */
 @Component
 public class ProjectionRunner {
 
     private final ProjectionTx tx;
 
+    /**
+     * Constructs a new ProjectionRunner.
+     *
+     * @param tx the transactional service for applying events and recording failures
+     */
     public ProjectionRunner(ProjectionTx tx) {
         this.tx = tx;
     }
 
     /**
-     * Drains up to {@code maxBatch} events for the named projection.
+     * Drains up to a maximum batch size of events from the event log,
+     * applying them via the specified handler.
      *
-     * @param name     Projection name.
-     * @param eventLog Source log.
-     * @param handler  Idempotent apply logic.
-     * @param maxBatch Maximum events to process this invocation (bounds latency
-     *                 spikes and keeps each poll predictable).
-     * @return {@code true} if at least one event was applied (used to trigger a
-     *         single post-batch notification).
+     * @param name     the name of the projection
+     * @param eventLog the log source of events
+     * @param handler  the handler for processing events
+     * @param maxBatch the maximum number of events to process in one drain
+     * @return true if at least one event was successfully processed, false otherwise
      */
     public boolean drain(String name, EventLog eventLog, EventHandler handler, int maxBatch) {
         boolean applied = false;
@@ -37,8 +36,8 @@ public class ProjectionRunner {
             try {
                 outcome = tx.applyNext(name, eventLog, handler);
             } catch (ProjectionHandlerException ex) {
-                // The apply rolled back; record the failure out-of-band and stop
-                // the line so the failing event is retried before any later one.
+                
+                
                 tx.recordFailure(name, ex.getEvent(), describe(ex.getCause()));
                 break;
             }
@@ -47,11 +46,17 @@ public class ProjectionRunner {
                 applied = true;
                 continue;
             }
-            break; // IDLE (caught up) or BUSY (held by another processor)
+            break; 
         }
         return applied;
     }
 
+    /**
+     * Extracts a concise error description from an exception cause.
+     *
+     * @param cause the underlying throwable
+     * @return a descriptive string
+     */
     private static String describe(Throwable cause) {
         if (cause == null) {
             return "unknown error";

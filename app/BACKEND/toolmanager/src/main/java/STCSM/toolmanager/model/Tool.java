@@ -5,8 +5,9 @@ import lombok.Data;
 import org.hibernate.annotations.SQLRestriction;
 import java.time.LocalDateTime;
 
+
 /**
- * Represents a tool in the system.
+ * DB entity representing a trackable physical tool.
  */
 @Data
 @Entity
@@ -14,25 +15,40 @@ import java.time.LocalDateTime;
 @SQLRestriction("deleted_at IS NULL")
 public class Tool {
 
+    /**
+     * Unique identifier for the tool.
+     */
     @Id
     private String id;
 
+    /**
+     * Textual description or name of the tool.
+     */
     @Column(nullable = false)
     private String description;
 
+    /**
+     * Current physical status of the tool.
+     */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private ToolStatus status;
 
+    /**
+     * Timestamp of the last status update.
+     */
     @Column(nullable = false)
     private LocalDateTime lastUpdated;
 
+    
     /**
-     * Filled in at the time of a logical removal (soft delete).
-     * NULL indicates that the tool is active in the system.
+     * Timestamp indicating when the tool was soft-deleted.
      */
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
 
+    /**
+     * Defines current physical tracking states for a tool.
+     */
     public enum ToolStatus { IN_CABINET, IN_USE, MISSING }
 }

@@ -10,13 +10,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 
 /**
- * Projector that persists administrative actions as immutable {@code audit_log}
- * records.
- * <p>
- * Driven by the checkpointed {@code AuditProjectionDispatcher}, which relays
- * events from the transactional outbox. The apply method runs inside the
- * dispatcher's per-event transaction, so it is not annotated {@code @Transactional}
- * itself.
+ * Projector responsible for updating the audit read model based on administrative domain events.
  */
 @Service
 public class AuditProjector {
@@ -26,19 +20,18 @@ public class AuditProjector {
     private final AuditLogRepository auditLogRepository;
 
     /**
-     * Constructs the AuditProjector.
+     * Constructs a new AuditProjector.
      *
-     * @param auditLogRepository Repository for saving audit logs.
+     * @param auditLogRepository the repository for persisting audit logs
      */
     public AuditProjector(AuditLogRepository auditLogRepository) {
         this.auditLogRepository = auditLogRepository;
     }
 
     /**
-     * Persists an administrative action to the audit log. Idempotent enough for
-     * replay: the audit log is an append-only record of facts.
+     * Applies an AdminActionEvent by creating and persisting a new audit log entry.
      *
-     * @param event The admin action event to be audited.
+     * @param event the domain event containing admin action details
      */
     public void applyAdminAction(AdminActionEvent event) {
         log.info("Auditing admin action: {} on {} [{}]",
