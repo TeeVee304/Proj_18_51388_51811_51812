@@ -15,6 +15,7 @@ import TopNav from "./components/TopNav";
 import HeroSection from "./components/HeroSection";
 import SearchCard from "./components/SearchCard";
 import QuickActionsBar from "./components/QuickActionsBar";
+import { can } from "./roles";
 
 export default function App() {
   const [tools,     setTools]     = useState([]);
@@ -197,17 +198,37 @@ export default function App() {
       />
 
       {/* ── QUICK ACTIONS BAR ── */}
-      <QuickActionsBar go={go} />
+      <QuickActionsBar go={go} user={user} />
 
       {/* ── PAGE BODY ── */}
+      {/*
+        Defense-in-depth: each tab renders only if the user holds the required
+        permission. A tab the user isn't authorized for falls back to Dashboard,
+        so manipulating `tab` state can't expose a restricted page.
+      */}
       <div style={{width:"100%",padding:"36px 3% 80px"}}>
-        {tab === "dashboard" && <Dashboard tools={tools} cabinets={filteredCabinets}/>}
-        {tab === "shifts"    && <ShiftScheduler users={users} user={user}/> }
-        {tab === "cabinets"  && <Closets   tools={tools} cabinets={filteredCabinets} setCabinets={setCabinets} reload={reload} user={user}/>}
-        {tab === "tools"     && <Tools     tools={tools} setTools={setTools} cabinets={cabinets} reload={reload} user={user}/>}
-        {tab === "users"     && <Users     tools={tools} users={users} setUsers={setUsers} reload={reload} user={user}/>}
-        {tab === "alerts"    && <Alerts    tools={tools} cabinets={cabinets}/>}
-        {tab === "history"   && <History/>}
+        {(() => {
+          const PAGE_PERMISSIONS = {
+            shifts:   "view:shifts",
+            cabinets: "view:cabinets",
+            tools:    "view:tools",
+            users:    "view:users",
+            alerts:   "view:alerts",
+            history:  "view:history",
+          };
+          const required = PAGE_PERMISSIONS[tab];
+          const activeTab = (!required || can(user, required)) ? tab : "dashboard";
+
+          switch (activeTab) {
+            case "shifts":   return <ShiftScheduler users={users} user={user}/>;
+            case "cabinets": return <Closets tools={tools} cabinets={filteredCabinets} setCabinets={setCabinets} reload={reload} user={user}/>;
+            case "tools":    return <Tools tools={tools} setTools={setTools} cabinets={cabinets} reload={reload} user={user}/>;
+            case "users":    return <Users tools={tools} users={users} setUsers={setUsers} reload={reload} user={user}/>;
+            case "alerts":   return <Alerts tools={tools} cabinets={cabinets}/>;
+            case "history":  return <History/>;
+            default:         return <Dashboard tools={tools} cabinets={filteredCabinets}/>;
+          }
+        })()}
       </div>
     </div>
   );

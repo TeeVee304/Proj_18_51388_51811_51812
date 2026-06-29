@@ -7,6 +7,11 @@
 TRUNCATE shift_schedule, shift, loan, allocation, tool, employee, cabinet, security_audit_log
     RESTART IDENTITY CASCADE;
 
+-- Garantir que o constraint de role inclui SUPERVISOR
+ALTER TABLE employee DROP CONSTRAINT IF EXISTS employee_role_check;
+ALTER TABLE employee ADD CONSTRAINT employee_role_check
+    CHECK (role IN ('TECHNICIAN', 'SUPERVISOR', 'ADMIN'));
+
 -- ── ARMÁRIOS ─────────────────────────────────────────────────
 INSERT INTO cabinet (id, location, mac_address, capacity, network_status, ip_address, is_locked) VALUES
   ('A1', 'Hangar 1 — Zona Norte', 'AA:BB:CC:DD:EE:01', 10, 'ONLINE', '127.0.0.1', false),
@@ -16,10 +21,10 @@ INSERT INTO cabinet (id, location, mac_address, capacity, network_status, ip_add
 
 -- ── EMPREGADOS (Técnicos e Administradores) ──────────────────
 INSERT INTO employee (id, first_name, last_name, username, password, role, suspended) VALUES
-  ('T001', 'Ana',    'Silva',    'ana.silva@tap.pt',      NULL, 'TECHNICIAN', false),
-  ('T002', 'Bruno',  'Costa',    'bruno.costa@tap.pt',    NULL, 'TECHNICIAN', false),
-  ('T003', 'Diana',  'Ferreira', 'diana.ferreira@tap.pt', NULL, 'TECHNICIAN', false),
-  ('S001', 'Carlos', 'Mendes',   'carlos.mendes@tap.pt',  NULL, 'SUPERVISOR', false);
+  ('T001', 'Ana',    'Silva',    'ana.silva@tap.pt',      '$2b$10$xEwk6o4tKh2N/rdeSiMAvO97Z89KOF8krMUhByWt1c.3VIUM.3Yqi', 'TECHNICIAN', false),
+  ('T002', 'Bruno',  'Costa',    'bruno.costa@tap.pt',    '$2b$10$xEwk6o4tKh2N/rdeSiMAvO97Z89KOF8krMUhByWt1c.3VIUM.3Yqi', 'TECHNICIAN', false),
+  ('T003', 'Diana',  'Ferreira', 'diana.ferreira@tap.pt', '$2b$10$xEwk6o4tKh2N/rdeSiMAvO97Z89KOF8krMUhByWt1c.3VIUM.3Yqi', 'TECHNICIAN', false),
+  ('S001', 'Carlos', 'Mendes',   'carlos.mendes@tap.pt',  '$2b$10$xEwk6o4tKh2N/rdeSiMAvO97Z89KOF8krMUhByWt1c.3VIUM.3Yqi', 'SUPERVISOR', false);
 
 -- ── FERRAMENTAS ──────────────────────────────────────────────
 -- Armário A1 (6 ferramentas)

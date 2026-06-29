@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from "react-i18next";
+import { can } from "../../roles";
 import './ShiftScheduler.css';
 
 // Fallback Hardcoded Data for Testability
@@ -38,11 +39,14 @@ const INITIAL_SCHEDULE = {
   sun: { morning: [], afternoon: [], night: ['T001'] },
 };
 
-export default function ShiftScheduler({ users }) {
+export default function ShiftScheduler({ users, user }) {
   const { t } = useTranslation();
   const [schedule, setSchedule] = useState(INITIAL_SCHEDULE);
   const [draggedEmp, setDraggedEmp] = useState(null);
-  
+
+  // Only Supervisors/Admins may edit shifts. Technicians have view-only access.
+  const canManage = can(user, "manage:shifts");
+
   // Real employee data could be injected from backend via 'users' prop
   const employees = users && users.length > 0 ? users.filter(u => u.role === 'TECHNICIAN') : MOCK_EMPLOYEES;
   
@@ -54,22 +58,26 @@ export default function ShiftScheduler({ users }) {
   }));
 
   const handleDragStart = (e, emp, sourceDay, sourceShift) => {
+    if (!canManage) return;
     setDraggedEmp({ emp, sourceDay, sourceShift });
     e.dataTransfer.effectAllowed = 'move';
     e.target.style.opacity = '0.5';
   };
 
   const handleDragEnd = (e) => {
+    if (!canManage) return;
     e.target.style.opacity = '1';
     setDraggedEmp(null);
   };
 
   const handleDragOver = (e) => {
+    if (!canManage) return;
     e.preventDefault(); // allow drop
     e.dataTransfer.dropEffect = 'move';
   };
 
   const handleDrop = (e, targetDay, targetShift) => {
+    if (!canManage) return;
     e.preventDefault();
     if (!draggedEmp) return;
 
@@ -104,10 +112,10 @@ export default function ShiftScheduler({ users }) {
     const emp = displayEmployees.find(e => e.id === empId);
     if (!emp) return null;
     return (
-      <div 
+      <div
         key={`${empId}-${dayId}-${shiftId}`}
         className="emp-chip"
-        draggable
+        draggable={canManage}
         onDragStart={(e) => handleDragStart(e, emp, dayId, shiftId)}
         onDragEnd={handleDragEnd}
       >
@@ -132,11 +140,13 @@ export default function ShiftScheduler({ users }) {
       <div className="scheduler-header">
         <div>
           <h2 className="title">{t("shifts.title")}</h2>
-          <p className="subtitle">{t("shifts.subtitle")}</p>
+          <p className="subtitle">{canManage ? t("shifts.subtitle") : t("shifts.read_only_subtitle")}</p>
         </div>
-        <button className="save-btn" onClick={() => alert(t("shifts.save_demo"))}>
-          {t("shifts.save_btn")}
-        </button>
+        {canManage && (
+          <button className="save-btn" onClick={() => alert(t("shifts.save_demo"))}>
+            {t("shifts.save_btn")}
+          </button>
+        )}
       </div>
 
       <div className="scheduler-layout">
@@ -144,13 +154,13 @@ export default function ShiftScheduler({ users }) {
         {/* Left Panel: Available Employees to Drag */}
         <div className="employee-pool">
           <h3>{t("shifts.tech_team")}</h3>
-          <p>{t("shifts.drag_instructions")}</p>
+          <p>{canManage ? t("shifts.drag_instructions") : t("shifts.view_instructions")}</p>
           <div className="pool-list">
             {displayEmployees.map(emp => (
-              <div 
-                key={emp.id} 
+              <div
+                key={emp.id}
                 className="pool-chip"
-                draggable
+                draggable={canManage}
                 onDragStart={(e) => handleDragStart(e, emp, null, null)}
                 onDragEnd={handleDragEnd}
               >
@@ -203,7 +213,7 @@ export default function ShiftScheduler({ users }) {
                           <div className="cell-content">
                             {schedule[day.id]?.[shift.id]?.map(empId => renderEmployeeChip(empId, day.id, shift.id))}
                             
-                            {(!schedule[day.id]?.[shift.id] || schedule[day.id]?.[shift.id].length === 0) && (
+                            {canManage && (!schedule[day.id]?.[shift.id] || schedule[day.id]?.[shift.id].length === 0) && (
                               <div className="empty-placeholder">+</div>
                             )}
                           </div>

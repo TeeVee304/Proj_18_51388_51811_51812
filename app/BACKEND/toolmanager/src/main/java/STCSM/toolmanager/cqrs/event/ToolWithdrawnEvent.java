@@ -15,4 +15,15 @@ public record ToolWithdrawnEvent(
         String cabinetId,
         String employeeId,
         LocalDateTime timestamp
-) {}
+) implements DomainEventPayload {
+
+    @Override
+    public String aggregateId() {
+        return toolId;
+    }
+
+    @Override
+    public LocalDateTime occurredAt() {
+        return timestamp;
+    }
+}

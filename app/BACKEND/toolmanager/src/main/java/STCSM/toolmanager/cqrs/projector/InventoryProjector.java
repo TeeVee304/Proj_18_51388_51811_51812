@@ -1,5 +1,6 @@
 package STCSM.toolmanager.cqrs.projector;
 
+import STCSM.toolmanager.cqrs.event.ToolRegisteredEvent;
 import STCSM.toolmanager.cqrs.event.ToolReturnedEvent;
 import STCSM.toolmanager.cqrs.event.ToolWithdrawnEvent;
 import STCSM.toolmanager.model.Employee;
@@ -17,7 +18,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Projector responsible for updating the read model (inventory and loans) based on domain events.
+ * Projector responsible for updating the read model (inventory and loans) from
+ * tool domain events.
+ * <p>
+ * The {@code apply*} methods contain the actual read-model logic and are reused
+ * by two drivers: the live {@code @Async @EventListener} handlers (normal
+ * operation) and the {@code ProjectionRebuildService} (full replay from the
+ * Event Store). Keeping the logic in one place guarantees a rebuilt read model
+ * is identical to the live-projected one.
  */
 @Service
 public class InventoryProjector {
@@ -31,8 +39,8 @@ public class InventoryProjector {
     /**
      * Constructs the InventoryProjector.
      *
-     * @param toolRepository Repository for tool entities.
-     * @param loanRepository Repository for loan entities.
+     * @param toolRepository     Repository for tool entities.
+     * @param loanRepository     Repository for loan entities.
      * @param employeeRepository Repository for employee entities.
      */
     public InventoryProjector(ToolRepository toolRepository,
@@ -43,39 +51,83 @@ public class InventoryProjector {
         this.employeeRepository = employeeRepository;
     }
 
-    /**
-     * Handles the ToolWithdrawnEvent to update tool status and create a loan.
-     *
-     * @param event The tool withdrawn event.
-     */
+    // =====================================================================
+    // Live projection handlers (asynchronous, normal operation)
+    // =====================================================================
+
+    /** Live handler: projects a tool withdrawal. */
     @Async
     @EventListener
     @Transactional
     public void on(ToolWithdrawnEvent event) {
+        applyWithdrawn(event);
+    }
+
+    /** Live handler: projects a tool return. */
+    @Async
+    @EventListener
+    @Transactional
+    public void on(ToolReturnedEvent event) {
+        applyReturned(event);
+    }
+
+    // Note: ToolRegisteredEvent is not published on the live path — the tool
+    // read-model row is created synchronously by ToolService. The genesis event
+    // is consumed only during a rebuild (see applyRegistered).
+
+    // =====================================================================
+    // Reusable apply logic (shared by live handlers and rebuild)
+    // =====================================================================
+
+    /**
+     * Ensures the tool read-model row exists with its initial state. Idempotent:
+     * on rebuild it upserts the existing row rather than failing.
+     *
+     * @param event The genesis event.
+     */
+    public void applyRegistered(ToolRegisteredEvent event) {
+        Tool tool = toolRepository.findById(event.toolId()).orElseGet(() -> {
+            Tool t = new Tool();
+            t.setId(event.toolId());
+            return t;
+        });
+        if (tool.getDescription() == null) {
+            tool.setDescription(event.description());
+        }
+        tool.setStatus(Tool.ToolStatus.valueOf(event.initialStatus()));
+        tool.setLastUpdated(event.occurredAt());
+        toolRepository.save(tool);
+    }
+
+    /**
+     * Projects a withdrawal: marks the tool IN_USE and opens a loan.
+     *
+     * @param event The withdrawal event.
+     */
+    public void applyWithdrawn(ToolWithdrawnEvent event) {
         log.info("Projecting ToolWithdrawnEvent for tool {}", event.toolId());
 
         Tool tool = toolRepository.findById(event.toolId()).orElse(null);
-        Employee employee = employeeRepository.findById(event.employeeId()).orElse(null);
-
         if (tool == null) {
-            log.error("InventoryProjector: Tool {} not found for event ToolWithdrawnEvent. Read model will diverge.", event.toolId());
+            log.error("InventoryProjector: Tool {} not found for ToolWithdrawnEvent. Read model will diverge.", event.toolId());
             return;
         }
 
-        if (employee == null) {
-            log.warn("InventoryProjector: Employee {} not found. Proceeding with tool status update only.", event.employeeId());
-            tool.setStatus(Tool.ToolStatus.IN_USE);
-            tool.setLastUpdated(event.timestamp());
-            toolRepository.save(tool);
-            return;
-        }
-
-        // Update Tool status
         tool.setStatus(Tool.ToolStatus.IN_USE);
         tool.setLastUpdated(event.timestamp());
         toolRepository.save(tool);
 
-        // Create Loan
+        Employee employee = employeeRepository.findById(event.employeeId()).orElse(null);
+        if (employee == null) {
+            log.warn("InventoryProjector: Employee {} not found. Tool status updated without loan.", event.employeeId());
+            return;
+        }
+
+        // Idempotency guard for replay: avoid duplicate open loans.
+        if (loanRepository.findOpenLoanByToolId(tool.getId()).isPresent()) {
+            return;
+        }
+
         LoanID loanId = new LoanID();
         loanId.setToolId(tool.getId());
         loanId.setEmployeeId(employee.getId());
@@ -89,35 +141,29 @@ public class InventoryProjector {
     }
 
     /**
-     * Handles the ToolReturnedEvent to update tool status and close the active loan.
+     * Projects a return: marks the tool IN_CABINET and closes the open loan.
      *
-     * @param event The tool returned event.
+     * @param event The return event.
      */
-    @Async
-    @EventListener
-    @Transactional
-    public void on(ToolReturnedEvent event) {
+    public void applyReturned(ToolReturnedEvent event) {
         log.info("Projecting ToolReturnedEvent for tool {}", event.toolId());
 
         Tool tool = toolRepository.findById(event.toolId()).orElse(null);
         if (tool == null) {
-            log.error("InventoryProjector: Tool {} not found for event ToolReturnedEvent. Read model will diverge.", event.toolId());
+            log.error("InventoryProjector: Tool {} not found for ToolReturnedEvent. Read model will diverge.", event.toolId());
             return;
         }
 
-        // Update Tool status
         tool.setStatus(Tool.ToolStatus.IN_CABINET);
         tool.setLastUpdated(event.timestamp());
         toolRepository.save(tool);
 
-        // Close active loan
         loanRepository.findOpenLoanByToolId(tool.getId()).ifPresentOrElse(
-            loan -> {
-                loan.setReturnDate(event.timestamp());
-                loanRepository.save(loan);
-            },
-            () -> log.warn("InventoryProjector: No active loan found for tool {} to close.", tool.getId())
+                loan -> {
+                    loan.setReturnDate(event.timestamp());
+                    loanRepository.save(loan);
+                },
+                () -> log.warn("InventoryProjector: No active loan found for tool {} to close.", tool.getId())
         );
     }
-
 }

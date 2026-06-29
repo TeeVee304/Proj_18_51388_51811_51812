@@ -268,8 +268,8 @@ function Login({onLoginSuccess}) {
 
                 <div style={styles.leftBrand}>
                     <img
-                        src="/tap-icon.png"
-                        alt="TAP Air Portugal"
+                        src="/stc-sm-logo.png"
+                        alt="STCSM"
                         style={styles.logoImg}
                     />
                     <div style={styles.brandSeparator}/>
@@ -394,7 +394,6 @@ function Login({onLoginSuccess}) {
                 <div style={styles.divider}/>
 
                 <div style={styles.rightFooter}>
-                    <span style={styles.versionTag}>v3.0.5</span>
                     <span style={styles.badge}>
                         <span style={styles.badgeDot}/>
                         {t("login.restricted_area")}

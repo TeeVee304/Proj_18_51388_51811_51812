@@ -18,7 +18,13 @@ export function can(user, action) {
     case "manage:shifts":
       return ["SUPERVISOR", "ADMIN"].includes(role);
 
+    // Supervisors and Admins may view the employee directory.
+    // Technicians have no access to the Users page (they only see
+    // technicians inside the shift scheduler pool).
     case "view:users":
+      return ["SUPERVISOR", "ADMIN"].includes(role);
+
+    // Creating/editing/deleting employee accounts stays Admin-only.
     case "view:history":
     case "manage:users":
       return role === "ADMIN";

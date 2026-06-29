@@ -24,6 +24,28 @@ public interface EventStoreRepository extends JpaRepository<DomainEvent, Long> {
     List<DomainEvent> findByAggregateIdOrderByTimestampAsc(String aggregateId);
 
     /**
+     * Finds events by aggregate ID, ordered by aggregate version ascending.
+     * <p>
+     * This is the correct ordering for replaying an aggregate's history: several
+     * events produced in the same cabinet-close share an identical timestamp, so
+     * ordering by version is the only deterministic stream order.
+     *
+     * @param aggregateId The ID of the aggregate.
+     * @return The aggregate's event stream in causal (version) order.
+     */
+    List<DomainEvent> findByAggregateIdOrderByAggregateVersionAsc(String aggregateId);
+
+    /**
+     * Returns the entire event store ordered by global insertion id.
+     * <p>
+     * Used by the projection rebuild process to replay every event in the exact
+     * order it was appended.
+     *
+     * @return All domain events ordered by ascending global id.
+     */
+    List<DomainEvent> findAllByOrderByIdAsc();
+
+    /**
      * Finds the maximum version number for a given aggregate ID.
      *
      * @param aggregateId The ID of the aggregate.

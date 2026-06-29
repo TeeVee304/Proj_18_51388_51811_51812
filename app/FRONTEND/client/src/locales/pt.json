@@ -73,8 +73,11 @@
     "subtitle": "Planeamento Semanal de Técnicos (Arrastar e Largar)",
     "save_btn": "Guardar Alterações",
     "save_demo": "Plano guardado (Demonstração)",
+    "read_only_subtitle": "Planeamento Semanal de Técnicos (Apenas Consulta)",
+    "read_only_note": "Tem acesso apenas de consulta aos turnos.",
     "tech_team": "Equipa Técnica",
     "drag_instructions": "Arraste para os turnos",
+    "view_instructions": "Consulte as atribuições semanais",
     "shift_day": "Turno \\ Dia",
     "today": "Hoje",
     "days": {
@@ -206,9 +209,9 @@
   },
   "login": {
     "system_title": "Operations Platform",
-    "internal_system": "Sistema Interno",
-    "restricted_desc": "Plataforma de gestão operacional reservada a colaboradores autorizados da TAP Air Portugal.",
-    "copyright": "© 2026 TAP Air Portugal S.A. — Uso interno exclusivo",
+    "internal_system": "Sistema de Gestão de Ferramentas",
+    "restricted_desc": "Plataforma de gestão de Smart Tool Cabinets para operações de manutenção aeronáutica.",
+    "copyright": "Protótipo académico · LEIM-STC-SM-Projeto-18 · ISEL 2025/2026",
     "auth": "Autenticação",
     "access_system": "Aceder ao Sistema",
     "username_field": "Utilizador",
@@ -218,7 +221,7 @@
     "invalid_credentials": "Credenciais inválidas. Contacte o administrador.",
     "authenticating": "A autenticar…",
     "login_btn": "Entrar no Sistema",
-    "restricted_area": "Área Restrita"
+    "restricted_area": "Acesso Autorizado"
   },
   "topnav": {
     "api_verifying": "A verificar...",

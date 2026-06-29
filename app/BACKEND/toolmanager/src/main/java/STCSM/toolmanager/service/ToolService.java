@@ -1,6 +1,8 @@
 package STCSM.toolmanager.service;
 
+import STCSM.toolmanager.cqrs.aggregate.EventSourcedToolRepository;
 import STCSM.toolmanager.cqrs.event.AdminActionEvent;
+import STCSM.toolmanager.cqrs.event.ToolRegisteredEvent;
 import STCSM.toolmanager.model.Tool;
 import STCSM.toolmanager.repository.ToolRepository;
 import STCSM.toolmanager.infrastructure.JsonPayloadSerializer;
@@ -22,6 +24,7 @@ public class ToolService {
     private final ApplicationEventPublisher eventPublisher;
     private final JsonPayloadSerializer jsonPayloadSerializer;
     private final org.springframework.messaging.simp.SimpMessagingTemplate messagingTemplate;
+    private final EventSourcedToolRepository toolAggregates;
 
     /** Retrieves all tools. */
     public List<Tool> getAll() {
@@ -39,10 +42,35 @@ public class ToolService {
         return toolRepository.existsById(id);
     }
 
-    /** Creates a new tool. */
+    /**
+     * Creates a new tool.
+     * <p>
+     * The read-model row is written synchronously (so the API is read-your-write
+     * consistent), and a genesis {@link ToolRegisteredEvent} is appended to the
+     * Event Store in the same transaction so the tool can later be reconstructed
+     * by a projection rebuild. Both writes target the same database, so the
+     * dual write is atomic.
+     */
     @Transactional
     public Tool create(Tool tool) {
+        if (tool.getStatus() == null) {
+            tool.setStatus(Tool.ToolStatus.IN_CABINET);
+        }
+        if (tool.getLastUpdated() == null) {
+            tool.setLastUpdated(LocalDateTime.now());
+        }
         Tool saved = toolRepository.save(tool);
+
+        // Genesis fact: do not publish (the row already exists); replay-only.
+        if (!toolAggregates.exists(saved.getId())) {
+            toolAggregates.appendGenesis(new ToolRegisteredEvent(
+                    saved.getId(),
+                    saved.getDescription(),
+                    saved.getStatus().name(),
+                    saved.getLastUpdated()
+            ));
+        }
+
         eventPublisher.publishEvent(new AdminActionEvent(
                 "TOOL_CREATED", "Tool", saved.getId(),
                 jsonPayloadSerializer.serialize(saved), "system"

@@ -28,6 +28,7 @@ SERVICES = {
         "cwd": BASE / "app" / "BACKEND" / "toolmanager",
         "env": {},
         "url": None,
+        "restartable": True,
     },
     "frontend": {
         "label_key": "svc_frontend",
@@ -41,7 +42,9 @@ SERVICES = {
         "cmd": PY + ["cabinet.py"],
         "cwd": BASE / "app" / "SIMULATOR" / "CABINET",
         "env": {},
-        "url": None,
+        "url": "http://localhost:5000",
+        "deps": ["requests", "flask"],
+        "clean_exits": [0, 1],
     },
     "gate": {
         "label_key": "svc_gate",
@@ -49,6 +52,7 @@ SERVICES = {
         "cwd": BASE / "app" / "SIMULATOR" / "GATE",
         "env": {"CACHE_FILE_PATH": str(GATE_CACHE_LOCAL)},
         "url": "http://localhost:5001",
+        "deps": ["flask"],
     },
 }
 
@@ -89,12 +93,14 @@ STRINGS = {
         "svc_gate":          "Gate Simulator",
         "start":             "Start",
         "stop":              "Stop",
+        "restart":           "Restart",
         "open":              "Open",
         "clear":             "Clear",
         "btn_start_stack":   "Start All",
         "btn_stop_all":      "Stop All",
         "btn_clean_vite":    "Clean Vite Cache",
         "btn_clean_cabinet": "Clear Cabinet Queue",
+        "btn_wipe_console":  "Wipe Console",
         "btn_frontend":      "Open Frontend",
         "btn_swagger":       "Open Swagger",
         "db_label":          "PostgreSQL",
@@ -135,12 +141,14 @@ STRINGS = {
         "svc_gate":          "Simulador Cancela",
         "start":             "Iniciar",
         "stop":              "Parar",
+        "restart":           "Reiniciar",
         "open":              "Abrir",
         "clear":             "Limpar",
         "btn_start_stack":   "Start All",
         "btn_stop_all":      "Parar Tudo",
         "btn_clean_vite":    "Limpar Cache Vite",
         "btn_clean_cabinet": "Limpar Registo Cabinet",
+        "btn_wipe_console":  "Limpar Consola",
         "btn_frontend":      "Abrir Frontend",
         "btn_swagger":       "Abrir Swagger",
         "db_label":          "PostgreSQL",
@@ -179,8 +187,9 @@ class ServiceRow:
         self.key   = key
         self.cfg   = cfg
         self.log   = log_fn
-        self.proc  = None
-        self._lock = threading.Lock()
+        self.proc     = None
+        self._lock    = threading.Lock()
+        self._stopping = False
 
         self.frame = tk.Frame(parent, bg=BG)
 
@@ -207,6 +216,13 @@ class ServiceRow:
                                    command=self.stop, **b)
         self.btn_stop.pack(side="left", padx=(0, 3))
 
+        if cfg.get("restartable"):
+            self.btn_restart = tk.Button(self.frame, text=t("restart"),
+                                          state="disabled", command=self.restart, **b)
+            self.btn_restart.pack(side="left", padx=(0, 3))
+        else:
+            self.btn_restart = None
+
         if cfg.get("url"):
             tk.Button(self.frame, text=t("open"),
                       command=lambda: webbrowser.open(cfg["url"]),
@@ -232,10 +248,18 @@ class ServiceRow:
         self._status(YELLOW, t("status_starting"))
         self.btn_start.config(state="disabled")
         self.btn_stop.config(state="normal")
+        if self.btn_restart:
+            self.btn_restart.config(state="normal")
         threading.Thread(target=self._run, daemon=True).start()
 
     def _run(self):
         try:
+            for dep in self.cfg.get("deps", []):
+                self.log(t(self.cfg["label_key"]), f"pip install {dep}\n")
+                subprocess.run(
+                    PY + ["-m", "pip", "install", dep, "--quiet"],
+                    capture_output=True,
+                )
             env   = {**os.environ, **self.cfg["env"]}
             flags = (subprocess.CREATE_NEW_PROCESS_GROUP | 0x08000000) if IS_WIN else 0
             self.proc = subprocess.Popen(
@@ -248,10 +272,11 @@ class ServiceRow:
                              daemon=True).start()
             self.proc.wait()
             code = self.proc.returncode
-            if code not in (0, None, -15, -2):
-                self.frame.after(0, lambda: self._status(RED, f"{t('status_error')} ({code})"))
-            else:
+            clean = [0, None, -15, -2] + self.cfg.get("clean_exits", [])
+            if self._stopping or code in clean:
                 self.frame.after(0, lambda: self._status(FG_DIM, t("status_off")))
+            else:
+                self.frame.after(0, lambda: self._status(RED, f"{t('status_error')} ({code})"))
         except FileNotFoundError:
             self.log(t(self.cfg["label_key"]),
                      f"{t('cmd_not_found')}: {self.cfg['cmd'][0]}\n")
@@ -265,23 +290,39 @@ class ServiceRow:
     def _reset_btns(self):
         self.btn_start.config(state="normal")
         self.btn_stop.config(state="disabled")
+        if self.btn_restart:
+            self.btn_restart.config(state="disabled")
+
+    def restart(self):
+        def _do():
+            self.stop()
+            import time
+            time.sleep(1)
+            self.start()
+        threading.Thread(target=_do, daemon=True).start()
 
     def stop(self):
         with self._lock:
             if self.proc and self.proc.poll() is None:
+                self._stopping = True
                 self.log(t(self.cfg["label_key"]), t("stopping") + "\n")
                 try:
                     if IS_WIN:
-                        import signal as _s
-                        self.proc.send_signal(_s.CTRL_BREAK_EVENT)
+                        subprocess.run(
+                            ["taskkill", "/T", "/F", "/PID", str(self.proc.pid)],
+                            capture_output=True, creationflags=0x08000000,
+                        )
                     else:
-                        self.proc.terminate()
+                        import os as _os, signal as _s
+                        _os.killpg(_os.getpgid(self.proc.pid), _s.SIGTERM)
                     try:
                         self.proc.wait(timeout=6)
                     except subprocess.TimeoutExpired:
                         self.proc.kill()
                 except Exception:
                     pass
+                finally:
+                    self._stopping = False
         self._status(FG_DIM, t("status_off"))
         self._reset_btns()
 
@@ -309,10 +350,6 @@ class DbRow:
         tk.Button(self.frame, text=t("btn_db_check"),
                   command=self.check, **b).pack(side="left", padx=(0, 3))
 
-        if IS_WIN:
-            tk.Button(self.frame, text=t("btn_db_start"),
-                      command=self._start_service, **b).pack(side="left", padx=(0, 3))
-
         pgadmin = next((p for p in PGADMIN_PATHS if p.exists()), None)
         if pgadmin:
             tk.Button(self.frame, text=t("btn_pgadmin"),
@@ -334,18 +371,6 @@ class DbRow:
                 self.frame.after(0, lambda: self._status(RED, t("db_unreachable")))
         threading.Thread(target=_do, daemon=True).start()
 
-    def _start_service(self):
-        def _do():
-            flags = 0x08000000 if IS_WIN else 0
-            for name in PG_SERVICES:
-                r = subprocess.run(["net", "start", name],
-                                   capture_output=True, creationflags=flags)
-                if r.returncode == 0:
-                    self.log("DB", t("db_start_ok") + "\n")
-                    self.frame.after(800, self.check)
-                    return
-            self.log("DB", t("db_start_fail") + "\n")
-        threading.Thread(target=_do, daemon=True).start()
 
 
 class DevConsole(tk.Tk):
@@ -402,7 +427,8 @@ class DevConsole(tk.Tk):
         tk.Button(r1, text=t("btn_start_stack"), command=self._start_stack,  **b).pack(side="left", padx=(0, 4))
         tk.Button(r1, text=t("btn_stop_all"),    command=self._stop_all,     **b).pack(side="left", padx=(0, 12))
         tk.Button(r1, text=t("btn_clean_vite"),    command=self._clean_vite,    **b).pack(side="left", padx=(0, 4))
-        tk.Button(r1, text=t("btn_clean_cabinet"), command=self._clean_cabinet, **b).pack(side="left")
+        tk.Button(r1, text=t("btn_clean_cabinet"), command=self._clean_cabinet, **b).pack(side="left", padx=(0, 12))
+        tk.Button(r1, text=t("btn_wipe_console"),  command=self._clear,         **b).pack(side="left")
 
         log_frame = tk.LabelFrame(self, text=t("sec_console"), bg=BG, fg=FG_DIM,
                                    font=("Segoe UI", 8), bd=1, relief="groove",

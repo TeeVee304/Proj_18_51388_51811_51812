@@ -8,7 +8,7 @@ O projeto está dividido em três componentes principais localizados na pasta `a
 - **Frontend** (`app/FRONTEND/client`): Interface de gestão Web em React + Vite.
 - **Simuladores** (`app/SIMULATOR`):
   - **Cabinet** (`app/SIMULATOR/CABINET/cabinet.pyw`): Aplicação Desktop em Python (Tkinter) que simula as ações físicas de um armário.
-  - **Gate** (`app/SIMULATOR/GATE/gate.pyw`): Serviço em Python (Flask) que simula uma cancela de segurança com cache offline.
+  - **Gate** (`app/SIMULATOR/GATE/gate.py`): Serviço em Python (Flask) que simula uma cancela de segurança com cache offline.
 
 ---
 

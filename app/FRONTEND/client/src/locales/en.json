@@ -73,8 +73,11 @@
     "subtitle": "Weekly Technician Planning (Drag & Drop)",
     "save_btn": "Save Changes",
     "save_demo": "Plan saved (Demo)",
+    "read_only_subtitle": "Weekly Technician Planning (View Only)",
+    "read_only_note": "You have view-only access to shifts.",
     "tech_team": "Technical Team",
     "drag_instructions": "Drag to shifts",
+    "view_instructions": "View the weekly assignments",
     "shift_day": "Shift \\ Day",
     "today": "Today",
     "days": {
@@ -206,9 +209,9 @@
   },
   "login": {
     "system_title": "Operations Platform",
-    "internal_system": "Internal System",
-    "restricted_desc": "Operational management platform restricted to authorized TAP Air Portugal personnel.",
-    "copyright": "© 2026 TAP Air Portugal S.A. — Exclusive internal use",
+    "internal_system": "Tool Management System",
+    "restricted_desc": "Smart Tool Cabinet management platform for aeronautical maintenance operations.",
+    "copyright": "Academic prototype · LEIM-STC-SM-Projeto-18 · ISEL 2025/2026",
     "auth": "Authentication",
     "access_system": "Access System",
     "username_field": "Username",
@@ -218,7 +221,7 @@
     "invalid_credentials": "Invalid credentials. Contact the administrator.",
     "authenticating": "Authenticating...",
     "login_btn": "Log In",
-    "restricted_area": "Restricted Area"
+    "restricted_area": "Authorized Access"
   },
   "topnav": {
     "api_verifying": "Verifying...",

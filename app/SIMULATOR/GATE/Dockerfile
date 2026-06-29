@@ -6,7 +6,7 @@ WORKDIR /app
 RUN pip install --no-cache-dir flask
 
 # Copy the simulator script
-COPY gate.pyw .
+COPY gate.py .
 
 # Pasta de persistência do cache offline — montada como volume no docker-compose
 RUN mkdir -p /app/data
@@ -17,4 +17,4 @@ ENV CACHE_FILE_PATH=/app/data/gate_cache.json
 ENV CACHE_TTL_HOURS=8
 
 # Command to run the simulator
-CMD ["python", "gate.pyw"]
+CMD ["python", "gate.py"]
