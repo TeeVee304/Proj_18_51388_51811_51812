@@ -1,3 +1,12 @@
+"""
+GATE Simulator Component for TAP Maintenance.
+
+This module provides a Flask-based simulator for the security gate.
+It validates RFID scans of technicians leaving the premises, ensuring
+they have no pending tools. It uses an offline cache to tolerate network
+disruptions, operating in FAIL-SECURE mode when the cache expires.
+"""
+
 import os
 import json
 import time
@@ -9,63 +18,52 @@ import threading
 from functools import wraps
 from datetime import datetime, timezone
 from flask import Flask, request, jsonify
-
 app = Flask(__name__)
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
-
-# ---------------------------------------------------------------------------
-# CONFIGURAÇÃO
-# ---------------------------------------------------------------------------
 CACHE_FILE_PATH = os.environ.get('CACHE_FILE_PATH', '/app/data/gate_cache.json')
-CACHE_TTL_HOURS = int(os.environ.get('CACHE_TTL_HOURS', 8))   # 1 turno = 8h
-
-# Dashboard de teste (camada de apresentação). Ativo por defeito.
-# Em produção defina GATE_UI_ENABLED=0 para remover o dashboard e os
-# endpoints auxiliares /api/ui/*, deixando apenas a API protegida por HMAC.
+CACHE_TTL_HOURS = int(os.environ.get('CACHE_TTL_HOURS', 8))
 GATE_UI_ENABLED = os.environ.get('GATE_UI_ENABLED', '1') == '1'
-
-# ---------------------------------------------------------------------------
-# SEGURANÇA — Autenticação HMAC-SHA256
-# Mesmo esquema usado pelo Cabinet e validado pelo Backend:
-#   assinatura = base64( HMAC_SHA256(secret, timestamp + nonce + body) )
-# Headers esperados: X-STC-Signature, X-STC-Timestamp, X-STC-Nonce
-# ---------------------------------------------------------------------------
 HMAC_SECRET = os.environ.get(
     'HMAC_SECRET',
     '4B6C9D2E1F3A5B7C9D0E2F4A6B8C0D1E3F5A7B9C1D3E5F7A9B1C3D5E7F9A1C3E'
 )
-# Rejeitar pedidos cujo timestamp se afaste mais do que esta janela (anti-replay)
-HMAC_MAX_SKEW_MS = int(os.environ.get('HMAC_MAX_SKEW_MS', 5 * 60 * 1000))   # 5 min
-
-
+HMAC_MAX_SKEW_MS = int(os.environ.get('HMAC_MAX_SKEW_MS', 5 * 60 * 1000))
 def require_hmac(f):
     """
-    Decorator que valida a assinatura HMAC-SHA256 de um pedido recebido.
-    Aplica-se aos endpoints sensíveis (webhook do Backend e scan da cancela)
-    para impedir que terceiros injetem dados ou disparem aberturas.
+    Decorator to enforce HMAC authentication on incoming requests.
+
+    Validates 'X-STC-Signature', 'X-STC-Timestamp', and 'X-STC-Nonce' headers
+    against the request body to prevent replay attacks and unauthorized access.
+
+    Args:
+        f (callable): The Flask route function to wrap.
+
+    Returns:
+        callable: The wrapped function enforcing security.
     """
     @wraps(f)
     def wrapper(*args, **kwargs):
+        # Extract authentication headers
         sig   = request.headers.get('X-STC-Signature', '')
         ts    = request.headers.get('X-STC-Timestamp', '')
         nonce = request.headers.get('X-STC-Nonce', '')
         body  = request.get_data(as_text=True)
-
         if not (sig and ts and nonce):
             logging.warning("HMAC rejected: missing authentication headers.")
             return jsonify({"error": "Missing HMAC authentication headers."}), 401
-
-        # 1. Frescura — protege contra reenvio de pedidos antigos (replay)
+            
+        # Validate timestamp skew to prevent replay attacks
         try:
             skew = abs(int(time.time() * 1000) - int(ts))
         except ValueError:
             logging.warning("HMAC rejected: malformed timestamp.")
             return jsonify({"error": "Malformed timestamp."}), 401
+            
         if skew > HMAC_MAX_SKEW_MS:
             logging.warning(f"HMAC rejected: stale timestamp (skew {skew} ms).")
             return jsonify({"error": "Stale timestamp."}), 401
-
-        # 2. Recalcular e comparar em tempo constante
+            
+        # Recompute the expected HMAC signature
         expected = base64.b64encode(
             hmac.new(
                 HMAC_SECRET.encode('utf-8'),
@@ -73,133 +71,143 @@ def require_hmac(f):
                 hashlib.sha256
             ).digest()
         ).decode('utf-8')
-
+        
+        # Securely compare signatures
         if not hmac.compare_digest(sig, expected):
             logging.warning("HMAC rejected: invalid signature.")
             return jsonify({"error": "Invalid signature."}), 401
-
+            
         return f(*args, **kwargs)
     return wrapper
-
-# ---------------------------------------------------------------------------
-# READ MODEL RAM
-# Mapa principal em memória: technician_id -> pending_tools_count
-# ---------------------------------------------------------------------------
 read_model: dict[str, int] = {}
-
-# Metadados do modo de operação
 network_mode = {
     "online": True,
-    "last_sync": None,           # Timestamp da última atualização recebida do Backend
-    "cache_loaded_at": None,     # Timestamp em que o cache foi carregado do disco
+    "last_sync": None,
+    "cache_loaded_at": None,
 }
-
-# ---------------------------------------------------------------------------
-# PERSISTÊNCIA EM DISCO — Cache Offline
-# ---------------------------------------------------------------------------
-
 def _ensure_cache_dir():
-    """Garante que a pasta de cache existe."""
-    os.makedirs(os.path.dirname(CACHE_FILE_PATH), exist_ok=True)
+    """
+    Ensure the directory for the cache file exists.
 
+    Creates the directory path recursively if it is missing.
+    """
+    os.makedirs(os.path.dirname(CACHE_FILE_PATH), exist_ok=True)
 
 def persist_cache():
     """
-    Persiste o Read Model atual em disco (JSON) com metadados de sincronização.
-    Chamado sempre que o Read Model é atualizado via webhook do Backend.
+    Persist the in-memory read model to the disk cache.
+
+    Writes the current state of technicians and their pending tool counts
+    to a JSON file along with a timestamp and TTL information.
     """
     try:
         _ensure_cache_dir()
+        
+        # Prepare the cache payload with metadata
         payload = {
             "persisted_at": datetime.now(timezone.utc).isoformat(),
             "cache_ttl_hours": CACHE_TTL_HOURS,
             "read_model": read_model
         }
+        
         with open(CACHE_FILE_PATH, 'w', encoding='utf-8') as f:
             json.dump(payload, f, indent=2, ensure_ascii=False)
+            
         logging.info(f"Cache persisted to disk: {CACHE_FILE_PATH} ({len(read_model)} entries)")
     except Exception as e:
         logging.error(f"Failed to persist cache to disk: {e}")
-
-
 def load_cache_from_disk() -> bool:
     """
-    Tenta carregar o Read Model a partir do cache em disco.
-    Retorna True se o cache foi carregado com sucesso e não expirou.
-    Retorna False se o cache não existe ou expirou (sistema deve bloquear tudo).
+    Load the cached read model from disk into memory.
+
+    Reads the JSON cache file and checks its age against the TTL. If the cache
+    is expired, deletes the cache and enforces FAIL-SECURE mode.
+
+    Returns:
+        bool: True if the cache was successfully loaded and is valid, False otherwise.
     """
     global read_model, network_mode
-
+    
     if not os.path.exists(CACHE_FILE_PATH):
         logging.warning("No cache found on disk. Read Model started empty.")
         return False
-
+        
     try:
         with open(CACHE_FILE_PATH, 'r', encoding='utf-8') as f:
             payload = json.load(f)
-
+            
+        # Validate cache age
         persisted_at = datetime.fromisoformat(payload["persisted_at"])
         age_hours = (datetime.now(timezone.utc) - persisted_at).total_seconds() / 3600
-
+        
         if age_hours > CACHE_TTL_HOURS:
             logging.critical(
                 f"Cache expired! It was {age_hours:.1f}h old (maximum: {CACHE_TTL_HOURS}h). "
                 f"Operating in FAIL-SECURE mode — all exits blocked."
             )
-            # Apagar cache expirado para não reutilizar acidentalmente
             os.remove(CACHE_FILE_PATH)
             return False
-
+            
+        # Load valid cache into memory
         read_model = payload.get("read_model", {})
         network_mode["cache_loaded_at"] = persisted_at.isoformat()
         network_mode["last_sync"] = persisted_at.isoformat()
+        
         logging.warning(
             f"OFFLINE MODE — Cache loaded from disk (age: {age_hours:.1f}h). "
             f"{len(read_model)} technicians in memory."
         )
         return True
-
     except Exception as e:
         logging.error(f"Error reading cache from disk: {e}")
         return False
-
-
-# Estado de operação: cache válido?
 cache_is_valid = load_cache_from_disk()
 if not cache_is_valid and not read_model:
     logging.warning("System without valid cache. In Fail-Secure until first synchronization with the Backend.")
-
-
-# ---------------------------------------------------------------------------
-# LÓGICA PARTILHADA
-# Funções internas reutilizadas tanto pela API protegida por HMAC como
-# pelos endpoints auxiliares do dashboard (/api/ui/*).
-# ---------------------------------------------------------------------------
-
 def _apply_tools_update(technician_id: str, pending_tools: int):
-    """Atualiza o Read Model RAM e persiste o snapshot em disco."""
+    """
+    Apply a tools update to the in-memory read model.
+
+    Updates the pending tool count for a given technician and marks the
+    system as online, then persists the new state to disk.
+
+    Args:
+        technician_id (str): The ID of the technician.
+        pending_tools (int): The current count of pending tools.
+    """
     global cache_is_valid
+    
+    # Update state and network mode
     read_model[technician_id] = pending_tools
     network_mode["last_sync"] = datetime.now(timezone.utc).isoformat()
     network_mode["online"] = True
     cache_is_valid = True
+    
     logging.info(f"Read Model Updated -> Technician: {technician_id} | Pending: {pending_tools}")
     persist_cache()
-
-
 def _current_mode_label() -> str:
-    """Determina o modo de operação atual para incluir nas respostas."""
+    """
+    Determine the current operating mode label of the gate.
+
+    Returns:
+        str: 'ONLINE' if connected to backend, or 'OFFLINE_CACHE' if running from cache.
+    """
     is_online = network_mode["online"] and network_mode.get("cache_loaded_at") is None
     return "ONLINE" if is_online else "OFFLINE_CACHE"
-
-
 def _evaluate_scan(technician_id: str):
     """
-    Lógica de decisão de uma leitura RFID.
-    Devolve (payload_dict, http_status). Partilhada pelo endpoint físico
-    (/api/gate/scan, protegido por HMAC) e pelo dashboard (/api/ui/scan).
+    Evaluate an RFID scan to determine exit authorization.
+
+    Checks the pending tools count for the technician. Rejects exit if
+    the system is in FAIL-SECURE mode or if the technician has unreturned tools.
+
+    Args:
+        technician_id (str): The ID of the scanned technician.
+
+    Returns:
+        tuple: A tuple containing a dictionary response payload and an HTTP status code.
     """
-    # ── MODO FAIL-SECURE: cache expirado e sem sincronização recente ──────────
+    # Block immediately if in fail-secure mode
     if not cache_is_valid and not read_model:
         logging.critical(
             f"RFID Scan [{technician_id}] -> FAIL-SECURE ACTIVE. "
@@ -213,12 +221,12 @@ def _evaluate_scan(technician_id: str):
                        "Contact the Shift Supervisor.",
             "pending_tools": None
         }, 503)
-
-    # ── MODO NORMAL (online) ou OFFLINE COM CACHE VÁLIDO ─────────────────────
+        
     pending_tools = read_model.get(technician_id, 0)
     authorized = (pending_tools == 0)
     mode_label = _current_mode_label()
-
+    
+    # Authorize exit if no pending tools
     if authorized:
         logging.info(
             f"RFID Scan [{technician_id}] -> ACCESS AUTHORIZED "
@@ -231,7 +239,8 @@ def _evaluate_scan(technician_id: str):
             "message": "Exit Authorized. Gate Open.",
             "pending_tools": 0
         }, 200)
-
+        
+    # Block exit if there are unreturned tools
     logging.warning(
         f"RFID Scan [{technician_id}] -> ACCESS BLOCKED "
         f"(mode: {mode_label}, {pending_tools} pending tool(s))"
@@ -243,65 +252,66 @@ def _evaluate_scan(technician_id: str):
         "message": "Exit Blocked. Return tools before exiting.",
         "pending_tools": pending_tools
     }, 403)
-
-
-# ---------------------------------------------------------------------------
-# ENDPOINTS — API (protegida por HMAC)
-# ---------------------------------------------------------------------------
-
 @app.route('/api/webhook/tools_updated', methods=['POST'])
 @require_hmac
 def tools_updated():
     """
-    Webhook chamado assincronamente pelo Backend sempre que
-    há uma alteração no número de ferramentas pendentes de um técnico.
-    Atualiza o Read Model RAM e persiste o snapshot em disco.
+    Webhook endpoint to receive updates from the backend about pending tools.
+
+    Expects a JSON payload with 'technician_id' and 'pending_tools'. Updates
+    the local read model and disk cache.
+
+    Returns:
+        Response: A Flask JSON response indicating success or failure.
     """
     data = request.json
     if not data or 'technician_id' not in data or 'pending_tools' not in data:
         return jsonify({"error": "Invalid payload. Required 'technician_id' and 'pending_tools'."}), 400
-
+        
     technician_id = str(data['technician_id'])
     pending_tools = int(data['pending_tools'])
+    
     _apply_tools_update(technician_id, pending_tools)
-
+    
     return jsonify({
         "message": "Read model updated successfully.",
         "state": read_model[technician_id],
         "persisted": True
     }), 200
-
-
 @app.route('/api/gate/scan', methods=['POST'])
 @require_hmac
 def scan_rfid():
     """
-    Simula a leitura de um cartão RFID pela cancela física.
+    Endpoint for hardware RFID scanner to request authorization.
 
-    Modos de Operação:
-    - ONLINE:        Consulta RAM em tempo real (latência ultra-baixa).
-    - OFFLINE/CACHE: Opera com o último snapshot válido do disco (até CACHE_TTL_HOURS).
-    - FAIL-SECURE:   Se o cache expirou, bloqueia TODAS as saídas e emite alerta.
+    Expects a JSON payload with the 'technician_id'. Determines whether
+    the gate should open based on the technician's pending tools.
+
+    Returns:
+        Response: A Flask JSON response with the scan evaluation result.
     """
     data = request.json
     if not data or 'technician_id' not in data:
         return jsonify({"error": "Invalid payload. Required 'technician_id'."}), 400
-
+        
     payload, status = _evaluate_scan(str(data['technician_id']))
     return jsonify(payload), status
-
-
 @app.route('/api/gate/status', methods=['GET'])
 def gate_status():
     """
-    Retorna o estado operacional completo da cancela: modo, última sincronização,
-    idade do cache, número de técnicos em memória.
-    Útil para monitorização e diagnóstico.
+    Retrieve the current status of the gate and its cache.
+
+    Provides information about operating mode, cache age, cache expiration,
+    and the number of technicians stored in the local read model.
+
+    Returns:
+        Response: A Flask JSON response containing status metrics.
     """
     last_sync = network_mode.get("last_sync")
     cache_age_hours = None
     cache_expires_in_hours = None
-
+    
+    # Calculate cache age and expiration if last sync is available
     if last_sync:
         try:
             dt = datetime.fromisoformat(last_sync)
@@ -310,13 +320,14 @@ def gate_status():
             cache_expires_in_hours = round(max(0, CACHE_TTL_HOURS - age), 2)
         except Exception:
             pass
-
+            
+    # Determine precise operating mode
     mode = "ONLINE"
     if not cache_is_valid and not read_model:
         mode = "FAIL_SECURE"
     elif network_mode.get("cache_loaded_at"):
         mode = "OFFLINE_CACHE"
-
+        
     return jsonify({
         "mode": mode,
         "cache_valid": cache_is_valid or bool(read_model),
@@ -327,44 +338,43 @@ def gate_status():
         "technicians_in_memory": len(read_model),
         "cache_file": CACHE_FILE_PATH
     }), 200
-
-
 @app.route('/api/debug/read_model', methods=['GET'])
 def debug_read_model():
-    """Endpoint utilitário: lista todo o estado da RAM."""
+    """
+    Retrieve the raw content of the read model for debugging purposes.
+
+    Returns:
+        Response: A Flask JSON response containing the full read model and system mode.
+    """
     return jsonify({
         "mode": network_mode,
         "read_model": read_model,
         "cache_valid": cache_is_valid
     }), 200
-
-
-# ---------------------------------------------------------------------------
-# CAMADA DE APRESENTAÇÃO — Dashboard de teste
-# Página HTML autossuficiente + endpoints auxiliares /api/ui/* para os
-# testers. Estes endpoints NÃO exigem HMAC (chamam a lógica interna) e por
-# isso só são registados quando GATE_UI_ENABLED. Mantêm-se desativados em
-# produção, onde só a API protegida fica exposta.
-# ---------------------------------------------------------------------------
-
 def _ui_guard():
-    """Devolve uma resposta 404 se a UI estiver desativada, senão None."""
+    """
+    Guard function to block UI endpoints when the UI is disabled.
+
+    Returns:
+        Response: A Flask JSON error response if disabled, None otherwise.
+    """
     if not GATE_UI_ENABLED:
         return jsonify({"error": "Dashboard disabled (GATE_UI_ENABLED=0)."}), 404
     return None
-
-
 @app.route('/')
 def dashboard():
+    """
+    Serve the gate simulator interactive dashboard HTML.
+
+    Returns:
+        Response: A Flask response containing the UI HTML, or an error if disabled.
+    """
     guard = _ui_guard()
     if guard:
         return guard
     return DASHBOARD_HTML, 200, {'Content-Type': 'text/html; charset=utf-8'}
-
-
 @app.route('/api/ui/scan', methods=['POST'])
 def ui_scan():
-    """Scan acionado pelo botão do dashboard (mesma origem, sem HMAC)."""
     guard = _ui_guard()
     if guard:
         return guard
@@ -374,14 +384,8 @@ def ui_scan():
         return jsonify({"error": "technician_id required."}), 400
     payload, status = _evaluate_scan(technician_id)
     return jsonify(payload), status
-
-
 @app.route('/api/ui/seed', methods=['POST'])
 def ui_seed():
-    """
-    Permite ao tester injetar um técnico com N ferramentas pendentes,
-    para exercitar os cenários de autorização/bloqueio sem o Backend.
-    """
     guard = _ui_guard()
     if guard:
         return guard
@@ -401,21 +405,13 @@ def ui_seed():
         "technician_id": technician_id,
         "pending_tools": pending_tools
     }), 200
-
-
 @app.route('/api/ui/sim', methods=['POST'])
 def ui_sim():
-    """
-    Alterna o modo de operação simulado para o tester poder ver os três
-    estados (ONLINE / OFFLINE_CACHE / FAIL_SECURE) sem esperar 8 horas
-    nem desligar o Backend.
-    """
     guard = _ui_guard()
     if guard:
         return guard
     global cache_is_valid
     mode = str((request.json or {}).get('mode', '')).lower()
-
     if mode == 'online':
         network_mode['online'] = True
         network_mode['cache_loaded_at'] = None
@@ -423,25 +419,17 @@ def ui_sim():
         if read_model:
             cache_is_valid = True
     elif mode == 'offline':
-        # Backend indisponível: opera a partir do snapshot em cache
         network_mode['cache_loaded_at'] = datetime.now(timezone.utc).isoformat()
         network_mode['online'] = False
     elif mode == 'failsecure':
-        # Cache expirado / sem dados -> bloquear todas as saídas
         cache_is_valid = False
         read_model.clear()
         network_mode['cache_loaded_at'] = None
         network_mode['online'] = False
     else:
         return jsonify({"error": "mode must be one of: online, offline, failsecure."}), 400
-
     logging.info(f"[SIM] Operating mode forced to: {mode.upper()}")
     return jsonify({"message": f"Simulated mode set to {mode}."}), 200
-
-
-# ---------------------------------------------------------------------------
-# HTML DO DASHBOARD (string autossuficiente — sem dependências externas)
-# ---------------------------------------------------------------------------
 DASHBOARD_HTML = """<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -468,7 +456,6 @@ DASHBOARD_HTML = """<!DOCTYPE html>
   @media (max-width:820px){ .wrap{ grid-template-columns:1fr; } }
   .card { background:#fff; border-radius:10px; padding:16px 18px; box-shadow:0 2px 6px rgba(0,0,0,.25); }
   .card h2 { font-size:12px; color:#444; margin:0 0 10px; text-transform:uppercase; letter-spacing:1px; }
-
   /* Barrier visual */
   .stage { background:linear-gradient(#dff0c8,#eef7e0); border-radius:10px; overflow:hidden; }
   svg { width:100%; height:auto; display:block; }
@@ -476,14 +463,12 @@ DASHBOARD_HTML = """<!DOCTYPE html>
   #boom.open { transform:rotate(-74deg); }
   .shake { animation:shake .45s; }
   @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-5px)} 60%{transform:translateX(5px)} }
-
   .result { text-align:center; padding:12px; margin-top:10px; border-radius:8px; background:#f4f4f4; }
   .result .big { font-size:20px; font-weight:bold; letter-spacing:1px; }
   .result .sub { font-size:13px; margin-top:4px; color:#555; }
   .result.ok   { background:#e8f5d9; } .result.ok .big{ color:var(--green-dark); }
   .result.block{ background:#fdecea; } .result.block .big{ color:var(--red); }
   .result.fail { background:#fff4eb; } .result.fail .big{ color:var(--orange); }
-
   label { font-size:11px; font-weight:bold; color:#555; display:block; margin:10px 0 4px; text-transform:uppercase; }
   input { width:100%; padding:9px; font-family:inherit; font-size:14px; border:1px solid #ccc; border-radius:6px; }
   .row { display:flex; gap:8px; }
@@ -501,10 +486,8 @@ DASHBOARD_HTML = """<!DOCTYPE html>
   .b-online{ background:#e8f5d9; color:var(--green-dark); }
   .b-offline{ background:#fff4eb; color:#c85a00; }
   .b-fail{ background:#fdecea; color:var(--red); }
-
   .meta { display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:#555; margin-top:8px; }
   .meta span b { color:#222; }
-
   #log { background:#0d1a05; color:#88cc44; border-radius:8px; padding:10px 12px; height:150px; overflow:auto; font-size:12px; line-height:1.6; }
   #log .ok{color:#88cc44} #log .block{color:#ff6b6b} #log .fail{color:#F9A03F} #log .warn{color:#ffd166} #log .info{color:#7aa2ff}
   footer { color:#9bb37e; font-size:11px; padding:4px 22px 18px; }
@@ -515,7 +498,6 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     <h1>TAP Maintenance — Gate Simulator</h1>
     <div id="modeBadge">CHECKING…</div>
   </header>
-
   <div class="wrap">
     <!-- LEFT: visualization -->
     <div class="card">
@@ -557,7 +539,6 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         <span>last sync: <b id="lastSync">—</b></span>
       </div>
     </div>
-
     <!-- RIGHT: controls -->
     <div class="card">
       <h2>RFID Scan</h2>
@@ -565,7 +546,6 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       <input id="scanId" placeholder="e.g. T001" value="T001">
       <button class="btn-scan" onclick="scan()">SCAN CARD</button>
       <div class="chips" id="chips"></div>
-
       <h2 style="margin-top:20px">Seed technician (simulate Backend)</h2>
       <div class="row">
         <div>
@@ -578,7 +558,6 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         </div>
       </div>
       <button class="btn-sec" style="width:100%;margin-top:10px" onclick="seed()">SET STATE</button>
-
       <h2 style="margin-top:20px">Operating mode (simulate)</h2>
       <div class="sim">
         <button class="b-online"  onclick="sim('online')">ONLINE</button>
@@ -587,7 +566,6 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       </div>
     </div>
   </div>
-
   <div class="wrap" style="grid-template-columns:1fr">
     <div class="card">
       <h2>Event log</h2>
@@ -595,12 +573,10 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     </div>
   </div>
   <footer>Read Model + Offline Cache · HMAC-protected API · this dashboard uses local /api/ui/* helpers (disable with GATE_UI_ENABLED=0)</footer>
-
 <script>
   const $ = s => document.querySelector(s);
   const boom = $('#boom'), lamp = $('#lamp');
   let closeTimer = null;
-
   function log(msg, cls){
     const el = $('#log');
     const t = new Date().toLocaleTimeString();
@@ -609,14 +585,12 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     line.textContent = '[' + t + ']  ' + msg;
     el.prepend(line);
   }
-
   function setResult(big, sub, cls){
     const r = $('#result');
     r.className = 'result ' + (cls || '');
     r.querySelector('.big').textContent = big;
     r.querySelector('.sub').textContent = sub;
   }
-
   function openGate(){
     clearTimeout(closeTimer);
     boom.classList.add('open');
@@ -628,14 +602,12 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     lamp.setAttribute('fill', '#e53935');
     boom.classList.remove('shake'); void boom.offsetWidth; boom.classList.add('shake');
   }
-
   const MODE_COLORS = { ONLINE:'#6DC02E', OFFLINE_CACHE:'#F97316', FAIL_SECURE:'#e53935', UNREACHABLE:'#999' };
   function setBadge(mode){
     const b = $('#modeBadge');
     b.textContent = mode.replace('_', ' ');
     b.style.background = MODE_COLORS[mode] || '#999';
   }
-
   async function refreshStatus(){
     try{
       const s = await (await fetch('/api/gate/status')).json();
@@ -649,7 +621,6 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       }
     }catch(e){ setBadge('UNREACHABLE'); }
   }
-
   async function refreshChips(){
     try{
       const d = await (await fetch('/api/debug/read_model')).json();
@@ -664,7 +635,6 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       });
     }catch(e){}
   }
-
   async function scan(){
     const id = $('#scanId').value.trim();
     if(!id){ log('Enter a technician ID to scan.', 'warn'); return; }
@@ -690,7 +660,6 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     }catch(e){ log('Scan failed: ' + e, 'block'); }
     refreshStatus(); refreshChips();
   }
-
   async function seed(){
     const id = $('#seedId').value.trim();
     const p  = parseInt($('#seedPending').value, 10) || 0;
@@ -704,7 +673,6 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     }catch(e){ log('Seed failed: ' + e, 'block'); }
     refreshStatus(); refreshChips();
   }
-
   async function sim(mode){
     try{
       await fetch('/api/ui/sim', {
@@ -715,7 +683,6 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     }catch(e){ log('Sim failed: ' + e, 'block'); }
     refreshStatus();
   }
-
   // initial paint + polling
   refreshStatus(); refreshChips();
   setInterval(refreshStatus, 3000);
@@ -723,12 +690,6 @@ DASHBOARD_HTML = """<!DOCTYPE html>
 </script>
 </body>
 </html>"""
-
-
-# ---------------------------------------------------------------------------
-# ARRANQUE
-# ---------------------------------------------------------------------------
-
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5001))
     logging.info(f"Starting Gate Simulator (Read Model + Offline Cache) on port {port}...")
