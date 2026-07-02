@@ -6,6 +6,7 @@
     "tools": "Inventário de Ferramentas",
     "users": "Técnicos",
     "alerts": "Alertas",
+    "clearance": "Clearance",
     "history": "Histórico"
   },
   "hero": {
@@ -32,6 +33,10 @@
     "alerts": {
       "title": "Alertas do\nSistema",
       "subtitle": "Notificações e avisos em tempo real"
+    },
+    "clearance": {
+      "title": "Relatório de\nClearance",
+      "subtitle": "Responsabilização de ferramentas e veredicto de release da aeronave"
     },
     "history": {
       "title": "Histórico de\nOperações",
@@ -187,6 +192,30 @@
     "time_pending": "Pendente",
     "no_alerts": "Sem alertas activos",
     "compliance": "Todos os armários e ferramentas estão em conformidade"
+  },
+  "clearance":   {
+    "title": "Relatório de Clearance",
+    "subtitle": "Snapshot de responsabilização de ferramentas — veredicto de release da aeronave",
+    "regenerate": "Regenerar",
+    "generating": "A gerar…",
+    "download_pdf": "Descarregar certificado PDF",
+    "error": "Não foi possível gerar o relatório.",
+    "verdict_cleared": "APTO PARA RELEASE",
+    "verdict_cleared_sub": "Todas as ferramentas contabilizadas. Sem risco de FOD por ferramentas.",
+    "verdict_blocked": "NÃO APTO — RELEASE BLOQUEADO",
+    "verdict_blocked_sub": "{{n}} ferramenta(s) por contabilizar. A aeronave não pode ser libertada até serem localizadas.",
+    "stat_cabinets": "Armários inspecionados",
+    "stat_cleared": "Armários aptos",
+    "stat_allocated": "Ferramentas alocadas",
+    "stat_missing": "Ferramentas por contabilizar",
+    "meta": "Relatório ID {{id}} · gerado {{at}} por {{by}}",
+    "breakdown": "Detalhe por armário",
+    "no_cabinets": "Sem armários ativos para inspecionar.",
+    "ok": "APTO",
+    "blocked": "BLOQUEADO",
+    "tools_count": "{{a}} alocadas · {{m}} em falta",
+    "legal_title": "Base regulamentar",
+    "legal_body": "Este relatório é um snapshot determinístico de responsabilização de ferramentas que suporta a decisão de release-to-service. A total responsabilização das ferramentas é exigida para mitigar o risco de Foreign Object Debris (FOD) ao abrigo do EASA Part-145 (145.A.48 — Performance of Maintenance) e de orientações de prevenção de FOD como a NAS412 e a AS9100. A instalação só é considerada apta quando todas as ferramentas alocadas a um armário inteligente estão contabilizadas (estado IN_CABINET). Qualquer ferramenta por contabilizar bloqueia a clearance até ser localizada. Este documento não constitui, por si só, um Certificate of Release to Service; apoia a decisão do pessoal certificador."
   },
   "history": {
     "title": "Histórico de Empréstimos",

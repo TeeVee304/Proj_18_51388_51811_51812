@@ -10,6 +10,7 @@ const NAV_ITEMS = [
   { id:"tools",   requires:"view:tools"   },
   { id:"users",   requires:"view:users"   },
   { id:"alerts",  requires:"view:alerts"  },
+  { id:"clearance", requires:"view:clearance" },
   { id:"history", requires:"view:history" },
 ];
 

@@ -8,6 +8,7 @@ import Tools     from "./pages/Tools";
 import Users     from "./pages/Users";
 import Alerts    from "./pages/Alerts";
 import History   from "./pages/History";
+import ClearanceReport from "./pages/ClearanceReport";
 import Login     from "./pages/Login";
 import ShiftScheduler from "./pages/ShiftScheduler/ShiftScheduler";
 
@@ -65,7 +66,7 @@ export default function App() {
       setUsers(u);
       setApiOnline(true);
     } catch (err) {
-      if (err?.message?.includes("401")) {
+      if (err?.status === 401 || err?.message?.includes("401")) {
         handleLogout();
       } else {
         setApiOnline(false);
@@ -127,7 +128,7 @@ export default function App() {
 
           if (fetches.length > 0) {
             Promise.all(fetches).catch(err => {
-              if (err?.message?.includes("401")) handleLogout();
+              if (err?.status === 401 || err?.message?.includes("401")) handleLogout();
             });
           }
         });
@@ -214,6 +215,7 @@ export default function App() {
             tools:    "view:tools",
             users:    "view:users",
             alerts:   "view:alerts",
+            clearance:"view:clearance",
             history:  "view:history",
           };
           const required = PAGE_PERMISSIONS[tab];
@@ -225,6 +227,7 @@ export default function App() {
             case "tools":    return <Tools tools={tools} setTools={setTools} cabinets={cabinets} reload={reload} user={user}/>;
             case "users":    return <Users tools={tools} users={users} setUsers={setUsers} reload={reload} user={user}/>;
             case "alerts":   return <Alerts tools={tools} cabinets={cabinets}/>;
+            case "clearance":return <ClearanceReport user={user}/>;
             case "history":  return <History/>;
             default:         return <Dashboard tools={tools} cabinets={filteredCabinets}/>;
           }

@@ -6,6 +6,7 @@
     "tools": "Tool Inventory",
     "users": "Technicians",
     "alerts": "Alerts",
+    "clearance": "Clearance",
     "history": "History"
   },
   "hero": {
@@ -32,6 +33,10 @@
     "alerts": {
       "title": "System\nAlerts",
       "subtitle": "Real-time notifications and warnings"
+    },
+    "clearance": {
+      "title": "Clearance\nReport",
+      "subtitle": "Facility-wide tool accountability and aircraft release verdict"
     },
     "history": {
       "title": "Operation\nHistory",
@@ -187,6 +192,30 @@
     "time_pending": "Pending",
     "no_alerts": "No active alerts",
     "compliance": "All cabinets and tools are in compliance"
+  },
+  "clearance":   {
+    "title": "Facility Clearance Report",
+    "subtitle": "Tool-accountability snapshot — aircraft release verdict",
+    "regenerate": "Regenerate",
+    "generating": "Generating…",
+    "download_pdf": "Download PDF certificate",
+    "error": "Could not generate the report.",
+    "verdict_cleared": "CLEARED FOR RELEASE",
+    "verdict_cleared_sub": "All tools accounted for. No FOD risk from tooling.",
+    "verdict_blocked": "NOT CLEARED — RELEASE BLOCKED",
+    "verdict_blocked_sub": "{{n}} tool(s) unaccounted for. Aircraft must not be released until located.",
+    "stat_cabinets": "Cabinets inspected",
+    "stat_cleared": "Cabinets cleared",
+    "stat_allocated": "Tools allocated",
+    "stat_missing": "Tools unaccounted",
+    "meta": "Report ID {{id}} · generated {{at}} by {{by}}",
+    "breakdown": "Per-cabinet breakdown",
+    "no_cabinets": "No active cabinets to inspect.",
+    "ok": "CLEARED",
+    "blocked": "BLOCKED",
+    "tools_count": "{{a}} allocated · {{m}} missing",
+    "legal_title": "Regulatory basis",
+    "legal_body": "This report is a deterministic tool-accountability snapshot supporting the release-to-service decision. Full accountability of tooling is required to mitigate Foreign Object Debris (FOD) risk under EASA Part-145 (145.A.48 — Performance of Maintenance) and FOD-prevention guidance including NAS412 and AS9100. The facility is cleared only when every tool allocated to a smart cabinet is accounted for (status IN_CABINET). Any unaccounted tool blocks clearance until located. This document does not itself constitute a Certificate of Release to Service; it supports the certifying staff's decision."
   },
   "history": {
     "title": "Loan History",

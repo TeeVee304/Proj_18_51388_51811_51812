@@ -289,6 +289,91 @@ public class CabinetService {
         );
     }
 
+
+    /**
+     * Generates a facility-wide clearance report — a single release verdict that
+     * aggregates the inventory state of every active cabinet.
+     *
+     * <p>The verdict is deterministic and conservative: the facility is cleared
+     * ("aircraft may be released to service") only when zero allocated tools are
+     * unaccounted for across all cabinets. A single missing/in-use tool blocks
+     * clearance, reflecting the full tool-accountability required by EASA
+     * Part-145 (145.A.48) and FOD-prevention guidance (NAS412, AS9100): an
+     * aircraft may not be released while any tool used on it is unaccounted for.
+     *
+     * @param generatedBy the user requesting the report
+     * @param request     the HTTP request, for audit context
+     * @return the aggregated facility clearance report
+     */
+    @Transactional
+    public FacilityClearanceReportDTO generateFacilityClearanceReport(String generatedBy, HttpServletRequest request) {
+        List<Cabinet> cabinets = cabinetRepository.findAll().stream()
+                .filter(c -> c.getDeletedAt() == null)
+                .toList();
+
+        List<CabinetClearanceDTO> cabinetReports = new java.util.ArrayList<>();
+        int totalAllocated = 0;
+        int totalMissing = 0;
+        int cabinetsCleared = 0;
+
+        for (Cabinet cab : cabinets) {
+            List<Allocation> active = allocationRepository.findActiveAllocationsByCabinetId(cab.getId());
+
+            List<MissingToolDTO> missing = active.stream()
+                    .filter(a -> a.getTool().getStatus() != Tool.ToolStatus.IN_CABINET)
+                    .map(a -> new MissingToolDTO(
+                            a.getTool().getId(),
+                            a.getTool().getDescription(),
+                            a.getTool().getStatus().name()
+                    ))
+                    .toList();
+
+            boolean cabinetCleared = missing.isEmpty();
+            if (cabinetCleared) {
+                cabinetsCleared++;
+            }
+            totalAllocated += active.size();
+            totalMissing += missing.size();
+
+            cabinetReports.add(new CabinetClearanceDTO(
+                    cab.getId(),
+                    cab.getLocation(),
+                    cabinetCleared,
+                    active.size(),
+                    missing
+            ));
+        }
+
+        boolean cleared = totalMissing == 0;
+
+        // Persist an aggregate snapshot for the audit trail. The synthetic
+        // "FACILITY" cabinetId keeps per-cabinet history queries unaffected.
+        ClearanceReport report = ClearanceReport.create("FACILITY", generatedBy, cleared, totalAllocated, totalMissing);
+        clearanceReportRepository.save(report);
+
+        if (cleared) {
+            auditService.log(generatedBy, "EMIT_FACILITY_CLEARANCE", "FACILITY", "SUCCESS",
+                    "Facility cleared for release. " + totalAllocated + " tools accounted for across "
+                            + cabinets.size() + " cabinet(s).", request);
+        } else {
+            auditService.log(generatedBy, "EMIT_FACILITY_CLEARANCE", "FACILITY", "FAILURE",
+                    "Facility NOT cleared. " + totalMissing + " tool(s) unaccounted across "
+                            + (cabinets.size() - cabinetsCleared) + " cabinet(s).", request);
+        }
+
+        return new FacilityClearanceReportDTO(
+                report.getId(),
+                report.getGeneratedAt(),
+                generatedBy,
+                cleared,
+                cabinets.size(),
+                cabinetsCleared,
+                totalAllocated,
+                totalMissing,
+                cabinetReports
+        );
+    }
+
     /**
      * Records a cabinet open event when physical access is detected.
      *

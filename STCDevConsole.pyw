@@ -363,13 +363,34 @@ class DbRow:
     def check(self):
         self._status(YELLOW, t("db_checking"))
         def _do():
-            try:
-                s = socket.create_connection(("localhost", 5432), timeout=2)
-                s.close()
+            if self._postgres_answers("localhost", 5432):
                 self.frame.after(0, lambda: self._status(GREEN, t("db_reachable")))
-            except Exception:
+            else:
                 self.frame.after(0, lambda: self._status(RED, t("db_unreachable")))
         threading.Thread(target=_do, daemon=True).start()
+
+    @staticmethod
+    def _postgres_answers(host, port, timeout=2):
+        """Verifies a real PostgreSQL server is listening.
+
+        A bare TCP connect only proves *something* accepts the socket (a stale
+        Docker container, pgAdmin, an unrelated service, or a lingering
+        listener), which produced false "reachable" readings. Instead we speak
+        the first step of the PostgreSQL wire protocol: an SSLRequest message.
+        A genuine PostgreSQL backend replies with a single byte 'S' (SSL
+        supported) or 'N' (not supported); anything else — or no reply — means
+        it is not PostgreSQL.
+        """
+        # SSLRequest packet: Int32 length (8) + Int32 request code (80877103).
+        ssl_request = b"\x00\x00\x00\x08\x04\xd2\x16\x2f"
+        try:
+            with socket.create_connection((host, port), timeout=timeout) as s:
+                s.settimeout(timeout)
+                s.sendall(ssl_request)
+                reply = s.recv(1)
+                return reply in (b"S", b"N")
+        except Exception:
+            return False
 
 
 
@@ -470,7 +491,7 @@ class DevConsole(tk.Tk):
         self.log_box.config(state="disabled")
 
     def _start_stack(self):
-        for key in ("backend", "frontend", "cabinet"):
+        for key in ("backend", "frontend", "cabinet", "gate"):
             self.rows[key].start()
 
     def _stop_all(self):

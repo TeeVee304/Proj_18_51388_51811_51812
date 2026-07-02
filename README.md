@@ -75,12 +75,12 @@ python STCDevConsole.pyw
 A consola centraliza o arranque e monitorização de todos os serviços numa única janela:
 
 - **Base de Dados** — verifica a conectividade ao PostgreSQL na porta `5432`, tenta iniciar o serviço Windows automaticamente, e abre o pgAdmin se disponível.
-- **Start All** — arranca o Backend, Frontend e Cabinet Simulator em simultâneo.
+- **Start All** — arranca o Backend, Frontend, Cabinet Simulator e Gate Simulator em simultâneo.
 - **Stop All** — termina todos os serviços em execução.
 - **Clean Vite Cache** — limpa a cache de build do Frontend.
 - **Clear Cabinet Queue** — remove o registo de envios pendentes do Cabinet Simulator.
 
-Os serviços também podem ser iniciados e parados individualmente. O Gate Simulator é iniciado manualmente quando necessário.
+Os serviços também podem ser iniciados e parados individualmente.
 
 A Swagger UI fica disponível em `http://localhost:8080/swagger-ui/index.html` após o Backend arrancar.
 

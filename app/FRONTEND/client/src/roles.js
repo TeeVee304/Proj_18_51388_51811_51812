@@ -18,6 +18,12 @@ export function can(user, action) {
     case "manage:shifts":
       return ["SUPERVISOR", "ADMIN"].includes(role);
 
+    // Clearance reports: emitting a facility release verdict is a
+    // Supervisor/Admin responsibility (mirrors the backend endpoint's
+    // @PreAuthorize hasAnyRole('SUPERVISOR','ADMIN')).
+    case "view:clearance":
+      return ["SUPERVISOR", "ADMIN"].includes(role);
+
     // Supervisors and Admins may view the employee directory.
     // Technicians have no access to the Users page (they only see
     // technicians inside the shift scheduler pool).
