@@ -1,13 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { GREEN, IconTool, IconCheck, IconUser, IconWarning, IconGrid, IconClock } from "../Shared";
 
-// Mapeamento dos campos reais do backend para o que o Dashboard precisa
-function toolStatus(t) {
-  if (t.currentStatus === "IN_CABINET") return "available";
-  if (t.currentStatus === "IN_USE")     return "out";
-  return "maintenance"; // MISSING
-}
-
 export default function Dashboard({ tools, cabinets }) {
   const { t, i18n } = useTranslation();
   const total = tools.length;
@@ -48,10 +41,6 @@ export default function Dashboard({ tools, cabinets }) {
             <p style={{fontSize:13,color:"#ccc",fontWeight:600}}>{t("dashboard.no_cabinets")}</p>
           )}
           {cabinets.map(c => {
-            const cabinetTools = tools.filter(t => {
-              // sem alocação no frontend — mostramos total de ferramentas IN_CABINET ou IN_USE
-              return true; // placeholder; a contagem real vem do backend via getCabinetTools
-            });
             const online = c.networkStatus === "ONLINE";
             return (
               <div key={c.id} style={{display:"flex",alignItems:"center",padding:"12px 0",borderBottom:"1px solid #E8E8E8"}}>
@@ -63,7 +52,7 @@ export default function Dashboard({ tools, cabinets }) {
                   <div style={{fontSize:12,color:"#aaa",marginTop:2,fontWeight:500}}>{c.location}</div>
                 </div>
                 <div style={{fontSize:11,fontWeight:800,minWidth:72,textAlign:"right",color:online?"#3a8a0e":"#b81b1b"}}>
-                  {online ? "Online" : "Offline"}
+                  {online ? t("topnav.api_online") : t("topnav.api_offline")}
                 </div>
               </div>
             );
@@ -74,13 +63,17 @@ export default function Dashboard({ tools, cabinets }) {
           <div style={{fontSize:14,fontWeight:800,marginBottom:18,display:"flex",alignItems:"center",gap:8}}>
             <IconClock/>{t("dashboard.tools_in_use")}
           </div>
-          {tools.filter(t => t.currentStatus === "IN_USE").length === 0
+          {/* Nota: o parâmetro chama-se "tool" (não "t") para não sombrear o "t"
+              do useTranslation — usá-lo como "t" fazia o t("dashboard...")
+              seguinte tentar chamar o objeto ferramenta como função e rebentava
+              sempre que havia pelo menos uma ferramenta em uso. */}
+          {tools.filter(tool => tool.currentStatus === "IN_USE").length === 0
             ? <p style={{fontSize:13,color:"#ccc",fontWeight:600}}>{t("dashboard.no_tools_in_use")}</p>
-            : tools.filter(t => t.currentStatus === "IN_USE").map(t => (
-              <div key={t.id} style={{padding:"10px 0",borderBottom:"1px solid #E8E8E8"}}>
-                <div style={{fontSize:13,fontWeight:700}}>{t.description}</div>
+            : tools.filter(tool => tool.currentStatus === "IN_USE").map(tool => (
+              <div key={tool.id} style={{padding:"10px 0",borderBottom:"1px solid #E8E8E8"}}>
+                <div style={{fontSize:13,fontWeight:700}}>{tool.description}</div>
                 <div style={{fontSize:12,color:"#aaa",marginTop:2,fontWeight:500}}>
-                  ID: {t.id} · {t("dashboard.last_updated")}{t.lastUpdated ? new Date(t.lastUpdated).toLocaleString(i18n.language === "pt" ? "pt-PT" : "en-US") : "—"}
+                  ID: {tool.id} · {t("dashboard.last_updated")}{tool.lastUpdated ? new Date(tool.lastUpdated).toLocaleString(i18n.language === "pt" ? "pt-PT" : "en-US") : "—"}
                 </div>
               </div>
             ))

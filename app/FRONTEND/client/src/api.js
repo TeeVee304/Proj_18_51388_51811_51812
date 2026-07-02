@@ -49,6 +49,8 @@ export const updateCabinet      = (id, body)   => api(`/cabinets/${id}`, { metho
 export const deleteCabinet      = (id)         => api(`/cabinets/${id}`, { method:"DELETE" });
 export const lockCabinet        = (id)         => api(`/cabinets/${id}/lock`, { method:"PUT" });
 export const unlockCabinet      = (id)         => api(`/cabinets/${id}/unlock`, { method:"PUT" });
+export const suspendCabinet     = (id)         => api(`/cabinets/${id}/suspend`, { method:"PUT" });
+export const resumeCabinet      = (id)         => api(`/cabinets/${id}/resume`, { method:"PUT" });
 export const getCabinetTools    = (id)         => api(`/cabinets/${id}/tools`);
 export const clearanceReport    = (id)         => api(`/cabinets/${id}/clearance-report`);
 export const facilityClearance  = ()           => api(`/cabinets/clearance-report`);

@@ -78,6 +78,16 @@ export default function App() {
     if (user) reload();
   }, [reload, user]);
 
+  // Fallback safety net: if the API was down, keep retrying every 5s until
+  // it responds again. Normally the WebSocket reconnect (below) triggers a
+  // reload as soon as the backend comes back, but this covers cases where
+  // the socket doesn't reconnect for some reason.
+  useEffect(() => {
+    if (apiOnline !== false) return;
+    const interval = setInterval(reload, 5000);
+    return () => clearInterval(interval);
+  }, [apiOnline, reload]);
+
   useEffect(() => {
     if (!user) return;
     const token = localStorage.getItem("stcsm_token");
@@ -90,6 +100,11 @@ export default function App() {
       connectHeaders: { Authorization: `Bearer ${token}` },
       reconnectDelay: 5000,
       onConnect: () => {
+        // Fires on the initial connection AND on every automatic reconnect
+        // (reconnectDelay below). If the API had been offline, this is what
+        // brings the UI back to life without needing a manual page refresh.
+        reload();
+
         client.subscribe('/topic/updates', (message) => {
           const event = message.body;
 
@@ -166,7 +181,8 @@ export default function App() {
         .ccard:hover{box-shadow:0 4px 24px rgba(0,0,0,.11)!important}
         .ucard:hover{box-shadow:0 4px 24px rgba(0,0,0,.11)!important}
         .qi:hover{background:#fafafa!important}
-        .topnav-btn:hover{background:#f5f5f5!important}
+        .topnav-btn:not(.active):hover{background:#f5f5f5!important}
+        .topnav-btn.active:hover{background:#5aaa22!important}
         .btn-out:hover{background:#F5F5F5!important}
         .expbtn:hover{background:#F5F5F5!important}
         .bdel:hover{color:#E53535!important}
@@ -225,7 +241,7 @@ export default function App() {
             case "shifts":   return <ShiftScheduler users={users} user={user}/>;
             case "cabinets": return <Closets tools={tools} cabinets={filteredCabinets} setCabinets={setCabinets} reload={reload} user={user}/>;
             case "tools":    return <Tools tools={tools} setTools={setTools} cabinets={cabinets} reload={reload} user={user}/>;
-            case "users":    return <Users tools={tools} users={users} setUsers={setUsers} reload={reload} user={user}/>;
+            case "users":    return <Users users={users} setUsers={setUsers} reload={reload} user={user}/>;
             case "alerts":   return <Alerts tools={tools} cabinets={cabinets}/>;
             case "clearance":return <ClearanceReport user={user}/>;
             case "history":  return <History/>;

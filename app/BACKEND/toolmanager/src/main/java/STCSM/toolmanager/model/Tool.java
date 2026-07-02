@@ -1,5 +1,6 @@
 package STCSM.toolmanager.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import lombok.Data;
 import org.hibernate.annotations.SQLRestriction;
@@ -29,9 +30,14 @@ public class Tool {
 
     /**
      * Current physical status of the tool.
+     *
+     * Serialized as "currentStatus" in JSON (both directions) to match the
+     * field name already used by every frontend consumer and by the
+     * CabinetController's manually-built tool DTO for /cabinets/{id}/tools.
      */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
+    @JsonProperty("currentStatus")
     private ToolStatus status;
 
     /**

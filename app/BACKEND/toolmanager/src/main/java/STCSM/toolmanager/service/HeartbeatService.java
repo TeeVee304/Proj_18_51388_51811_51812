@@ -34,6 +34,12 @@ public class HeartbeatService {
         List<Cabinet> cabinets = cabinetRepository.findAll();
 
         for (Cabinet cabinet : cabinets) {
+            // Suspended cabinets (UC05 bypass) are intentionally out of normal
+            // monitoring — skip them so they don't flip to OFFLINE and trigger
+            // alerts while a supervisor has them in bypass.
+            if (cabinet.isSuspended()) {
+                continue;
+            }
             // Evaluates only cabinets currently marked as online
             if (cabinet.getNetworkStatus() == Cabinet.NetworkStatus.ONLINE) {
                 if (cabinet.getLastHeartbeat() == null || cabinet.getLastHeartbeat().isBefore(threshold)) {

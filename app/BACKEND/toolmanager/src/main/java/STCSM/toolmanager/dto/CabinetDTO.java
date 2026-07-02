@@ -15,6 +15,8 @@ import java.time.LocalDateTime;
  * @param ipAddress Current IP address
  * @param lastHeartbeat Timestamp of the most recent heartbeat
  * @param isLocked Indicates whether the cabinet is currently locked
+ * @param suspended Indicates whether the cabinet is currently in bypass/suspension (UC05)
+ * @param suspendedAt Timestamp of when the cabinet was suspended, if applicable
  */
 public record CabinetDTO(
     String id,
@@ -24,7 +26,9 @@ public record CabinetDTO(
     NetworkStatus networkStatus,
     String ipAddress,
     LocalDateTime lastHeartbeat,
-    boolean isLocked
+    boolean isLocked,
+    boolean suspended,
+    LocalDateTime suspendedAt
 ) {
     /**
      * Maps a Cabinet entity to its corresponding DTO.
@@ -42,7 +46,9 @@ public record CabinetDTO(
             c.getNetworkStatus(),
             c.getIpAddress(),
             c.getLastHeartbeat(),
-            c.isLocked()
+            c.isLocked(),
+            c.isSuspended(),
+            c.getSuspendedAt()
         );
     }
 }

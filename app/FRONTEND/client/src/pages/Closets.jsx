@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { GREEN, ORANGE, Modal, Field, inputStyle, btnGreen } from "../Shared";
-import { createCabinet, lockCabinet, unlockCabinet, deleteCabinet, getCabinetTools, updateCabinet } from "../api";
+import { createCabinet, lockCabinet, unlockCabinet, deleteCabinet, getCabinetTools, updateCabinet, suspendCabinet, resumeCabinet } from "../api";
 import ToolStatusBadge from "../components/ToolStatusBadge";
 import { can } from "../roles";
 
@@ -14,6 +14,7 @@ export default function Closets({ cabinets, setCabinets, reload, user }) {
   const [editTarget,    setEditTarget]    = useState(null);
   const [loading,       setLoading]       = useState({});
   const [lockResult,    setLockResult]    = useState({}); // { cabinetId: "ok"|"unreachable"|... }
+  const [suspendMsg,    setSuspendMsg]    = useState({}); // { cabinetId: { text, warning } }
   const [form, setForm] = useState({ id:"", location:"", macAddress:"", capacity:"", ipAddress:"" });
   const [editForm, setEditForm] = useState({ ipAddress:"" });
 
@@ -36,6 +37,26 @@ export default function Closets({ cabinets, setCabinets, reload, user }) {
       alert(t("cabinets.error_lock") + e.message);
     } finally {
       setLoad(c.id, false);
+    }
+  };
+
+  const handleToggleSuspend = async (c) => {
+    if (!c.suspended && !confirm(t("cabinets.confirm_suspend", { id: c.id }))) return;
+    setLoad("suspend_" + c.id, true);
+    try {
+      const result = c.suspended ? await resumeCabinet(c.id) : await suspendCabinet(c.id);
+      if (c.suspended) {
+        setSuspendMsg(m => ({ ...m, [c.id]: { text: t("cabinets.resume_ok"), warning: false } }));
+      } else if (result?.pendencies) {
+        setSuspendMsg(m => ({ ...m, [c.id]: { text: t("cabinets.suspend_warning", { count: result.pendingTools.length }), warning: true } }));
+      } else {
+        setSuspendMsg(m => ({ ...m, [c.id]: { text: t("cabinets.suspend_ok"), warning: false } }));
+      }
+      await reload();
+    } catch (e) {
+      alert(t("cabinets.error_suspend") + e.message);
+    } finally {
+      setLoad("suspend_" + c.id, false);
     }
   };
 
@@ -140,13 +161,14 @@ export default function Closets({ cabinets, setCabinets, reload, user }) {
         </div>
       )}
 
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(320px,1fr))",gap:20}}>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(320px,1fr))",gap:20,alignItems:"start"}}>
         {cabinets.map(c => {
           const online = c.networkStatus === "ONLINE";
           const ct = cabinetTools[c.id] || [];
           const lResult = lockResult[c.id];
+          const sMsg = suspendMsg[c.id];
           return (
-            <div key={c.id} className="ccard" style={{background:"white",borderRadius:14,boxShadow:"0 2px 8px rgba(0,0,0,.07)",padding:24,border:`2px solid ${!online ? "#fca5a5" : "transparent"}`,transition:"all .2s"}}>
+            <div key={c.id} className="ccard" style={{background:"white",borderRadius:14,boxShadow:"0 2px 8px rgba(0,0,0,.07)",padding:24,border:`2px solid ${c.suspended ? "#fdba74" : (!online ? "#fca5a5" : "transparent")}`,transition:"all .2s"}}>
               <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:18}}>
                 <div>
                   <div style={{fontSize:20,fontWeight:900}}>{t("cabinets.label")} {c.id}</div>
@@ -155,15 +177,31 @@ export default function Closets({ cabinets, setCabinets, reload, user }) {
                     <span style={{fontSize:11,fontWeight:800,padding:"3px 10px",borderRadius:999,background:statusBg(c.networkStatus),color:statusColor(c.networkStatus)}}>
                       {online ? t("topnav.api_online") : t("topnav.api_offline")}
                     </span>
+                    {c.suspended && (
+                      <span style={{fontSize:11,fontWeight:800,padding:"3px 10px",borderRadius:999,background:"#fff4eb",color:ORANGE}}>
+                        {t("cabinets.suspended_badge")}
+                      </span>
+                    )}
                     <span style={{fontSize:11,color:"#ccc",fontWeight:600}}>cap. {c.capacity}</span>
                     {lResult && remoteLockBadge(lResult)}
                   </div>
+                  {sMsg && (
+                    <div style={{marginTop:8,fontSize:11,fontWeight:700,color: sMsg.warning ? "#c85a00" : "#3a8a0e"}}>
+                      {sMsg.warning ? "⚠ " : "✓ "}{sMsg.text}
+                    </div>
+                  )}
                 </div>
                 <div style={{display:"flex",gap:6,flexDirection:"column",alignItems:"flex-end"}}>
                   {online && can(user, "manage:cabinets") && (
                     <button className="btn-out" onClick={() => handleToggleLock(c)} disabled={loading[c.id]}
                       style={{background: c.isLocked ? "#fdeaea" : "none", border:`1.5px solid ${c.isLocked ? "#fca5a5" : "#E8E8E8"}`, borderRadius:999,padding:"6px 14px",cursor:"pointer",fontSize:12,fontWeight:700,color: c.isLocked ? "#b81b1b" : "#4A4A4A",fontFamily:"inherit",opacity:loading[c.id]?.5:1}}>
                       {loading[c.id] ? "..." : (c.isLocked ? t("cabinets.unlock") : t("cabinets.lock"))}
+                    </button>
+                  )}
+                  {can(user, "manage:cabinets") && (
+                    <button className="btn-out" onClick={() => handleToggleSuspend(c)} disabled={loading["suspend_"+c.id]}
+                      style={{background: c.suspended ? "#fff4eb" : "none", border:`1.5px solid ${c.suspended ? "#fdba74" : "#E8E8E8"}`, borderRadius:999,padding:"6px 14px",cursor:"pointer",fontSize:12,fontWeight:700,color: c.suspended ? ORANGE : "#4A4A4A",fontFamily:"inherit",opacity:loading["suspend_"+c.id]?.5:1}}>
+                      {loading["suspend_"+c.id] ? "..." : (c.suspended ? t("cabinets.resume") : t("cabinets.suspend"))}
                     </button>
                   )}
                   {can(user, "manage:cabinets") && (

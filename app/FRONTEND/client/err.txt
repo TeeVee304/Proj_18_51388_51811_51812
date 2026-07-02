@@ -1,7 +1,0 @@
-✘ [ERROR] Unexpected end of file
-
-    src/roles.js:30:9:
-      30 │     case 
-         ╵          ^
-
-1 error

@@ -60,7 +60,9 @@ export default function History() {
   const [error,   setError]   = useState(null);
 
   useEffect(() => {
-    setLoading(true);
+    // No need to setLoading(true) here: `loading` already starts as `true`
+    // (see useState above) and this effect only ever runs once on mount, so
+    // setting it again here just triggers an extra, avoidable render.
     getLoans()
       .then(setLoans)
       .catch(e => setError(e.message))

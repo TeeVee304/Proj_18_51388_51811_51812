@@ -69,7 +69,7 @@ export default function ClearanceReport() {
           }}>
             {loading ? t("clearance.generating", "Generating…") : t("clearance.regenerate", "Regenerate")}
           </button>
-          <button className="btn-g" onClick={() => printCertificate(report, t)} disabled={!report} style={{
+          <button className="btn-g" onClick={() => printCertificate(report)} disabled={!report} style={{
             background: report ? GREEN : "#bcbcbc", border: "none", borderRadius: 999,
             padding: "10px 22px", fontSize: 13, fontWeight: 800, color: "#fff",
             cursor: report ? "pointer" : "default",
@@ -204,7 +204,7 @@ const LEGAL_BODY_EN =
  * Builds a self-contained, print-ready A4 clearance certificate and opens the
  * browser print dialog (which offers "Save as PDF" on every platform).
  */
-function printCertificate(report, t) {
+function printCertificate(report) {
   if (!report) return;
   const cleared = report.cleared;
   const now = new Date(report.generatedAt || Date.now()).toLocaleString();

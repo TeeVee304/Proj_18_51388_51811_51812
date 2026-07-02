@@ -32,7 +32,6 @@ public class HmacService {
             Mac mac = Mac.getInstance(ALGORITHM);
             mac.init(secretKeySpec);
             byte[] hmacBytes = mac.doFinal(data.getBytes(StandardCharsets.UTF_8));
-            System.out.println("hmac:" + data);
             return Base64.getEncoder().encodeToString(hmacBytes);
         } catch (NoSuchAlgorithmException | InvalidKeyException e) {
             throw new RuntimeException("Failed to calculate HMAC", e);

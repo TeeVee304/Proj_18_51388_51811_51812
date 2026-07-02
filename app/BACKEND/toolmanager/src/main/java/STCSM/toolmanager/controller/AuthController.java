@@ -4,6 +4,8 @@ import STCSM.toolmanager.security.JwtService;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -28,6 +30,8 @@ import java.util.concurrent.TimeUnit;
 @RestController
 @RequestMapping("/auth")
 public class AuthController {
+
+    private static final Logger log = LoggerFactory.getLogger(AuthController.class);
 
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
@@ -98,7 +102,12 @@ public class AuthController {
         } catch (BadCredentialsException e) {
             return ResponseEntity.status(401).body(Map.of("error", "Invalid credentials"));
         } catch (Exception e) {
-            return ResponseEntity.status(401).body(Map.of("error", e.getMessage()));
+            // Do not surface the raw exception message here: unlike the rest of the
+            // API (see GlobalExceptionHandler), this endpoint is reachable by anonymous
+            // callers, so leaking internal exception text would be an information
+            // disclosure risk. Log server-side instead and return a generic message.
+            log.warn("Unexpected authentication failure: {}", e.getMessage());
+            return ResponseEntity.status(401).body(Map.of("error", "Invalid credentials"));
         }
     }
 

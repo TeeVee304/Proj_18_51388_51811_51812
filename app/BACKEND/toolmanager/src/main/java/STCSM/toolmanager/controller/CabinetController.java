@@ -152,7 +152,36 @@ public class CabinetController {
         return ResponseEntity.ok(cabinetService.unlockCabinet(id, actor, request));
     }
 
-    
+
+    /**
+     * Suspends a cabinet (bypass mode) — UC05: "Suspender Armário (Bypass)".
+     * Restricted to Supervisor/Admin, matching the actor in the use case.
+     *
+     * @param id cabinet identifier
+     * @return the outcome, including any tools pending manual reconciliation
+     */
+    @PutMapping("/{id}/suspend")
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN')")
+    public ResponseEntity<CabinetSuspendResultDTO> suspend(@PathVariable String id) {
+        String actor = SecurityContextHolder.getContext().getAuthentication().getName();
+        return ResponseEntity.ok(cabinetService.suspendCabinet(id, actor, request));
+    }
+
+
+    /**
+     * Resumes a cabinet from bypass mode, restoring normal monitoring and alerts.
+     *
+     * @param id cabinet identifier
+     * @return confirmation that the cabinet is no longer suspended
+     */
+    @PutMapping("/{id}/resume")
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN')")
+    public ResponseEntity<CabinetSuspendResultDTO> resume(@PathVariable String id) {
+        String actor = SecurityContextHolder.getContext().getAuthentication().getName();
+        return ResponseEntity.ok(cabinetService.resumeCabinet(id, actor, request));
+    }
+
+
     /**
      * Processes a physical door open event for a cabinet.
      *

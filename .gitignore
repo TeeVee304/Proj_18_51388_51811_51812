@@ -5,3 +5,19 @@ Task.md
 
 # Fila local do simulator (store-and-forward) — estado de runtime
 app/SIMULATOR/CABINET/local_queue.json
+
+# Node
+node_modules/
+dist/
+
+# Maven build output
+target/
+
+# Python bytecode cache
+__pycache__/
+*.pyc
+
+# Editor/OS cruft and stray dev logs
+*.log
+err.txt
+.DS_Store
