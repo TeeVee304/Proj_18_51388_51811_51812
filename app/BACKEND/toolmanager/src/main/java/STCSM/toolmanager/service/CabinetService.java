@@ -244,6 +244,102 @@ public class CabinetService {
     }
 
     /**
+     * Suspends a cabinet (bypass mode) — UC05: "Suspender Armário (Bypass)".
+     *
+     * <p>Used when a cabinet is stuck, damaged, or otherwise needs to be taken
+     * out of normal operation by a supervisor/admin. Checks whether any tools
+     * allocated to the cabinet are currently checked out (IN_USE): if so, the
+     * cabinet is still suspended, but the response flags that pending tools
+     * require manual reconciliation. Alerts and heartbeat-based offline
+     * detection are silenced for a suspended cabinet (see HeartbeatService).
+     *
+     * @param id      the cabinet ID
+     * @param actor   the username of the supervisor/admin initiating the suspension
+     * @param request the HTTP request context for audit logging
+     * @return a DTO describing the outcome, including any pending tools
+     * @throws EntityNotFoundException if the cabinet is not found
+     * @throws IllegalStateException   if the cabinet is already suspended
+     */
+    @Transactional
+    public CabinetSuspendResultDTO suspendCabinet(String id, String actor, HttpServletRequest request) {
+        Cabinet cabinet = cabinetRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Cabinet not found with id: " + id));
+
+        if (cabinet.isSuspended()) {
+            throw new IllegalStateException("Cabinet " + id + " is already suspended.");
+        }
+
+        List<Allocation> active = allocationRepository.findActiveAllocationsByCabinetId(id);
+        List<MissingToolDTO> pendingTools = active.stream()
+                .filter(a -> a.getTool().getStatus() == Tool.ToolStatus.IN_USE)
+                .map(a -> new MissingToolDTO(
+                        a.getTool().getId(),
+                        a.getTool().getDescription(),
+                        a.getTool().getStatus().name()
+                ))
+                .toList();
+        boolean pendencies = !pendingTools.isEmpty();
+
+        cabinet.setSuspended(true);
+        cabinet.setSuspendedAt(LocalDateTime.now());
+        cabinetRepository.save(cabinet);
+
+        outboxService.append(new AdminActionEvent(
+                "CABINET_SUSPENDED", "Cabinet", id,
+                jsonPayloadSerializer.serialize(java.util.Map.of(
+                        "pendencies", pendencies,
+                        "pendingToolIds", pendingTools.stream().map(MissingToolDTO::toolId).toList()
+                )),
+                actor
+        ));
+
+        String message = pendencies
+                ? "Cabinet " + id + " in bypass. WARNING: " + pendingTools.size() + " tool(s) pending manual reconciliation."
+                : "Cabinet " + id + " in bypass. Alerts silenced.";
+
+        auditService.log(actor, "SUSPEND_CABINET", "CABINET_" + id,
+                pendencies ? "WARNING" : "SUCCESS", message, request);
+        messagingTemplate.convertAndSend("/topic/updates", "CABINET_SUSPENDED");
+
+        return new CabinetSuspendResultDTO(id, true, pendencies, pendingTools, message);
+    }
+
+    /**
+     * Resumes a cabinet from bypass mode, restoring normal monitoring and alerts.
+     *
+     * @param id      the cabinet ID
+     * @param actor   the username of the supervisor/admin resuming the cabinet
+     * @param request the HTTP request context for audit logging
+     * @return a DTO confirming the cabinet is no longer suspended
+     * @throws EntityNotFoundException if the cabinet is not found
+     * @throws IllegalStateException   if the cabinet is not currently suspended
+     */
+    @Transactional
+    public CabinetSuspendResultDTO resumeCabinet(String id, String actor, HttpServletRequest request) {
+        Cabinet cabinet = cabinetRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Cabinet not found with id: " + id));
+
+        if (!cabinet.isSuspended()) {
+            throw new IllegalStateException("Cabinet " + id + " is not suspended.");
+        }
+
+        cabinet.setSuspended(false);
+        cabinet.setSuspendedAt(null);
+        cabinetRepository.save(cabinet);
+
+        outboxService.append(new AdminActionEvent(
+                "CABINET_RESUMED", "Cabinet", id,
+                jsonPayloadSerializer.serialize(java.util.Map.of("resumedBy", actor)), actor
+        ));
+        auditService.log(actor, "RESUME_CABINET", "CABINET_" + id, "SUCCESS",
+                "Cabinet bypass lifted; normal monitoring and alerts restored.", request);
+        messagingTemplate.convertAndSend("/topic/updates", "CABINET_RESUMED");
+
+        return new CabinetSuspendResultDTO(id, false, false, List.of(),
+                "Cabinet " + id + " resumed. Normal monitoring restored.");
+    }
+
+    /**
      * Registers a heartbeat ping from the cabinet to indicate it is online.
      *
      * @param id the cabinet ID
@@ -303,6 +399,91 @@ public class CabinetService {
                 report.isCleared(),
                 report.getTotalAllocated(),
                 missing
+        );
+    }
+
+
+    /**
+     * Generates a facility-wide clearance report — a single release verdict that
+     * aggregates the inventory state of every active cabinet.
+     *
+     * <p>The verdict is deterministic and conservative: the facility is cleared
+     * ("aircraft may be released to service") only when zero allocated tools are
+     * unaccounted for across all cabinets. A single missing/in-use tool blocks
+     * clearance, reflecting the full tool-accountability required by EASA
+     * Part-145 (145.A.48) and FOD-prevention guidance (NAS412, AS9100): an
+     * aircraft may not be released while any tool used on it is unaccounted for.
+     *
+     * @param generatedBy the user requesting the report
+     * @param request     the HTTP request, for audit context
+     * @return the aggregated facility clearance report
+     */
+    @Transactional
+    public FacilityClearanceReportDTO generateFacilityClearanceReport(String generatedBy, HttpServletRequest request) {
+        List<Cabinet> cabinets = cabinetRepository.findAll().stream()
+                .filter(c -> c.getDeletedAt() == null)
+                .toList();
+
+        List<CabinetClearanceDTO> cabinetReports = new java.util.ArrayList<>();
+        int totalAllocated = 0;
+        int totalMissing = 0;
+        int cabinetsCleared = 0;
+
+        for (Cabinet cab : cabinets) {
+            List<Allocation> active = allocationRepository.findActiveAllocationsByCabinetId(cab.getId());
+
+            List<MissingToolDTO> missing = active.stream()
+                    .filter(a -> a.getTool().getStatus() != Tool.ToolStatus.IN_CABINET)
+                    .map(a -> new MissingToolDTO(
+                            a.getTool().getId(),
+                            a.getTool().getDescription(),
+                            a.getTool().getStatus().name()
+                    ))
+                    .toList();
+
+            boolean cabinetCleared = missing.isEmpty();
+            if (cabinetCleared) {
+                cabinetsCleared++;
+            }
+            totalAllocated += active.size();
+            totalMissing += missing.size();
+
+            cabinetReports.add(new CabinetClearanceDTO(
+                    cab.getId(),
+                    cab.getLocation(),
+                    cabinetCleared,
+                    active.size(),
+                    missing
+            ));
+        }
+
+        boolean cleared = totalMissing == 0;
+
+        // Persist an aggregate snapshot for the audit trail. The synthetic
+        // "FACILITY" cabinetId keeps per-cabinet history queries unaffected.
+        ClearanceReport report = ClearanceReport.create("FACILITY", generatedBy, cleared, totalAllocated, totalMissing);
+        clearanceReportRepository.save(report);
+
+        if (cleared) {
+            auditService.log(generatedBy, "EMIT_FACILITY_CLEARANCE", "FACILITY", "SUCCESS",
+                    "Facility cleared for release. " + totalAllocated + " tools accounted for across "
+                            + cabinets.size() + " cabinet(s).", request);
+        } else {
+            auditService.log(generatedBy, "EMIT_FACILITY_CLEARANCE", "FACILITY", "FAILURE",
+                    "Facility NOT cleared. " + totalMissing + " tool(s) unaccounted across "
+                            + (cabinets.size() - cabinetsCleared) + " cabinet(s).", request);
+        }
+
+        return new FacilityClearanceReportDTO(
+                report.getId(),
+                report.getGeneratedAt(),
+                generatedBy,
+                cleared,
+                cabinets.size(),
+                cabinetsCleared,
+                totalAllocated,
+                totalMissing,
+                cabinetReports
         );
     }
 

@@ -47,3 +47,19 @@ app/SIMULATOR/CABINET/local_queue.json
 # WORM audit anchor log (append-only tamper-evidence export)
 worm-audit-log.jsonl
 app/BACKEND/toolmanager/worm-audit-log.jsonl
+
+# Node
+node_modules/
+dist/
+
+# Maven build output
+target/
+
+# Python bytecode cache
+__pycache__/
+*.pyc
+
+# Editor/OS cruft and stray dev logs
+*.log
+err.txt
+.DS_Store

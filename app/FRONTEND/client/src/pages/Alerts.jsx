@@ -11,9 +11,9 @@ export default function Alerts({ tools, cabinets }) {
   const { t } = useTranslation();
 
   const alerts = [
-    // Armários OFFLINE
+    // Armários OFFLINE (armários suspensos/em bypass têm os alertas silenciados)
     ...cabinets
-      .filter(c => c.networkStatus === "OFFLINE")
+      .filter(c => c.networkStatus === "OFFLINE" && !c.suspended)
       .map(c => ({
         type: "danger",
         title: t("alerts.cabinet_offline", { id: c.id }),
@@ -22,22 +22,26 @@ export default function Alerts({ tools, cabinets }) {
       })),
 
     // Ferramentas em uso (levantadas)
+    // Nota: o parâmetro do map/filter chama-se "tool" (não "t") para não
+    // sombrear o "t" do useTranslation acima — usá-lo como "t" fazia o
+    // t("alerts...") seguinte tentar chamar o objeto ferramenta como função
+    // e rebentava sempre que havia pelo menos uma ferramenta em uso.
     ...tools
-      .filter(t => t.status === "IN_USE" || t.currentStatus === "IN_USE")
-      .map(t => ({
+      .filter(tool => tool.currentStatus === "IN_USE")
+      .map(tool => ({
         type: "warning",
-        title: t("alerts.tool_in_use", { description: t.description }),
-        sub: `ID: ${t.id}`,
+        title: t("alerts.tool_in_use", { description: tool.description }),
+        sub: `ID: ${tool.id}`,
         time: t("alerts.time_in_progress"),
       })),
 
     // Ferramentas desaparecidas
     ...tools
-      .filter(t => t.status === "MISSING" || t.currentStatus === "MISSING")
-      .map(t => ({
+      .filter(tool => tool.currentStatus === "MISSING")
+      .map(tool => ({
         type: "danger",
-        title: t("alerts.tool_missing", { description: t.description }),
-        sub: t("alerts.no_return", { id: t.id }),
+        title: t("alerts.tool_missing", { description: tool.description }),
+        sub: t("alerts.no_return", { id: tool.id }),
         time: t("alerts.time_pending"),
       })),
   ];

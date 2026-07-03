@@ -1,8 +1,13 @@
 
 package STCSM.toolmanager.controller;
 
+import STCSM.toolmanager.dto.CreateToolRequest;
+import STCSM.toolmanager.dto.ToolDTO;
+import STCSM.toolmanager.dto.UpdateToolRequest;
 import STCSM.toolmanager.model.Tool;
 import STCSM.toolmanager.service.ToolService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -37,11 +42,11 @@ public class ToolController {
      */
     @GetMapping
     @PreAuthorize("hasAnyRole('TECHNICIAN','SUPERVISOR','ADMIN')")
-    public List<Tool> getAll() {
-        return toolService.getAll();
+    public List<ToolDTO> getAll() {
+        return toolService.getAll().stream().map(ToolDTO::from).toList();
     }
 
-    
+
     /**
      * Retrieves a tool by its ID.
      * Accessible by TECHNICIAN, SUPERVISOR, and ADMIN roles.
@@ -51,37 +56,38 @@ public class ToolController {
      */
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('TECHNICIAN','SUPERVISOR','ADMIN')")
-    public ResponseEntity<Tool> getById(@PathVariable String id) {
-        return ResponseEntity.ok(toolService.getById(id));
+    public ResponseEntity<ToolDTO> getById(@PathVariable String id) {
+        return ResponseEntity.ok(ToolDTO.from(toolService.getById(id)));
     }
 
-    
+
     /**
      * Creates a new tool.
      * Accessible by SUPERVISOR and ADMIN roles.
      *
-     * @param tool the tool to create
+     * @param toolReq the creation payload
      * @return the created tool
      */
     @PostMapping
     @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN')")
-    public Tool create(@RequestBody Tool tool) {
-        return toolService.create(tool);
+    public ResponseEntity<ToolDTO> create(@Valid @RequestBody CreateToolRequest toolReq) {
+        Tool saved = toolService.create(toolReq);
+        return ResponseEntity.status(HttpStatus.CREATED).body(ToolDTO.from(saved));
     }
 
-    
+
     /**
-     * Updates an existing tool.
+     * Updates an existing tool's description.
      * Accessible by SUPERVISOR and ADMIN roles.
      *
      * @param id the ID of the tool to update
-     * @param updated the updated tool data
+     * @param updatedReq the updated tool data
      * @return a ResponseEntity containing the updated tool
      */
     @PutMapping("/{id}")
     @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN')")
-    public ResponseEntity<Tool> update(@PathVariable String id, @RequestBody Tool updated) {
-        return ResponseEntity.ok(toolService.update(id, updated));
+    public ResponseEntity<ToolDTO> update(@PathVariable String id, @Valid @RequestBody UpdateToolRequest updatedReq) {
+        return ResponseEntity.ok(ToolDTO.from(toolService.update(id, updatedReq)));
     }
 
     

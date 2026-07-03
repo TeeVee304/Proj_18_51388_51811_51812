@@ -4,6 +4,8 @@ import STCSM.toolmanager.cqrs.aggregate.AggregateConcurrencyException;
 import STCSM.toolmanager.cqrs.aggregate.EventSourcedToolRepository;
 import STCSM.toolmanager.cqrs.event.AdminActionEvent;
 import STCSM.toolmanager.cqrs.event.ToolRegisteredEvent;
+import STCSM.toolmanager.dto.CreateToolRequest;
+import STCSM.toolmanager.dto.UpdateToolRequest;
 import STCSM.toolmanager.model.Tool;
 import STCSM.toolmanager.repository.ToolRepository;
 import STCSM.toolmanager.infrastructure.JsonPayloadSerializer;
@@ -65,18 +67,17 @@ public class ToolService {
     /**
      * Creates a new tool, defaults its status to IN_CABINET, and appends a genesis event.
      *
-     * @param tool the tool entity to create
+     * @param req the creation request containing tool details
      * @return the saved Tool entity
      * @throws DuplicateToolException if the tool already exists in the event store
      */
     @Transactional
-    public Tool create(Tool tool) {
-        if (tool.getStatus() == null) {
-            tool.setStatus(Tool.ToolStatus.IN_CABINET);
-        }
-        if (tool.getLastUpdated() == null) {
-            tool.setLastUpdated(LocalDateTime.now());
-        }
+    public Tool create(CreateToolRequest req) {
+        Tool tool = new Tool();
+        tool.setId(req.id());
+        tool.setDescription(req.description());
+        tool.setStatus(Tool.ToolStatus.IN_CABINET);
+        tool.setLastUpdated(LocalDateTime.now());
         Tool saved = toolRepository.save(tool);
 
         // Ensure consistency with the event sourcing aggregate by appending a genesis event if it does not exist
@@ -102,20 +103,19 @@ public class ToolService {
     }
 
     /**
-     * Updates an existing tool's details.
+     * Updates an existing tool's description.
      *
-     * @param id      the tool ID
-     * @param updated the updated tool details
+     * @param id  the tool ID
+     * @param req the update request containing the new description
      * @return the saved Tool entity
      * @throws EntityNotFoundException if the tool is not found
      */
     @Transactional
-    public Tool update(String id, Tool updated) {
-        if (!toolRepository.existsById(id)) {
-            throw new EntityNotFoundException("Tool not found with id: " + id);
-        }
-        updated.setId(id);
-        Tool saved = toolRepository.save(updated);
+    public Tool update(String id, UpdateToolRequest req) {
+        Tool tool = toolRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Tool not found with id: " + id));
+        tool.setDescription(req.description());
+        Tool saved = toolRepository.save(tool);
         outboxService.append(new AdminActionEvent(
                 "TOOL_UPDATED", "Tool", saved.getId(),
                 jsonPayloadSerializer.serialize(saved), "system"

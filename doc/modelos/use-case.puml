@@ -28,21 +28,26 @@ rectangle "Sistema de Gestão Central \npara Smart Tool Cabinets" {
     usecase "Consultar Alocação\nde Ferramenta" as UC07
     usecase "Emitir Clearance Report" as UC03
     usecase "Gerir Ativos" as UC06
+    usecase "Suspender Armário\n(Bypass)" as UC05
 }
 
 ' Relações UC01
-T --> UC01 
-UC01 --> Cancela 
+T --> UC01
+UC01 --> Cancela
 
 ' Relações UC02
-T --> UC02 
-UC02 --> Armario 
+T --> UC02
+UC02 --> Armario
 
 ' Relações UC03 e UC06
 S --> UC03
 S --> UC06
 
+' Relações UC05
+S --> UC05
+UC05 --> Armario
+
 ' Relações UC07
 T --> UC07
-S --> UC07 
+S --> UC07
 @enduml

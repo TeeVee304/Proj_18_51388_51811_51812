@@ -6,6 +6,8 @@ import STCSM.toolmanager.security.TokenRevocationService;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
@@ -32,6 +34,8 @@ import java.util.concurrent.TimeUnit;
 @RestController
 @RequestMapping("/auth")
 public class AuthController {
+
+    private static final Logger log = LoggerFactory.getLogger(AuthController.class);
 
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
@@ -149,8 +153,13 @@ public class AuthController {
             auditService.log(username, "LOGIN", "AUTH", "FAILURE", "Invalid credentials", httpRequest);
             return ResponseEntity.status(401).body(Map.of("error", "Invalid credentials"));
         } catch (Exception e) {
+            // Keep throttling this account (rate limiting) but do not surface the raw
+            // exception message: unlike the rest of the API (see GlobalExceptionHandler),
+            // this endpoint is reachable by anonymous callers, so leaking internal
+            // exception text would be an information disclosure risk. Log server-side
+            // instead and return a generic message.
             usernameBucket.tryConsume(1);
-            auditService.log(username, "LOGIN", "AUTH", "FAILURE", e.getMessage(), httpRequest);
+            log.warn("Unexpected authentication failure: {}", e.getMessage());
             return ResponseEntity.status(401).body(Map.of("error", "Invalid credentials"));
         }
     }

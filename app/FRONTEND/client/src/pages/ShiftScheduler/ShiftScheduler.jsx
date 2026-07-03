@@ -43,6 +43,17 @@ export default function ShiftScheduler({ users, user }) {
   const { t } = useTranslation();
   const [schedule, setSchedule] = useState(INITIAL_SCHEDULE);
   const [draggedEmp, setDraggedEmp] = useState(null);
+  const [showSaved, setShowSaved] = useState(false);
+
+  const handleSave = () => {
+    setShowSaved(true);
+  };
+
+  useEffect(() => {
+    if (!showSaved) return;
+    const timer = setTimeout(() => setShowSaved(false), 2500);
+    return () => clearTimeout(timer);
+  }, [showSaved]);
 
   // Only Supervisors/Admins may edit shifts. Technicians have view-only access.
   const canManage = can(user, "manage:shifts");
@@ -143,10 +154,15 @@ export default function ShiftScheduler({ users, user }) {
           <p className="subtitle">{canManage ? t("shifts.subtitle") : t("shifts.read_only_subtitle")}</p>
         </div>
         {canManage && (
-          <button className="save-btn" onClick={() => alert(t("shifts.save_demo"))}>
+          <button className="save-btn" onClick={handleSave}>
             {t("shifts.save_btn")}
           </button>
         )}
+      </div>
+
+      <div className={`save-toast ${showSaved ? "show" : ""}`} role="status">
+        <span className="save-toast-icon">✓</span>
+        {t("shifts.save_demo")}
       </div>
 
       <div className="scheduler-layout">
