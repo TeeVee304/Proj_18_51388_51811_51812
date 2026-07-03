@@ -62,7 +62,7 @@ As restantes contas de demonstração (inseridas via `app/seed_data.sql`) são i
 ### 1. Base de Dados (PostgreSQL)
 1. Instale o PostgreSQL 13+ e o pgAdmin.
 2. Crie uma base de dados vazia chamada `tool_management`.
-3. A password por omissão do utilizador `postgres` é `STCSM26` (configurável em `app/BACKEND/toolmanager/src/main/resources/application.properties`).
+3. Defina a password do utilizador `postgres` e configure-a em `app/BACKEND/toolmanager/env.properties` (`DB_PASSWORD=...`, ver `env.properties.example`). Nunca guarde a password real em ficheiros versionados.
 
 ### 2. Consola de Desenvolvimento (Recomendado)
 

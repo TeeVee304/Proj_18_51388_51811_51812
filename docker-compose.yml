@@ -6,7 +6,7 @@ services:
     container_name: toolmanager_db
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-STCSM26}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in a local .env (see .env.example)}
       POSTGRES_DB: tool_management
     ports:
       - "5432:5432"
@@ -29,12 +29,12 @@ services:
     environment:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres_db:5432/tool_management
       - SPRING_DATASOURCE_USERNAME=${POSTGRES_USER:-postgres}
-      - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:-STCSM26}
+      - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in a local .env (see .env.example)}
       # Gate integration: where to push pending-tool counts, and the shared HMAC
       # secret (must match the gate's HMAC_SECRET below).
       - GATE_URL=http://gate:5001
-      - JWT_SECRET=${JWT_SECRET:-8A4B6C9D2E1F3A5B7C9D0E2F4A6B8C0D1E3F5A7B9C1D3E5F7A9B1C3D5E7F9A1C}
-      - HMAC_SECRET=${HMAC_SECRET:-4B6C9D2E1F3A5B7C9D0E2F4A6B8C0D1E3F5A7B9C1D3E5F7A9B1C3D5E7F9A1C3E}
+      - JWT_SECRET=${JWT_SECRET:?set JWT_SECRET in a local .env (see .env.example)}
+      - HMAC_SECRET=${HMAC_SECRET:?set HMAC_SECRET in a local .env (see .env.example)}
       - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-}
       - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173}
     ports:
@@ -49,7 +49,7 @@ services:
       - backend_api
     environment:
       - BACKEND_URL=http://backend_api:8080
-      - HMAC_SECRET=${HMAC_SECRET:-4B6C9D2E1F3A5B7C9D0E2F4A6B8C0D1E3F5A7B9C1D3E5F7A9B1C3D5E7F9A1C3E}
+      - HMAC_SECRET=${HMAC_SECRET:?set HMAC_SECRET in a local .env (see .env.example)}
       # Display variable is needed if attempting to forward X11, otherwise tkinter will crash if run directly.
       # For headless/background tasks it would be fine, but since we have a GUI:
       - DISPLAY=host.docker.internal:0
@@ -70,7 +70,7 @@ services:
       - CACHE_FILE_PATH=/app/data/gate_cache.json
       # Shared HMAC secret — must match the backend's HMAC_SECRET so signed
       # webhook pushes are accepted.
-      - HMAC_SECRET=${HMAC_SECRET:-4B6C9D2E1F3A5B7C9D0E2F4A6B8C0D1E3F5A7B9C1D3E5F7A9B1C3D5E7F9A1C3E}
+      - HMAC_SECRET=${HMAC_SECRET:?set HMAC_SECRET in a local .env (see .env.example)}
     ports:
       - "5001:5001"
     volumes:
