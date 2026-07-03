@@ -15,19 +15,31 @@ import base64
 import hashlib
 import logging
 import threading
+from pathlib import Path
 from functools import wraps
 from datetime import datetime, timezone
 from flask import Flask, request, jsonify
+
+try:
+    from dotenv import load_dotenv
+
+    load_dotenv(dotenv_path=Path(__file__).parent.parent / ".env")
+except ImportError:
+    pass
 app = Flask(__name__)
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 CACHE_FILE_PATH = os.environ.get('CACHE_FILE_PATH', '/app/data/gate_cache.json')
 CACHE_TTL_HOURS = int(os.environ.get('CACHE_TTL_HOURS', 8))
 GATE_UI_ENABLED = os.environ.get('GATE_UI_ENABLED', '1') == '1'
-HMAC_SECRET = os.environ.get(
-    'HMAC_SECRET',
-    '4B6C9D2E1F3A5B7C9D0E2F4A6B8C0D1E3F5A7B9C1D3E5F7A9B1C3D5E7F9A1C3E'
-)
+_raw_secret = os.environ.get('GATE_HMAC_SECRET') or os.environ.get('HMAC_SECRET')
+if not _raw_secret:
+    raise RuntimeError(
+        "HMAC_SECRET not found. Define it in app/SIMULATOR/.env or as an environment variable."
+    )
+HMAC_SECRET = _raw_secret
 HMAC_MAX_SKEW_MS = int(os.environ.get('HMAC_MAX_SKEW_MS', 5 * 60 * 1000))
+
+
 def require_hmac(f):
     """
     Decorator to enforce HMAC authentication on incoming requests.
@@ -41,28 +53,29 @@ def require_hmac(f):
     Returns:
         callable: The wrapped function enforcing security.
     """
+
     @wraps(f)
     def wrapper(*args, **kwargs):
         # Extract authentication headers
-        sig   = request.headers.get('X-STC-Signature', '')
-        ts    = request.headers.get('X-STC-Timestamp', '')
+        sig = request.headers.get('X-STC-Signature', '')
+        ts = request.headers.get('X-STC-Timestamp', '')
         nonce = request.headers.get('X-STC-Nonce', '')
-        body  = request.get_data(as_text=True)
+        body = request.get_data(as_text=True)
         if not (sig and ts and nonce):
             logging.warning("HMAC rejected: missing authentication headers.")
             return jsonify({"error": "Missing HMAC authentication headers."}), 401
-            
+
         # Validate timestamp skew to prevent replay attacks
         try:
             skew = abs(int(time.time() * 1000) - int(ts))
         except ValueError:
             logging.warning("HMAC rejected: malformed timestamp.")
             return jsonify({"error": "Malformed timestamp."}), 401
-            
+
         if skew > HMAC_MAX_SKEW_MS:
             logging.warning(f"HMAC rejected: stale timestamp (skew {skew} ms).")
             return jsonify({"error": "Stale timestamp."}), 401
-            
+
         # Recompute the expected HMAC signature
         expected = base64.b64encode(
             hmac.new(
@@ -71,20 +84,25 @@ def require_hmac(f):
                 hashlib.sha256
             ).digest()
         ).decode('utf-8')
-        
+
         # Securely compare signatures
         if not hmac.compare_digest(sig, expected):
             logging.warning("HMAC rejected: invalid signature.")
             return jsonify({"error": "Invalid signature."}), 401
-            
+
         return f(*args, **kwargs)
+
     return wrapper
+
+
 read_model: dict[str, int] = {}
 network_mode = {
     "online": True,
     "last_sync": None,
     "cache_loaded_at": None,
 }
+
+
 def _ensure_cache_dir():
     """
     Ensure the directory for the cache file exists.
@@ -92,6 +110,7 @@ def _ensure_cache_dir():
     Creates the directory path recursively if it is missing.
     """
     os.makedirs(os.path.dirname(CACHE_FILE_PATH), exist_ok=True)
+
 
 def persist_cache():
     """
@@ -102,20 +121,22 @@ def persist_cache():
     """
     try:
         _ensure_cache_dir()
-        
+
         # Prepare the cache payload with metadata
         payload = {
             "persisted_at": datetime.now(timezone.utc).isoformat(),
             "cache_ttl_hours": CACHE_TTL_HOURS,
             "read_model": read_model
         }
-        
+
         with open(CACHE_FILE_PATH, 'w', encoding='utf-8') as f:
             json.dump(payload, f, indent=2, ensure_ascii=False)
-            
+
         logging.info(f"Cache persisted to disk: {CACHE_FILE_PATH} ({len(read_model)} entries)")
     except Exception as e:
         logging.error(f"Failed to persist cache to disk: {e}")
+
+
 def load_cache_from_disk() -> bool:
     """
     Load the cached read model from disk into memory.
@@ -127,19 +148,19 @@ def load_cache_from_disk() -> bool:
         bool: True if the cache was successfully loaded and is valid, False otherwise.
     """
     global read_model, network_mode
-    
+
     if not os.path.exists(CACHE_FILE_PATH):
         logging.warning("No cache found on disk. Read Model started empty.")
         return False
-        
+
     try:
         with open(CACHE_FILE_PATH, 'r', encoding='utf-8') as f:
             payload = json.load(f)
-            
+
         # Validate cache age
         persisted_at = datetime.fromisoformat(payload["persisted_at"])
         age_hours = (datetime.now(timezone.utc) - persisted_at).total_seconds() / 3600
-        
+
         if age_hours > CACHE_TTL_HOURS:
             logging.critical(
                 f"Cache expired! It was {age_hours:.1f}h old (maximum: {CACHE_TTL_HOURS}h). "
@@ -147,12 +168,12 @@ def load_cache_from_disk() -> bool:
             )
             os.remove(CACHE_FILE_PATH)
             return False
-            
+
         # Load valid cache into memory
         read_model = payload.get("read_model", {})
         network_mode["cache_loaded_at"] = persisted_at.isoformat()
         network_mode["last_sync"] = persisted_at.isoformat()
-        
+
         logging.warning(
             f"OFFLINE MODE — Cache loaded from disk (age: {age_hours:.1f}h). "
             f"{len(read_model)} technicians in memory."
@@ -161,9 +182,13 @@ def load_cache_from_disk() -> bool:
     except Exception as e:
         logging.error(f"Error reading cache from disk: {e}")
         return False
+
+
 cache_is_valid = load_cache_from_disk()
 if not cache_is_valid and not read_model:
     logging.warning("System without valid cache. In Fail-Secure until first synchronization with the Backend.")
+
+
 def _apply_tools_update(technician_id: str, pending_tools: int):
     """
     Apply a tools update to the in-memory read model.
@@ -176,15 +201,21 @@ def _apply_tools_update(technician_id: str, pending_tools: int):
         pending_tools (int): The current count of pending tools.
     """
     global cache_is_valid
-    
+
     # Update state and network mode
     read_model[technician_id] = pending_tools
     network_mode["last_sync"] = datetime.now(timezone.utc).isoformat()
     network_mode["online"] = True
+    # A live webhook from the backend proves connectivity: leave OFFLINE_CACHE mode.
+    # Otherwise the gate would keep reporting OFFLINE_CACHE forever after any
+    # startup cache load, even while receiving real-time updates.
+    network_mode["cache_loaded_at"] = None
     cache_is_valid = True
-    
+
     logging.info(f"Read Model Updated -> Technician: {technician_id} | Pending: {pending_tools}")
     persist_cache()
+
+
 def _current_mode_label() -> str:
     """
     Determine the current operating mode label of the gate.
@@ -194,6 +225,8 @@ def _current_mode_label() -> str:
     """
     is_online = network_mode["online"] and network_mode.get("cache_loaded_at") is None
     return "ONLINE" if is_online else "OFFLINE_CACHE"
+
+
 def _evaluate_scan(technician_id: str):
     """
     Evaluate an RFID scan to determine exit authorization.
@@ -214,18 +247,18 @@ def _evaluate_scan(technician_id: str):
             "No valid data. Exit BLOCKED by security protocol."
         )
         return ({
-            "technician_id": technician_id,
-            "authorized": False,
-            "mode": "FAIL_SECURE",
-            "message": "System in maximum security mode (network unavailable and cache expired). "
-                       "Contact the Shift Supervisor.",
-            "pending_tools": None
-        }, 503)
-        
+                    "technician_id": technician_id,
+                    "authorized": False,
+                    "mode": "FAIL_SECURE",
+                    "message": "System in maximum security mode (network unavailable and cache expired). "
+                               "Contact the Shift Supervisor.",
+                    "pending_tools": None
+                }, 503)
+
     pending_tools = read_model.get(technician_id, 0)
     authorized = (pending_tools == 0)
     mode_label = _current_mode_label()
-    
+
     # Authorize exit if no pending tools
     if authorized:
         logging.info(
@@ -233,25 +266,27 @@ def _evaluate_scan(technician_id: str):
             f"(mode: {mode_label}, 0 pending tools)"
         )
         return ({
-            "technician_id": technician_id,
-            "authorized": True,
-            "mode": mode_label,
-            "message": "Exit Authorized. Gate Open.",
-            "pending_tools": 0
-        }, 200)
-        
+                    "technician_id": technician_id,
+                    "authorized": True,
+                    "mode": mode_label,
+                    "message": "Exit Authorized. Gate Open.",
+                    "pending_tools": 0
+                }, 200)
+
     # Block exit if there are unreturned tools
     logging.warning(
         f"RFID Scan [{technician_id}] -> ACCESS BLOCKED "
         f"(mode: {mode_label}, {pending_tools} pending tool(s))"
     )
     return ({
-        "technician_id": technician_id,
-        "authorized": False,
-        "mode": mode_label,
-        "message": "Exit Blocked. Return tools before exiting.",
-        "pending_tools": pending_tools
-    }, 403)
+                "technician_id": technician_id,
+                "authorized": False,
+                "mode": mode_label,
+                "message": "Exit Blocked. Return tools before exiting.",
+                "pending_tools": pending_tools
+            }, 403)
+
+
 @app.route('/api/webhook/tools_updated', methods=['POST'])
 @require_hmac
 def tools_updated():
@@ -267,17 +302,19 @@ def tools_updated():
     data = request.json
     if not data or 'technician_id' not in data or 'pending_tools' not in data:
         return jsonify({"error": "Invalid payload. Required 'technician_id' and 'pending_tools'."}), 400
-        
+
     technician_id = str(data['technician_id'])
     pending_tools = int(data['pending_tools'])
-    
+
     _apply_tools_update(technician_id, pending_tools)
-    
+
     return jsonify({
         "message": "Read model updated successfully.",
         "state": read_model[technician_id],
         "persisted": True
     }), 200
+
+
 @app.route('/api/gate/scan', methods=['POST'])
 @require_hmac
 def scan_rfid():
@@ -293,9 +330,11 @@ def scan_rfid():
     data = request.json
     if not data or 'technician_id' not in data:
         return jsonify({"error": "Invalid payload. Required 'technician_id'."}), 400
-        
+
     payload, status = _evaluate_scan(str(data['technician_id']))
     return jsonify(payload), status
+
+
 @app.route('/api/gate/status', methods=['GET'])
 def gate_status():
     """
@@ -310,7 +349,7 @@ def gate_status():
     last_sync = network_mode.get("last_sync")
     cache_age_hours = None
     cache_expires_in_hours = None
-    
+
     # Calculate cache age and expiration if last sync is available
     if last_sync:
         try:
@@ -320,14 +359,14 @@ def gate_status():
             cache_expires_in_hours = round(max(0, CACHE_TTL_HOURS - age), 2)
         except Exception:
             pass
-            
+
     # Determine precise operating mode
     mode = "ONLINE"
     if not cache_is_valid and not read_model:
         mode = "FAIL_SECURE"
     elif network_mode.get("cache_loaded_at"):
         mode = "OFFLINE_CACHE"
-        
+
     return jsonify({
         "mode": mode,
         "cache_valid": cache_is_valid or bool(read_model),
@@ -338,6 +377,8 @@ def gate_status():
         "technicians_in_memory": len(read_model),
         "cache_file": CACHE_FILE_PATH
     }), 200
+
+
 @app.route('/api/debug/read_model', methods=['GET'])
 def debug_read_model():
     """
@@ -351,6 +392,8 @@ def debug_read_model():
         "read_model": read_model,
         "cache_valid": cache_is_valid
     }), 200
+
+
 def _ui_guard():
     """
     Guard function to block UI endpoints when the UI is disabled.
@@ -361,6 +404,8 @@ def _ui_guard():
     if not GATE_UI_ENABLED:
         return jsonify({"error": "Dashboard disabled (GATE_UI_ENABLED=0)."}), 404
     return None
+
+
 @app.route('/')
 def dashboard():
     """
@@ -373,6 +418,8 @@ def dashboard():
     if guard:
         return guard
     return DASHBOARD_HTML, 200, {'Content-Type': 'text/html; charset=utf-8'}
+
+
 @app.route('/api/ui/scan', methods=['POST'])
 def ui_scan():
     guard = _ui_guard()
@@ -384,6 +431,8 @@ def ui_scan():
         return jsonify({"error": "technician_id required."}), 400
     payload, status = _evaluate_scan(technician_id)
     return jsonify(payload), status
+
+
 @app.route('/api/ui/seed', methods=['POST'])
 def ui_seed():
     guard = _ui_guard()
@@ -405,6 +454,8 @@ def ui_seed():
         "technician_id": technician_id,
         "pending_tools": pending_tools
     }), 200
+
+
 @app.route('/api/ui/sim', methods=['POST'])
 def ui_sim():
     guard = _ui_guard()
@@ -430,6 +481,8 @@ def ui_sim():
         return jsonify({"error": "mode must be one of: online, offline, failsecure."}), 400
     logging.info(f"[SIM] Operating mode forced to: {mode.upper()}")
     return jsonify({"message": f"Simulated mode set to {mode}."}), 200
+
+
 DASHBOARD_HTML = """<!DOCTYPE html>
 <html lang="en">
 <head>

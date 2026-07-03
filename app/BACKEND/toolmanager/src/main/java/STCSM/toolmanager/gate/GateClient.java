@@ -30,7 +30,7 @@ public class GateClient {
     private final RestTemplate restTemplate;
 
     public GateClient(@Value("${gate.url:http://localhost:5001}") String gateUrl,
-                      @Value("${stcsm.security.hmac-secret}") String hmacSecret,
+                      @Value("${stcsm.security.gate-hmac-secret:${stcsm.security.hmac-secret}}") String hmacSecret,
                       @Value("${gate.connect-timeout-ms:2000}") int connectTimeoutMs,
                       @Value("${gate.read-timeout-ms:2000}") int readTimeoutMs,
                       HmacService hmacService,

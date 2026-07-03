@@ -1,5 +1,6 @@
 package STCSM.toolmanager.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import lombok.Data;
 import org.hibernate.annotations.SQLRestriction;
@@ -32,6 +33,7 @@ public class Tool {
      */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
+    @JsonProperty("currentStatus")
     private ToolStatus status;
 
     /**

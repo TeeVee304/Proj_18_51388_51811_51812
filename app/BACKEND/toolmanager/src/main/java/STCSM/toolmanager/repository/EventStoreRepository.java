@@ -39,6 +39,14 @@ public interface EventStoreRepository extends JpaRepository<DomainEvent, Long> {
     List<DomainEvent> findAllByOrderByIdAsc();
 
     /**
+     * Retrieves all events with an ID up to (and including) the given ID, ordered by ID.
+     *
+     * @param id the upper bound (inclusive) event ID
+     * @return List of domain events up to that ID
+     */
+    List<DomainEvent> findByIdLessThanEqualOrderByIdAsc(Long id);
+
+    /**
      * Retrieves the first event with an ID greater than the specified ID.
      *
      * @param id The threshold ID

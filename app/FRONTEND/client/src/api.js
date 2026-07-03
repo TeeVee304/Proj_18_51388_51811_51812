@@ -2,19 +2,17 @@ const BASE = import.meta.env.VITE_API_URL || "http://localhost:8080";
 
 // ── Utilitário ────────────────────────────────────────────────────────────────
 async function api(path, options = {}) {
-  const token = localStorage.getItem("stcsm_token");
   const headers = {
     "Content-Type": "application/json",
-    ...(token && { "Authorization": `Bearer ${token}` })
   };
 
   const res = await fetch(`${BASE}${path}`, {
     ...options,
+    credentials: "include",
     headers: { ...headers, ...options.headers }
   });
 
   if (res.status === 401) {
-    localStorage.removeItem("stcsm_token");
     window.dispatchEvent(new Event("stcsm:unauthorized"));
   }
 
@@ -29,6 +27,8 @@ async function api(path, options = {}) {
 // ── Auth ──────────────────────────────────────────────────────────────────────
 export const login = (username, password) =>
   api("/auth/login", { method: "POST", body: JSON.stringify({ username, password }) });
+
+export const logout = () => api("/auth/logout", { method: "POST" });
 
 // ── Cabinets ──────────────────────────────────────────────────────────────────
 export const getCabinets        = ()           => api("/cabinets");

@@ -17,10 +17,12 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.util.Arrays;
 import java.util.List;
 
 
@@ -36,24 +38,24 @@ public class SecurityConfig {
     private final JwtAuthenticationFilter jwtFilter;
     private final HmacSecurityFilter hmacFilter;
     private final CustomUserDetailsService userDetailsService;
+    private final List<String> allowedOrigins;
 
-    
+
     /**
      * Constructs the SecurityConfig.
      *
-     * @param jwtFilter the filter handling JWT validation
-     * @param hmacFilter the filter handling HMAC signature validation
+     * @param jwtFilter          the filter handling JWT validation
+     * @param hmacFilter         the filter handling HMAC signature validation
      * @param userDetailsService the service to load user credentials
      */
-    public SecurityConfig(JwtAuthenticationFilter jwtFilter,
-                          HmacSecurityFilter hmacFilter,
-                          CustomUserDetailsService userDetailsService) {
+    public SecurityConfig(JwtAuthenticationFilter jwtFilter, HmacSecurityFilter hmacFilter, CustomUserDetailsService userDetailsService, @org.springframework.beans.factory.annotation.Value("${stcsm.security.allowed-origins:http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173}") String allowedOrigins) {
         this.jwtFilter = jwtFilter;
         this.hmacFilter = hmacFilter;
         this.userDetailsService = userDetailsService;
+        this.allowedOrigins = Arrays.stream(allowedOrigins.split(",")).map(String::trim).toList();
     }
 
-    
+
     /**
      * Configures the password encoder.
      *
@@ -61,10 +63,10 @@ public class SecurityConfig {
      */
     @Bean
     public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
+        return new BCryptPasswordEncoder(12);
     }
 
-    
+
     /**
      * Configures the authentication provider using the custom user details service.
      *
@@ -77,7 +79,7 @@ public class SecurityConfig {
         return provider;
     }
 
-    
+
     /**
      * Exposes the AuthenticationManager bean.
      *
@@ -90,7 +92,7 @@ public class SecurityConfig {
         return config.getAuthenticationManager();
     }
 
-    
+
     /**
      * Configures Cross-Origin Resource Sharing (CORS).
      *
@@ -99,11 +101,7 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of(
-                "http://localhost:5173",
-                "http://localhost:5174",
-                "http://127.0.0.1:5173"
-        ));
+        config.setAllowedOrigins(allowedOrigins);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(true);
@@ -113,7 +111,7 @@ public class SecurityConfig {
         return source;
     }
 
-    
+
     /**
      * Configures the HTTP security filter chain.
      * Sets up stateless sessions, CORS, CSP headers, endpoint authorization, and filter order.
@@ -124,42 +122,24 @@ public class SecurityConfig {
      */
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-        http
-                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-                .csrf(AbstractHttpConfigurer::disable)
-                .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .headers(headers -> headers
-                        .contentSecurityPolicy(csp -> csp.policyDirectives(
-                                "default-src 'self'; " +
-                                "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
-                                "font-src 'self' https://fonts.gstatic.com; " +
-                                "img-src 'self' data:"
-                        ))
-                        .httpStrictTransportSecurity(hsts -> hsts
-                                .includeSubDomains(true)
-                                .maxAgeInSeconds(31536000))
-                )
-                .authenticationProvider(authenticationProvider())
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/auth/login").permitAll()
-                        .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                        .requestMatchers("/ws/**").permitAll()
+        http.cors(cors -> cors.configurationSource(corsConfigurationSource())).csrf(AbstractHttpConfigurer::disable).sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS)).headers(headers -> headers.contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'self'; " + "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " + "font-src 'self' https://fonts.gstatic.com; " + "img-src 'self' data:")).httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).maxAgeInSeconds(31536000)).contentTypeOptions(contentTypeOptions -> {
+                }).frameOptions(frameOptions -> frameOptions.deny()).referrerPolicy(referrerPolicy -> referrerPolicy.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN)).permissionsPolicyHeader(permissions -> permissions.policy("geolocation=(), microphone=(), camera=(), payment=(), usb=()"))).authenticationProvider(authenticationProvider()).authorizeHttpRequests(auth -> auth.requestMatchers("/auth/login", "/auth/logout").permitAll().requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll().requestMatchers("/ws/**").permitAll()
 
-                        .requestMatchers(
-                                "/cabinets", "/cabinets/**",
-                                "/employees", "/employees/**",
-                                "/tools", "/tools/**",
-                                "/shifts", "/shifts/**",
-                                "/loans", "/loans/**",
-                                "/allocations", "/allocations/**",
-                                "/audit-logs", "/audit-logs/**"
-                        ).hasAnyRole("TECHNICIAN", "SUPERVISOR", "ADMIN")
+                        .requestMatchers("/cabinets", "/cabinets/**", "/employees", "/employees/**", "/tools", "/tools/**", "/shifts", "/shifts/**", "/loans", "/loans/**", "/allocations", "/allocations/**", "/audit-logs", "/audit-logs/**").hasAnyRole("TECHNICIAN", "SUPERVISOR", "ADMIN")
 
-                        .anyRequest().hasRole("ADMIN")
-                )
-                
-                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
-                .addFilterAfter(hmacFilter, UsernamePasswordAuthenticationFilter.class);
+                        .anyRequest().hasRole("ADMIN"))
+
+                // Missing/invalid/expired credentials -> 401 (lets the SPA log out
+                // and re-authenticate on an expired token, instead of the previous
+                // catch-all 403). A request that IS authenticated but lacks the role
+                // is reported as 403 by the access-denied handler.
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint((request, response, authException) ->
+                                response.sendError(jakarta.servlet.http.HttpServletResponse.SC_UNAUTHORIZED))
+                        .accessDeniedHandler((request, response, accessDeniedException) ->
+                                response.sendError(jakarta.servlet.http.HttpServletResponse.SC_FORBIDDEN)))
+
+                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class).addFilterAfter(hmacFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }

@@ -76,11 +76,11 @@ export default function Dashboard({ tools, cabinets }) {
           </div>
           {tools.filter(t => t.currentStatus === "IN_USE").length === 0
             ? <p style={{fontSize:13,color:"#ccc",fontWeight:600}}>{t("dashboard.no_tools_in_use")}</p>
-            : tools.filter(t => t.currentStatus === "IN_USE").map(t => (
-              <div key={t.id} style={{padding:"10px 0",borderBottom:"1px solid #E8E8E8"}}>
-                <div style={{fontSize:13,fontWeight:700}}>{t.description}</div>
+            : tools.filter(t => t.currentStatus === "IN_USE").map(tool => (
+              <div key={tool.id} style={{padding:"10px 0",borderBottom:"1px solid #E8E8E8"}}>
+                <div style={{fontSize:13,fontWeight:700}}>{tool.description}</div>
                 <div style={{fontSize:12,color:"#aaa",marginTop:2,fontWeight:500}}>
-                  ID: {t.id} · {t("dashboard.last_updated")}{t.lastUpdated ? new Date(t.lastUpdated).toLocaleString(i18n.language === "pt" ? "pt-PT" : "en-US") : "—"}
+                  ID: {tool.id} · {t("dashboard.last_updated")}{tool.lastUpdated ? new Date(tool.lastUpdated).toLocaleString(i18n.language === "pt" ? "pt-PT" : "en-US") : "—"}
                 </div>
               </div>
             ))

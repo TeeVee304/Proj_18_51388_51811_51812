@@ -1,5 +1,6 @@
 package STCSM.toolmanager.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Data;
 import org.hibernate.annotations.SQLRestriction;
@@ -42,6 +43,7 @@ public class Employee {
     /**
      * Encrypted login password.
      */
+    @JsonIgnore
     @Column
     private String password;
 

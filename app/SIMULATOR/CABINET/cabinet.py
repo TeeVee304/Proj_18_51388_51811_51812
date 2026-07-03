@@ -10,6 +10,13 @@ import hmac
 import hashlib
 import uuid
 import base64
+from pathlib import Path
+
+try:
+    from dotenv import load_dotenv
+    load_dotenv(dotenv_path=Path(__file__).parent.parent / ".env")
+except ImportError:
+    pass
 
 try:
     from flask import Flask, request as flask_request, jsonify
@@ -31,13 +38,12 @@ def _load_hmac_secret() -> str:
         str: The HMAC secret key for signature generation.
 
     Raises:
-        RuntimeError: If the HMAC_SECRET environment variable is not set.
+        RuntimeError: If neither CABINET_HMAC_SECRET nor HMAC_SECRET is defined.
     """
-    secret = os.getenv("HMAC_SECRET", "4B6C9D2E1F3A5B7C9D0E2F4A6B8C0D1E3F5A7B9C1D3E5F7A9B1C3D5E7F9A1C3E")
+    secret = os.getenv("CABINET_HMAC_SECRET") or os.getenv("HMAC_SECRET")
     if not secret:
         raise RuntimeError(
-            "HMAC_SECRET environment variable is required. "
-            "Set it before starting the simulator."
+            "HMAC_SECRET not found. Define it in app/SIMULATOR/.env or as an environment variable."
         )
     return secret
 
@@ -239,7 +245,7 @@ class CabinetSimulator(tk.Tk):
             with open("local_queue.json", "w") as f:
                 json.dump(self.event_queue, f)
         except Exception as e:
-            self.after(0, lambda: self._log(f"Error saving queue: {e}", color="red"))
+            self.after(0, lambda err=e: self._log(f"Error saving queue: {err}", color="red"))
 
     def _push_to_queue(self, event_dict):
         """Pushes an event to the local queue and saves it.
@@ -533,7 +539,7 @@ class CabinetSimulator(tk.Tk):
         except Exception as e:
             tools = MOCK_CABINET_TOOLS.get(cid, [])
             self.after(0, lambda: self._update_tools_ui(cid, tools, False))
-            self.after(0, lambda: self._log(f"  /cabinets/{cid}/tools mock ({e})", color="orange"))
+            self.after(0, lambda err=e: self._log(f"  /cabinets/{cid}/tools mock ({err})", color="orange"))
 
     def _update_tools_ui(self, cid, tools, from_api):
         """Updates the tools inventory interface for the selected cabinet.
@@ -693,7 +699,7 @@ class CabinetSimulator(tk.Tk):
             hr = r.json()
         except Exception as e:
             hr = MOCK_EMPLOYEES
-            self.after(0, lambda: self._log(f"  RH mock ({e})", color="orange"))
+            self.after(0, lambda err=e: self._log(f"  RH mock ({err})", color="orange"))
 
         try:
             existing = {c["id"] for c in requests.get(API_COLLABORATORS, timeout=3, headers=self._hmac_get_headers()).json()}

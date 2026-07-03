@@ -238,7 +238,6 @@ function Login({onLoginSuccess}) {
         setLoading(true);
         try {
             const data = await login(username, password);
-            localStorage.setItem("stcsm_token", data.token);
             localStorage.setItem("stcsm_user", JSON.stringify({
                 username: data.username, role: data.role,
             }));

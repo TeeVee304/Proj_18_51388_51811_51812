@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Client } from "@stomp/stompjs";
 import SockJS from "sockjs-client/dist/sockjs.js";
-import { getCabinets, getTools, getEmployees } from "./api";
+import { getCabinets, getTools, getEmployees, logout } from "./api";
 import Dashboard from "./pages/Dashboard";
 import Closets   from "./pages/Closets";
 import Tools     from "./pages/Tools";
@@ -45,7 +45,7 @@ export default function App() {
   }, []);
 
   const handleLogout = useCallback(() => {
-    localStorage.removeItem("stcsm_token");
+    logout().catch(() => {});
     localStorage.removeItem("stcsm_user");
     setUser(null);
   }, []);
@@ -57,7 +57,7 @@ export default function App() {
   }, [handleLogout]);
 
   const reload = useCallback(async () => {
-    if (!localStorage.getItem("stcsm_token")) return;
+    if (!localStorage.getItem("stcsm_user")) return;
     try {
       const [t, c, u] = await Promise.all([getTools(), getCabinets(), getEmployees()]);
       setTools(t);
@@ -79,14 +79,16 @@ export default function App() {
 
   useEffect(() => {
     if (!user) return;
-    const token = localStorage.getItem("stcsm_token");
-    if (!token) return;
 
     const BASE = import.meta.env.VITE_API_URL || "http://localhost:8080";
 
     const client = new Client({
-      webSocketFactory: () => new SockJS(`${BASE}/ws`),
-      connectHeaders: { Authorization: `Bearer ${token}` },
+      webSocketFactory: () => new SockJS(`${BASE}/ws`, null, {
+        transportOptions: {
+          'xhr-streaming': { withCredentials: true },
+          'xhr-polling': { withCredentials: true },
+        },
+      }),
       reconnectDelay: 5000,
       onConnect: () => {
         client.subscribe('/topic/updates', (message) => {

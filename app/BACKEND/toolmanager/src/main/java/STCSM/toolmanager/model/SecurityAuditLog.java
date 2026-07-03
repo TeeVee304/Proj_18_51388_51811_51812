@@ -61,4 +61,10 @@ public class SecurityAuditLog {
      * IP address from which the action was initiated.
      */
     private String ipAddress;
+
+    @Column(length = 64)
+    private String previousHash;
+
+    @Column(length = 64)
+    private String entryHash;
 }

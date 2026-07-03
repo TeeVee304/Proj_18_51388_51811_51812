@@ -14,6 +14,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -33,6 +34,31 @@ public class EmployeeService {
     private final JsonPayloadSerializer jsonPayloadSerializer;
     private final PasswordEncoder passwordEncoder;
     private final org.springframework.messaging.simp.SimpMessagingTemplate messagingTemplate;
+
+    private static final String PASSWORD_CHARS =
+            "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%^&*";
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+
+    private String generateTemporaryPassword() {
+        StringBuilder sb = new StringBuilder(20);
+        for (int i = 0; i < 20; i++) {
+            sb.append(PASSWORD_CHARS.charAt(SECURE_RANDOM.nextInt(PASSWORD_CHARS.length())));
+        }
+        return sb.toString();
+    }
+
+    public record EmployeeCreationResult(Employee employee, String temporaryPassword) {}
+
+    private void validatePasswordPolicy(String password) {
+        if (password.length() < 12) {
+            throw new IllegalArgumentException("Password must be at least 12 characters long.");
+        }
+        boolean hasLetter = password.chars().anyMatch(Character::isLetter);
+        boolean hasDigit = password.chars().anyMatch(Character::isDigit);
+        if (!hasLetter || !hasDigit) {
+            throw new IllegalArgumentException("Password must contain at least one letter and one digit.");
+        }
+    }
 
     /**
      * Retrieves all employees.
@@ -73,13 +99,12 @@ public class EmployeeService {
      * @throws IllegalStateException if the generated username is already taken
      */
     @Transactional
-    public Employee create(CreateEmployeeRequest req) {
+    public EmployeeCreationResult create(CreateEmployeeRequest req) {
         Employee employee = new Employee();
         employee.setId(req.id());
         employee.setFirstName(req.firstName());
         employee.setLastName(req.lastName());
-        
-        // Generate a standard TAP email based on first and last name
+
         String generatedUsername = req.firstName().trim().toLowerCase() + "." + req.lastName().trim().toLowerCase() + "@tap.pt";
         if (employeeRepository.existsByUsername(generatedUsername)) {
             throw new IllegalStateException(
@@ -88,8 +113,9 @@ public class EmployeeService {
             );
         }
         employee.setUsername(generatedUsername);
-        employee.setPassword(passwordEncoder.encode("password123"));
-        
+        String temporaryPassword = generateTemporaryPassword();
+        employee.setPassword(passwordEncoder.encode(temporaryPassword));
+
         employee.setRole(req.role());
         employee.setSuspended(req.suspended());
 
@@ -99,7 +125,7 @@ public class EmployeeService {
                 jsonPayloadSerializer.serialize(saved), "system"
         ));
         messagingTemplate.convertAndSend("/topic/updates", "EMPLOYEE_CREATED");
-        return saved;
+        return new EmployeeCreationResult(saved, temporaryPassword);
     }
 
     /**
@@ -120,6 +146,7 @@ public class EmployeeService {
         employee.setLastName(req.lastName());
         employee.setUsername(req.username());
         if (req.password() != null && !req.password().isBlank()) {
+            validatePasswordPolicy(req.password());
             employee.setPassword(passwordEncoder.encode(req.password()));
         }
         employee.setRole(req.role());

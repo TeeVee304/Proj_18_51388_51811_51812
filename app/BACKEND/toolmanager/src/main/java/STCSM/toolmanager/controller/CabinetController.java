@@ -91,9 +91,11 @@ public class CabinetController {
      */
     @PostMapping
     @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN')")
-    public ResponseEntity<CabinetDTO> create(@Valid @RequestBody CreateCabinetRequest cabinetReq) { 
+    public ResponseEntity<CabinetDTO> create(@Valid @RequestBody CreateCabinetRequest cabinetReq) {
         Cabinet cabinet = cabinetService.create(cabinetReq);
-        return ResponseEntity.status(HttpStatus.CREATED).body(CabinetDTO.from(cabinet));
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .header("X-Cabinet-Hmac-Secret", cabinet.getHmacSecret())
+                .body(CabinetDTO.from(cabinet));
     }
 
     

@@ -1,9 +1,13 @@
 package STCSM.toolmanager.controller;
 
+import STCSM.toolmanager.security.AuditService;
 import STCSM.toolmanager.security.JwtService;
+import STCSM.toolmanager.security.TokenRevocationService;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -31,10 +35,18 @@ public class AuthController {
 
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
-    
-    
+    private final AuditService auditService;
+    private final TokenRevocationService tokenRevocationService;
+    private final boolean cookieSecure;
+    private final String cookieSameSite;
+
+
     private final Cache<String, Bucket> buckets = Caffeine.newBuilder()
             .expireAfterAccess(10, TimeUnit.MINUTES)
+            .build();
+
+    private final Cache<String, Bucket> usernameBuckets = Caffeine.newBuilder()
+            .expireAfterAccess(15, TimeUnit.MINUTES)
             .build();
 
     /**
@@ -42,10 +54,28 @@ public class AuthController {
      *
      * @param jwtService service for generating JSON Web Tokens
      * @param authenticationManager manager handling authentication
+     * @param auditService service for logging security events
      */
-    public AuthController(JwtService jwtService, AuthenticationManager authenticationManager) {
+    public AuthController(JwtService jwtService, AuthenticationManager authenticationManager, AuditService auditService,
+                          TokenRevocationService tokenRevocationService,
+                          @org.springframework.beans.factory.annotation.Value("${stcsm.security.cookie-secure:true}") boolean cookieSecure,
+                          @org.springframework.beans.factory.annotation.Value("${stcsm.security.cookie-same-site:Lax}") String cookieSameSite) {
         this.jwtService = jwtService;
         this.authenticationManager = authenticationManager;
+        this.auditService = auditService;
+        this.tokenRevocationService = tokenRevocationService;
+        this.cookieSecure = cookieSecure;
+        this.cookieSameSite = cookieSameSite;
+    }
+
+    private ResponseCookie buildJwtCookie(String value, Duration maxAge) {
+        return ResponseCookie.from("stcsm_jwt", value)
+                .httpOnly(true)
+                .secure(cookieSecure)
+                .sameSite(cookieSameSite)
+                .path("/")
+                .maxAge(maxAge)
+                .build();
     }
 
     /**
@@ -59,6 +89,15 @@ public class AuthController {
                 .addLimit(Bandwidth.builder()
                         .capacity(5)
                         .refillIntervally(5, Duration.ofMinutes(1))
+                        .build())
+                .build());
+    }
+
+    private Bucket getUsernameBucket(String username) {
+        return usernameBuckets.get(username, key -> Bucket.builder()
+                .addLimit(Bandwidth.builder()
+                        .capacity(10)
+                        .refillIntervally(10, Duration.ofMinutes(15))
                         .build())
                 .build());
     }
@@ -80,29 +119,71 @@ public class AuthController {
             return ResponseEntity.status(429).body(Map.of("error", "Too many login attempts. Try again later."));
         }
 
+        String username = request.getUsername();
+        Bucket usernameBucket = getUsernameBucket(username);
+        if (usernameBucket.getAvailableTokens() <= 0) {
+            auditService.log(username, "LOGIN", "AUTH", "FAILURE", "Account temporarily throttled after repeated failed attempts", httpRequest);
+            return ResponseEntity.status(429).body(Map.of("error", "Too many failed attempts for this account. Try again later."));
+        }
+
         try {
             Authentication authentication = authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword())
+                    new UsernamePasswordAuthenticationToken(username, request.getPassword())
             );
 
             UserDetails user = (UserDetails) authentication.getPrincipal();
             String token = jwtService.generateToken(user.getUsername());
             String role = user.getAuthorities().iterator().next().getAuthority().replace("ROLE_", "");
 
-            return ResponseEntity.ok(Map.of(
-                    "token", token,
-                    "username", user.getUsername(),
-                    "role", role
-            ));
+            ResponseCookie cookie = buildJwtCookie(token, Duration.ofHours(8));
+
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                    .body(Map.of(
+                            "username", user.getUsername(),
+                            "role", role
+                    ));
 
         } catch (BadCredentialsException e) {
+            usernameBucket.tryConsume(1);
+            auditService.log(username, "LOGIN", "AUTH", "FAILURE", "Invalid credentials", httpRequest);
             return ResponseEntity.status(401).body(Map.of("error", "Invalid credentials"));
         } catch (Exception e) {
-            return ResponseEntity.status(401).body(Map.of("error", e.getMessage()));
+            usernameBucket.tryConsume(1);
+            auditService.log(username, "LOGIN", "AUTH", "FAILURE", e.getMessage(), httpRequest);
+            return ResponseEntity.status(401).body(Map.of("error", "Invalid credentials"));
         }
     }
 
-    
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(HttpServletRequest httpRequest) {
+        String token = extractToken(httpRequest);
+        if (token != null) {
+            tokenRevocationService.revoke(token);
+        }
+        ResponseCookie cookie = buildJwtCookie("", Duration.ZERO);
+
+        return ResponseEntity.noContent()
+                .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                .build();
+    }
+
+    private String extractToken(HttpServletRequest request) {
+        String authHeader = request.getHeader("Authorization");
+        if (authHeader != null && authHeader.startsWith("Bearer ")) {
+            return authHeader.substring(7);
+        }
+        if (request.getCookies() != null) {
+            for (jakarta.servlet.http.Cookie cookie : request.getCookies()) {
+                if ("stcsm_jwt".equals(cookie.getName())) {
+                    return cookie.getValue();
+                }
+            }
+        }
+        return null;
+    }
+
+
     /**
      * DTO containing user credentials for login.
      */

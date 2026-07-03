@@ -8,6 +8,7 @@ import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.messaging.support.ChannelInterceptor;
 import org.springframework.messaging.support.MessageHeaderAccessor;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
@@ -19,16 +20,18 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
 
     private final JwtService jwtService;
     private final CustomUserDetailsService userDetailsService;
+    private final TokenRevocationService tokenRevocationService;
 
     /**
      * Constructs the WebSocketAuthInterceptor.
      *
-     * @param jwtService the service for JWT validation
+     * @param jwtService         the service for JWT validation
      * @param userDetailsService the service to load user details
      */
-    public WebSocketAuthInterceptor(JwtService jwtService, CustomUserDetailsService userDetailsService) {
+    public WebSocketAuthInterceptor(JwtService jwtService, CustomUserDetailsService userDetailsService, TokenRevocationService tokenRevocationService) {
         this.jwtService = jwtService;
         this.userDetailsService = userDetailsService;
+        this.tokenRevocationService = tokenRevocationService;
     }
 
     /**
@@ -52,15 +55,24 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
                 String token = authHeader.substring(7);
                 try {
                     String username = jwtService.extractUsername(token);
-                    UserDetails userDetails = userDetailsService.loadUserByUsername(username);
-                    if (jwtService.isTokenValid(token, userDetails.getUsername())) {
-                        accessor.setUser(new UsernamePasswordAuthenticationToken(
-                                userDetails, null, userDetails.getAuthorities()
-                        ));
-                        return message;
+                    if (!tokenRevocationService.isRevoked(jwtService.extractJti(token))) {
+                        UserDetails userDetails = userDetailsService.loadUserByUsername(username);
+                        if (jwtService.isTokenValid(token, userDetails.getUsername())) {
+                            accessor.setUser(new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities()));
+                            return message;
+                        }
                     }
-                } catch (Exception ignored) {}
+                } catch (Exception ignored) {
+
+                }
             }
+
+            Object sessionAuth = accessor.getSessionAttributes() != null ? accessor.getSessionAttributes().get("authentication") : null;
+            if (sessionAuth instanceof Authentication authentication) {
+                accessor.setUser(authentication);
+                return message;
+            }
+
             throw new MessageDeliveryException(message, "Unauthorized: valid JWT required to connect");
         }
 

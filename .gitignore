@@ -1,7 +1,49 @@
 Task.md
 
-# IDE metadata
-.idea/
+# Compilação e Artefactos
+target/
+*.class
+*.jar
+*.war
+*.ear
+*.tar.gz
+node_modules/
+dist/
+build/
 
-# Fila local do simulator (store-and-forward) — estado de runtime
+# IDEs e Editores
+.idea/
+*.iws
+*.iml
+*.ipr
+.vscode/
+.classpath
+.project
+.settings/
+.springBeans
+.sts4-cache
+.factorypath
+.apt_generated
+/nbproject/private/
+/nbbuild/
+/nbdist/
+/.nb-gradle/
+
+# Logs e Ficheiros de Sistema
+*.log
+.DS_Store
+Thumbs.db
+
+# Configurações de Ambiente Locais (Segredos)
+.env
+app/BACKEND/toolmanager/env.properties
+env.properties
+integrity-keys.properties
+app/BACKEND/toolmanager/integrity-keys.properties
+
+# Estado de Runtime (Simuladores)
 app/SIMULATOR/CABINET/local_queue.json
+
+# WORM audit anchor log (append-only tamper-evidence export)
+worm-audit-log.jsonl
+app/BACKEND/toolmanager/worm-audit-log.jsonl

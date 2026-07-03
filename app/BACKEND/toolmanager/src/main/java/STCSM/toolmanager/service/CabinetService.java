@@ -25,6 +25,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -49,6 +50,17 @@ public class CabinetService {
     private final AuditService auditService;
     private final JsonPayloadSerializer jsonPayloadSerializer;
     private final org.springframework.messaging.simp.SimpMessagingTemplate messagingTemplate;
+
+    private static final String HEX_CHARS = "0123456789ABCDEF";
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+
+    private String generateHmacSecret() {
+        StringBuilder sb = new StringBuilder(64);
+        for (int i = 0; i < 64; i++) {
+            sb.append(HEX_CHARS.charAt(SECURE_RANDOM.nextInt(HEX_CHARS.length())));
+        }
+        return sb.toString();
+    }
 
     /**
      * Retrieves all cabinets.
@@ -96,6 +108,8 @@ public class CabinetService {
         cabinet.setCapacity(req.capacity());
         cabinet.setIpAddress(req.ipAddress());
         cabinet.setNetworkStatus(Cabinet.NetworkStatus.OFFLINE);
+        cabinet.setHmacSecret(req.hmacSecret() != null && !req.hmacSecret().isBlank()
+                ? req.hmacSecret() : generateHmacSecret());
 
         Cabinet saved = cabinetRepository.save(cabinet);
         outboxService.append(new AdminActionEvent(
@@ -123,6 +137,9 @@ public class CabinetService {
         cabinet.setMacAddress(req.macAddress());
         cabinet.setCapacity(req.capacity());
         cabinet.setIpAddress(req.ipAddress());
+        if (req.hmacSecret() != null && !req.hmacSecret().isBlank()) {
+            cabinet.setHmacSecret(req.hmacSecret());
+        }
 
         Cabinet saved = cabinetRepository.save(cabinet);
         outboxService.append(new AdminActionEvent(

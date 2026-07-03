@@ -3,7 +3,6 @@ package STCSM.toolmanager.controller;
 import STCSM.toolmanager.dto.EmployeeDTO;
 import STCSM.toolmanager.dto.CreateEmployeeRequest;
 import STCSM.toolmanager.dto.UpdateEmployeeRequest;
-import STCSM.toolmanager.model.Employee;
 import STCSM.toolmanager.service.EmployeeService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -33,7 +32,7 @@ public class EmployeeController {
         this.employeeService = employeeService;
     }
 
-    
+
     /**
      * Retrieves all employees.
      *
@@ -45,7 +44,7 @@ public class EmployeeController {
         return employeeService.getAll().stream().map(EmployeeDTO::from).toList();
     }
 
-    
+
     /**
      * Retrieves a specific employee by ID.
      *
@@ -58,7 +57,7 @@ public class EmployeeController {
         return ResponseEntity.ok(EmployeeDTO.from(employeeService.getById(id)));
     }
 
-    
+
     /**
      * Creates a new employee.
      *
@@ -67,15 +66,15 @@ public class EmployeeController {
      */
     @PostMapping
     public ResponseEntity<EmployeeDTO> create(@Valid @RequestBody CreateEmployeeRequest employeeReq) {
-        Employee employee = employeeService.create(employeeReq);
-        return ResponseEntity.status(HttpStatus.CREATED).body(EmployeeDTO.from(employee));
+        EmployeeService.EmployeeCreationResult result = employeeService.create(employeeReq);
+        return ResponseEntity.status(HttpStatus.CREATED).header("X-Temporary-Password", result.temporaryPassword()).body(EmployeeDTO.from(result.employee()));
     }
 
-    
+
     /**
      * Updates an existing employee.
      *
-     * @param id employee identifier
+     * @param id         employee identifier
      * @param updatedReq update payload
      * @return the updated employee data
      */
@@ -84,7 +83,7 @@ public class EmployeeController {
         return ResponseEntity.ok(EmployeeDTO.from(employeeService.update(id, updatedReq)));
     }
 
-    
+
     /**
      * Deletes an employee by ID.
      *
@@ -97,7 +96,7 @@ public class EmployeeController {
         return ResponseEntity.noContent().build();
     }
 
-    
+
     /**
      * Validates if an employee can exit the premises.
      * Checks if all loaned tools are properly returned.
