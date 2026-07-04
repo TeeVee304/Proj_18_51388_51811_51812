@@ -185,7 +185,13 @@
     "modal_first_name_field": "Primeiro Nome",
     "modal_last_name_field": "Apelido",
     "modal_role_field": "Função",
-    "modal_add_btn": "Adicionar Empregado"
+    "modal_add_btn": "Adicionar Empregado",
+    "temp_title": "Credenciais Temporárias",
+    "temp_desc": "Entregue estas credenciais ao novo empregado. Por segurança, esta password só é mostrada uma vez e o empregado será obrigado a defini-la de novo no primeiro acesso.",
+    "temp_username": "Utilizador",
+    "temp_password": "Password Temporária",
+    "temp_copy": "Copiar Password",
+    "temp_close": "Fechar"
   },
   "alerts": {
     "title": "Alertas do Sistema",
@@ -259,6 +265,26 @@
     "authenticating": "A autenticar…",
     "login_btn": "Entrar no Sistema",
     "restricted_area": "Acesso Autorizado"
+  },
+  "changePassword": {
+    "security_chip": "Segurança da Conta",
+    "hero_line1": "Proteja a",
+    "hero_line2": "Sua Conta",
+    "hero_desc": "Está a usar uma password temporária. Defina uma password pessoal para ativar totalmente o seu acesso ao sistema.",
+    "label": "Primeiro Acesso",
+    "title": "Alterar Palavra-passe",
+    "intro": "Bem-vindo, {{username}}. Antes de continuar, tem de substituir a password temporária por uma à sua escolha.",
+    "current_field": "Palavra-passe Atual (Temporária)",
+    "new_field": "Nova Palavra-passe",
+    "confirm_field": "Confirmar Nova Palavra-passe",
+    "policy": "Mínimo 12 caracteres, com pelo menos uma letra e um número.",
+    "fill_fields": "Preencha todos os campos.",
+    "mismatch": "A nova palavra-passe e a confirmação não coincidem.",
+    "same_as_current": "A nova palavra-passe tem de ser diferente da atual.",
+    "saving": "A guardar…",
+    "submit_btn": "Definir Palavra-passe",
+    "error": "Não foi possível alterar a palavra-passe.",
+    "logout_link": "Não é você? Terminar sessão"
   },
   "topnav": {
     "api_verifying": "A verificar...",

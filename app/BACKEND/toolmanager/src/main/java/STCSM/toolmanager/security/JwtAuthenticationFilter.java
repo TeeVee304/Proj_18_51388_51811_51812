@@ -81,6 +81,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     && !tokenRevocationService.isRevoked(jwtService.extractJti(jwt))) {
                 UserDetails userDetails = userDetailsService.loadUserByUsername(username);
                 if (jwtService.isTokenValid(jwt, userDetails.getUsername())) {
+                    // A token minted for an account with a temporary password may only
+                    // reach the self-service password-change endpoint. Everything else
+                    // is blocked until the password is rotated (which mints a clean token).
+                    Boolean pwdReset = jwtService.extractClaim(jwt, c -> c.get("pwd_reset", Boolean.class));
+                    if (Boolean.TRUE.equals(pwdReset)
+                            && !"/account/change-password".equals(request.getRequestURI())) {
+                        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                        response.setContentType("application/json");
+                        response.getWriter().write(
+                                "{\"error\":\"PASSWORD_CHANGE_REQUIRED\","
+                                + "\"message\":\"You must change your temporary password before continuing.\"}");
+                        return;
+                    }
                     UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
                             userDetails, null, userDetails.getAuthorities()
                     );

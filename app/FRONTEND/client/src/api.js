@@ -44,6 +44,13 @@ export const login = (username, password) =>
 
 export const logout = () => api("/auth/logout", { method: "POST" });
 
+// Self-service password change for the authenticated employee (first-login rotation).
+export const changePassword = (currentPassword, newPassword) =>
+  api("/account/change-password", {
+    method: "POST",
+    body: JSON.stringify({ currentPassword, newPassword }),
+  });
+
 // ── Cabinets ──────────────────────────────────────────────────────────────────
 export const getCabinets        = ()           => api("/cabinets");
 export const getCabinet         = (id)         => api(`/cabinets/${id}`);
@@ -74,6 +81,8 @@ export const deallocateTool     = (toolId, cabinetId) =>
 // ── Employees ─────────────────────────────────────────────────────────────────
 export const getEmployees       = ()           => api("/employees");
 export const getEmployee        = (id)         => api(`/employees/${id}`);
+// Returns { employee, temporaryPassword } — the one-time password the admin must
+// hand to the new employee (they are forced to change it on first login).
 export const createEmployee     = (body)       => api("/employees", { method:"POST", body:JSON.stringify(body) });
 export const updateEmployee     = (id, body)   => api(`/employees/${id}`, { method:"PUT", body:JSON.stringify(body) });
 export const deleteEmployee     = (id)         => api(`/employees/${id}`, { method:"DELETE" });

@@ -185,7 +185,13 @@
     "modal_first_name_field": "First Name",
     "modal_last_name_field": "Last Name",
     "modal_role_field": "Role",
-    "modal_add_btn": "Add Employee"
+    "modal_add_btn": "Add Employee",
+    "temp_title": "Temporary Credentials",
+    "temp_desc": "Hand these credentials to the new employee. For security, this password is shown only once and the employee will be required to set a new one on first login.",
+    "temp_username": "Username",
+    "temp_password": "Temporary Password",
+    "temp_copy": "Copy Password",
+    "temp_close": "Close"
   },
   "alerts": {
     "title": "System Alerts",
@@ -259,6 +265,26 @@
     "authenticating": "Authenticating...",
     "login_btn": "Log In",
     "restricted_area": "Authorized Access"
+  },
+  "changePassword": {
+    "security_chip": "Account Security",
+    "hero_line1": "Secure Your",
+    "hero_line2": "Account",
+    "hero_desc": "You are using a temporary password. Set a personal password to fully activate your access to the system.",
+    "label": "First Login",
+    "title": "Change Password",
+    "intro": "Welcome, {{username}}. Before continuing, you must replace the temporary password with one of your choice.",
+    "current_field": "Current Password (Temporary)",
+    "new_field": "New Password",
+    "confirm_field": "Confirm New Password",
+    "policy": "At least 12 characters, including one letter and one number.",
+    "fill_fields": "Please fill in all fields.",
+    "mismatch": "The new password and confirmation do not match.",
+    "same_as_current": "The new password must be different from the current one.",
+    "saving": "Saving…",
+    "submit_btn": "Set Password",
+    "error": "Could not change the password.",
+    "logout_link": "Not you? Log out"
   },
   "topnav": {
     "api_verifying": "Verifying...",

@@ -72,6 +72,9 @@ public class DataInitializer implements ApplicationRunner {
         }
         admin.setRole(Employee.Role.ADMIN);
         admin.setSuspended(false);
+        // The bootstrap admin uses the documented default password on purpose;
+        // never force it through the first-login password change.
+        admin.setMustChangePassword(false);
         repository.save(admin);
         log.info("Default admin credentials configured successfully.");
 
