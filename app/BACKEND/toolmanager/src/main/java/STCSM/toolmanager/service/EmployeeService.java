@@ -34,6 +34,7 @@ public class EmployeeService {
     private final JsonPayloadSerializer jsonPayloadSerializer;
     private final PasswordEncoder passwordEncoder;
     private final org.springframework.messaging.simp.SimpMessagingTemplate messagingTemplate;
+    private final STCSM.toolmanager.security.PasswordBreachService passwordBreachService;
 
     private static final String PASSWORD_CHARS =
             "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%^&*";
@@ -57,6 +58,11 @@ public class EmployeeService {
         boolean hasDigit = password.chars().anyMatch(Character::isDigit);
         if (!hasLetter || !hasDigit) {
             throw new IllegalArgumentException("Password must contain at least one letter and one digit.");
+        }
+        // NIST SP 800-63B §5.1.1.2: reject passwords known from breach corpuses.
+        if (passwordBreachService.isBreached(password)) {
+            throw new IllegalArgumentException(
+                    "This password has appeared in a known data breach. Please choose a different one.");
         }
     }
 

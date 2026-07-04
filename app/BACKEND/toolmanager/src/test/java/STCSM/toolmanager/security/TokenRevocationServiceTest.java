@@ -33,7 +33,7 @@ class TokenRevocationServiceTest {
     @BeforeEach
     void setUp() {
         store.clear();
-        jwtService = new JwtService(SECRET);
+        jwtService = new JwtService(SECRET, "");
         revocationService = new TokenRevocationService(repository, jwtService);
 
         lenient().when(repository.save(any(RevokedToken.class))).thenAnswer(invocation -> {

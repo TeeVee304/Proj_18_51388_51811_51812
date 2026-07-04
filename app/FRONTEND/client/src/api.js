@@ -4,6 +4,9 @@ const BASE = import.meta.env.VITE_API_URL || "http://localhost:8080";
 async function api(path, options = {}) {
   const headers = {
     "Content-Type": "application/json",
+    // CSRF defence: a custom header cannot be set by a cross-site forged request
+    // without a CORS pre-flight, which our CORS policy rejects (see CsrfHeaderFilter).
+    "X-STC-CSRF": "1",
   };
 
   const res = await fetch(`${BASE}${path}`, {
