@@ -18,6 +18,9 @@ public class DataInitializer implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DataInitializer.class);
 
+    /** Default password for the bootstrapped admin and seeded accounts. */
+    private static final String DEFAULT_PASSWORD = "password123";
+
     private final EmployeeRepository repository;
     private final PasswordEncoder passwordEncoder;
 
@@ -55,19 +58,28 @@ public class DataInitializer implements ApplicationRunner {
         );
 
         admin.setUsername("carlos.melo@tap.pt");
-        if (admin.getPassword() == null || admin.getPassword().isBlank()) {
-            admin.setPassword(passwordEncoder.encode("password123"));
+        // Ensure the documented admin credentials always work. Reset the password
+        // when it is missing, blank, or does not verify against the default. This
+        // self-heals a persistent database that still holds a legacy admin row
+        // (older seeds inserted A001 with username "admin" and a different hash):
+        // the account gets renamed here, but without this check its stale password
+        // would survive and lock the admin out permanently.
+        String stored = admin.getPassword();
+        if (stored == null || stored.isBlank()
+                || !passwordEncoder.matches(DEFAULT_PASSWORD, stored)) {
+            admin.setPassword(passwordEncoder.encode(DEFAULT_PASSWORD));
+            log.info("Admin password normalized to the documented default.");
         }
         admin.setRole(Employee.Role.ADMIN);
         admin.setSuspended(false);
         repository.save(admin);
         log.info("Default admin credentials configured successfully.");
 
-        
+
         repository.findAll().stream()
             .filter(e -> e.getPassword() == null || e.getPassword().isEmpty())
             .forEach(e -> {
-                e.setPassword(passwordEncoder.encode("password123"));
+                e.setPassword(passwordEncoder.encode(DEFAULT_PASSWORD));
                 repository.save(e);
             });
     }

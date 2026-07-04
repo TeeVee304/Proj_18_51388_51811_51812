@@ -179,6 +179,7 @@ class CabinetSimulator(tk.Tk):
         self.current_tools    = []
         self.is_locked        = False
         self._tool_check_vars = {}
+        self._api_ok          = False
 
         self.event_queue = self._load_queue()
         self._build_ui()
@@ -261,6 +262,22 @@ class CabinetSimulator(tk.Tk):
         """Starts backend communication threads."""
         threading.Thread(target=self._heartbeat_loop, daemon=True).start()
         threading.Thread(target=self._sync_loop, daemon=True).start()
+        threading.Thread(target=self._reload_loop, daemon=True).start()
+
+    def _reload_loop(self):
+        """Recovers from mock mode automatically.
+
+        The simulator loads data once at startup, but the backend (Spring Boot)
+        can take tens of seconds to boot. When the first load happens before the
+        API is up, the UI falls back to mock data and — previously — stayed there
+        until the user pressed Reload manually. This loop keeps retrying while
+        the app is in mock mode, so it switches to live data as soon as the
+        backend answers, then goes quiet.
+        """
+        while True:
+            time.sleep(8)
+            if not self._api_ok:
+                self.after(0, self._load_data_from_api)
 
     def _heartbeat_loop(self):
         """Sends periodic heartbeat signals to the backend server."""
@@ -655,6 +672,7 @@ class CabinetSimulator(tk.Tk):
             self._log(f"  /cabinets mock ({e})", color="orange")
             all_ok = False
 
+        self._api_ok = all_ok
         self.after(0, self._refresh_combos)
         self.after(0, lambda: self._set_status(all_ok))
 

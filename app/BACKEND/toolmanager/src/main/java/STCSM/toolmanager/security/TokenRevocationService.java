@@ -32,6 +32,8 @@ public class TokenRevocationService {
             }
             Instant expiresAt = jwtService.extractExpirationInstant(token);
             repository.save(new RevokedToken(jti, expiresAt));
+        } catch (io.jsonwebtoken.security.SignatureException | io.jsonwebtoken.ExpiredJwtException e) {
+            log.debug("Token revocation skipped (expired or invalid signature).");
         } catch (Exception e) {
             log.warn("Token revocation skipped: {}", e.getMessage());
         }

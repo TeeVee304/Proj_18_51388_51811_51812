@@ -4,7 +4,7 @@ import { GREEN, ini, Modal, Field, inputStyle, btnGreen } from "../Shared";
 import { createEmployee, deleteEmployee } from "../api";
 import { can } from "../roles";
 
-export default function Users({ users, tools, reload, user }) {
+export default function Users({ users, reload, user }) {
   const { t } = useTranslation();
   const [modal,   setModal]   = useState(false);
   const [loading, setLoading] = useState({});

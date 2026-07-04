@@ -18,7 +18,18 @@ async function api(path, options = {}) {
 
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(`HTTP ${res.status}: ${text}`);
+    // Surface the server's human-readable message (e.g. "Invalid credentials")
+    // instead of the raw "HTTP 401: {json}" payload.
+    let message = text;
+    try {
+      const parsed = JSON.parse(text);
+      message = parsed.error || parsed.message || text;
+    } catch {
+      /* body was not JSON — keep the raw text */
+    }
+    const err = new Error(message || `HTTP ${res.status}`);
+    err.status = res.status;
+    throw err;
   }
   if (res.status === 204) return null;
   return res.json();
@@ -38,8 +49,11 @@ export const updateCabinet      = (id, body)   => api(`/cabinets/${id}`, { metho
 export const deleteCabinet      = (id)         => api(`/cabinets/${id}`, { method:"DELETE" });
 export const lockCabinet        = (id)         => api(`/cabinets/${id}/lock`, { method:"PUT" });
 export const unlockCabinet      = (id)         => api(`/cabinets/${id}/unlock`, { method:"PUT" });
+export const suspendCabinet     = (id)         => api(`/cabinets/${id}/suspend`, { method:"PUT" });
+export const resumeCabinet      = (id)         => api(`/cabinets/${id}/resume`, { method:"PUT" });
 export const getCabinetTools    = (id)         => api(`/cabinets/${id}/tools`);
 export const clearanceReport    = (id)         => api(`/cabinets/${id}/clearance-report`);
+export const facilityClearance  = ()           => api(`/cabinets/clearance-report`);
 
 // ── Tools ─────────────────────────────────────────────────────────────────────
 export const getTools           = ()           => api("/tools");

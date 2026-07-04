@@ -9,12 +9,13 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 
 /**
@@ -63,20 +64,6 @@ public class GlobalExceptionHandler {
 
 
     /**
-     * Handles bean-validation failures on request bodies, returning a 400 with the
-     * offending fields instead of leaking a generic 500.
-     *
-     * @param ex the caught validation exception
-     * @return HTTP 400 response with per-field messages
-     */
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Map<String, String>> handleValidation(MethodArgumentNotValidException ex) {
-        String message = ex.getBindingResult().getFieldErrors().stream().map(fe -> fe.getField() + ": " + fe.getDefaultMessage()).collect(Collectors.joining("; "));
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", message.isBlank() ? "Validation failed" : message));
-    }
-
-
-    /**
      * Handles illegal-argument errors (e.g. failed business validation) as 400.
      *
      * @param ex the caught IllegalArgumentException
@@ -100,6 +87,25 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<Map<String, String>> handleAccessDenied(AccessDeniedException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", "Access denied"));
+    }
+
+
+    /**
+     * Handles bean-validation failures (a {@code @Valid} request body that
+     * fails its constraints, e.g. {@code @NotBlank}/{@code @Min}).
+     * Without this handler the exception falls through to {@link #handleGeneral},
+     * which reports a misleading 500 instead of a 400 with the actual field errors.
+     *
+     * @param ex the caught MethodArgumentNotValidException
+     * @return HTTP 400 response with a map of field name to error message
+     */
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<Map<String, String>> handleValidation(MethodArgumentNotValidException ex) {
+        Map<String, String> errors = new LinkedHashMap<>();
+        for (FieldError fieldError : ex.getBindingResult().getFieldErrors()) {
+            errors.put(fieldError.getField(), fieldError.getDefaultMessage());
+        }
+        return ResponseEntity.badRequest().body(errors);
     }
 
 

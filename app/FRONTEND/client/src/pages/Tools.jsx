@@ -17,12 +17,11 @@ export default function Tools({ tools, cabinets, reload, user }) {
     if (!form.id.trim() || !form.description.trim())
       return alert(t("tools.fill_required"));
     try {
-      // 1. Criar ferramenta
+      // 1. Criar ferramenta (o backend define sempre o estado inicial como
+      // IN_CABINET — não é um campo que o cliente controle)
       await createTool({
         id: form.id.trim().toUpperCase(),
         description: form.description.trim(),
-        currentStatus: "IN_CABINET",
-        lastUpdated: new Date().toISOString(),
       });
       // 2. Alocar ao armário selecionado (se existir algum)
       if (form.cabinetId) {

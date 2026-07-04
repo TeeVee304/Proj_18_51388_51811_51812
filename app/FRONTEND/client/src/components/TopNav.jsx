@@ -10,6 +10,7 @@ const NAV_ITEMS = [
   { id:"tools",   requires:"view:tools"   },
   { id:"users",   requires:"view:users"   },
   { id:"alerts",  requires:"view:alerts"  },
+  { id:"clearance", requires:"view:clearance" },
   { id:"history", requires:"view:history" },
 ];
 
@@ -41,7 +42,7 @@ export default function TopNav({ tab, go, user, reload, handleLogout, apiOnline 
         {/* Nav */}
         <nav style={{display:"flex",alignItems:"center",gap:2}}>
           {NAV_ITEMS.filter(n => !n.requires || can(user, n.requires)).map(n => (
-            <button key={n.id} className="topnav-btn" onClick={() => go(n.id)} style={{
+            <button key={n.id} className={`topnav-btn${tab === n.id ? " active" : ""}`} onClick={() => go(n.id)} style={{
               background: tab === n.id ? GREEN : "none",
               color:      tab === n.id ? "white" : "#4A4A4A",
               border:"none",cursor:"pointer",padding:"7px 15px",borderRadius:999,

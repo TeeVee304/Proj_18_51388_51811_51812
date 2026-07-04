@@ -78,6 +78,23 @@ public class Cabinet {
 
 
     /**
+     * Indicates whether the cabinet is currently suspended (bypass mode).
+     * A suspended cabinet is intentionally taken out of normal monitoring
+     * (see UC05): heartbeat-based offline detection and offline alerts are
+     * silenced for it until a supervisor/admin resumes it.
+     */
+    @Column(name = "suspended", nullable = false)
+    private boolean suspended = false;
+
+
+    /**
+     * Timestamp of when the cabinet was placed into bypass/suspension.
+     */
+    @Column(name = "suspended_at")
+    private LocalDateTime suspendedAt;
+
+
+    /**
      * Timestamp of the last received heartbeat signal.
      */
     @Column
