@@ -88,6 +88,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     SecurityContextHolder.getContext().setAuthentication(authToken);
                 }
             }
+        } catch (io.jsonwebtoken.security.SignatureException | io.jsonwebtoken.ExpiredJwtException e) {
+            logger.debug("JWT validation failed (expired or invalid signature): " + e.getMessage());
         } catch (Exception e) {
             logger.warn("JWT validation failed: " + e.getMessage());
         }
