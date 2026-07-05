@@ -41,6 +41,7 @@ public class AuthController {
     private final AuthenticationManager authenticationManager;
     private final AuditService auditService;
     private final TokenRevocationService tokenRevocationService;
+    private final STCSM.toolmanager.repository.EmployeeRepository employeeRepository;
     private final boolean cookieSecure;
     private final String cookieSameSite;
 
@@ -62,12 +63,14 @@ public class AuthController {
      */
     public AuthController(JwtService jwtService, AuthenticationManager authenticationManager, AuditService auditService,
                           TokenRevocationService tokenRevocationService,
+                          STCSM.toolmanager.repository.EmployeeRepository employeeRepository,
                           @org.springframework.beans.factory.annotation.Value("${stcsm.security.cookie-secure:true}") boolean cookieSecure,
                           @org.springframework.beans.factory.annotation.Value("${stcsm.security.cookie-same-site:Lax}") String cookieSameSite) {
         this.jwtService = jwtService;
         this.authenticationManager = authenticationManager;
         this.auditService = auditService;
         this.tokenRevocationService = tokenRevocationService;
+        this.employeeRepository = employeeRepository;
         this.cookieSecure = cookieSecure;
         this.cookieSameSite = cookieSameSite;
     }
@@ -136,8 +139,18 @@ public class AuthController {
             );
 
             UserDetails user = (UserDetails) authentication.getPrincipal();
-            String token = jwtService.generateToken(user.getUsername());
             String role = user.getAuthorities().iterator().next().getAuthority().replace("ROLE_", "");
+
+            // A temporary/admin-set password must be rotated before the account can
+            // be used. Carry that state in the token (pwd_reset) so the stateless
+            // filter can enforce it, and surface it to the SPA so it can redirect.
+            boolean mustChangePassword = employeeRepository.findByUsername(user.getUsername())
+                    .map(e -> Boolean.TRUE.equals(e.getMustChangePassword()))
+                    .orElse(false);
+
+            String token = mustChangePassword
+                    ? jwtService.generateToken(user.getUsername(), Map.of("pwd_reset", true))
+                    : jwtService.generateToken(user.getUsername());
 
             ResponseCookie cookie = buildJwtCookie(token, Duration.ofHours(8));
 
@@ -145,7 +158,8 @@ public class AuthController {
                     .header(HttpHeaders.SET_COOKIE, cookie.toString())
                     .body(Map.of(
                             "username", user.getUsername(),
-                            "role", role
+                            "role", role,
+                            "mustChangePassword", mustChangePassword
                     ));
 
         } catch (BadCredentialsException e) {

@@ -6,6 +6,7 @@ import STCSM.toolmanager.service.DuplicateToolException;
 import jakarta.persistence.EntityNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -106,6 +107,23 @@ public class GlobalExceptionHandler {
             errors.put(fieldError.getField(), fieldError.getDefaultMessage());
         }
         return ResponseEntity.badRequest().body(errors);
+    }
+
+
+    /**
+     * Handles database constraint violations (NOT NULL, unique, foreign key) that
+     * are caused by malformed or conflicting client input. Without this, such input
+     * would fall through to {@link #handleGeneral} and surface as a misleading 500.
+     * The constraint details are logged server-side but not leaked to the client.
+     *
+     * @param ex the caught DataIntegrityViolationException
+     * @return HTTP 409 response with a generic message
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<Map<String, String>> handleDataIntegrity(DataIntegrityViolationException ex) {
+        log.warn("Data integrity violation: {}", ex.getMostSpecificCause().getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("error", "The request could not be completed because it violates a data constraint."));
     }
 
 

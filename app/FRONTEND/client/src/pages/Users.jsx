@@ -9,6 +9,8 @@ export default function Users({ users, reload, user }) {
   const [modal,   setModal]   = useState(false);
   const [loading, setLoading] = useState({});
   const [form, setForm] = useState({ id:"", firstName:"", lastName:"", role:"TECHNICIAN" });
+  // Holds the one-time temporary credentials to show the admin after creation.
+  const [tempCreds, setTempCreds] = useState(null);
 
   const setLoad = (key, val) => setLoading(l => ({...l, [key]:val}));
 
@@ -16,7 +18,7 @@ export default function Users({ users, reload, user }) {
     if (!form.id.trim() || !form.firstName.trim() || !form.lastName.trim())
       return alert(t("users.fill_required"));
     try {
-      await createEmployee({
+      const { employee, temporaryPassword } = await createEmployee({
         id: form.id.trim().toUpperCase(),
         firstName: form.firstName.trim(),
         lastName: form.lastName.trim(),
@@ -26,6 +28,7 @@ export default function Users({ users, reload, user }) {
       await reload();
       setForm({ id:"", firstName:"", lastName:"", role:"TECHNICIAN" });
       setModal(false);
+      setTempCreds({ username: employee?.username, password: temporaryPassword });
     } catch (e) {
       alert(t("users.error_create") + e.message);
     }
@@ -123,6 +126,40 @@ export default function Users({ users, reload, user }) {
             </select>
         </Field>
         <button onClick={handleAdd} style={{width:"100%",padding:13,fontSize:14,...btnGreen}}>{t("users.modal_add_btn")}</button>
+      </Modal>
+
+      <Modal open={!!tempCreds} onClose={() => setTempCreds(null)} title={t("users.temp_title")}>
+        <p style={{fontSize:13,color:"#666",fontWeight:600,lineHeight:1.6,marginBottom:18}}>
+          {t("users.temp_desc")}
+        </p>
+        <div style={{background:"#F5F5F5",borderRadius:10,padding:"14px 16px",marginBottom:14}}>
+          <div style={{fontSize:11,fontWeight:800,color:"#999",textTransform:"uppercase",letterSpacing:.6,marginBottom:4}}>
+            {t("users.temp_username")}
+          </div>
+          <div style={{fontSize:14,fontWeight:700,color:"#1A1A1A",fontFamily:"monospace",wordBreak:"break-all"}}>
+            {tempCreds?.username || "—"}
+          </div>
+        </div>
+        <div style={{background:"#F0F7EB",border:"1.5px solid #C8DFB8",borderRadius:10,padding:"14px 16px",marginBottom:18}}>
+          <div style={{fontSize:11,fontWeight:800,color:GREEN,textTransform:"uppercase",letterSpacing:.6,marginBottom:4}}>
+            {t("users.temp_password")}
+          </div>
+          <div style={{fontSize:16,fontWeight:800,color:"#1A1A1A",fontFamily:"monospace",wordBreak:"break-all"}}>
+            {tempCreds?.password || "—"}
+          </div>
+        </div>
+        <button
+          onClick={() => { if (tempCreds?.password) navigator.clipboard?.writeText(tempCreds.password); }}
+          style={{width:"100%",padding:12,fontSize:13,marginBottom:10,...btnGreen}}
+        >
+          {t("users.temp_copy")}
+        </button>
+        <button
+          onClick={() => setTempCreds(null)}
+          style={{width:"100%",padding:12,fontSize:13,background:"#F5F5F5",color:"#555",border:"none",borderRadius:999,cursor:"pointer",fontWeight:800}}
+        >
+          {t("common.close")}
+        </button>
       </Modal>
     </>
   );

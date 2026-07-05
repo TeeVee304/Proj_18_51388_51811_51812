@@ -74,11 +74,15 @@ public class RateLimitFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
+    /**
+     * Resolves the client IP used to key rate-limit buckets. We deliberately use the
+     * container-resolved remote address rather than reading {@code X-Forwarded-For}
+     * ourselves: honouring a client-supplied header here would let anyone reset their
+     * own rate-limit bucket by spoofing the header. When the app runs behind a trusted
+     * proxy, {@code server.forward-headers-strategy} makes {@code getRemoteAddr()}
+     * return the real client IP centrally, so this stays correct in both topologies.
+     */
     private String clientIp(HttpServletRequest request) {
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) {
-            return forwarded.split(",")[0].trim();
-        }
         return request.getRemoteAddr();
     }
 }

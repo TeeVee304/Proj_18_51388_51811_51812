@@ -121,6 +121,9 @@ public class EmployeeService {
         employee.setUsername(generatedUsername);
         String temporaryPassword = generateTemporaryPassword();
         employee.setPassword(passwordEncoder.encode(temporaryPassword));
+        // The admin who created the account knows this temporary password, so the
+        // employee must replace it on first login before doing anything else.
+        employee.setMustChangePassword(true);
 
         employee.setRole(req.role());
         employee.setSuspended(req.suspended());
@@ -154,6 +157,9 @@ public class EmployeeService {
         if (req.password() != null && !req.password().isBlank()) {
             validatePasswordPolicy(req.password());
             employee.setPassword(passwordEncoder.encode(req.password()));
+            // An admin-set password is known to the admin; force the employee to
+            // rotate it on next login, same as a freshly created account.
+            employee.setMustChangePassword(true);
         }
         employee.setRole(req.role());
         employee.setSuspended(req.suspended());
@@ -165,6 +171,42 @@ public class EmployeeService {
         ));
         messagingTemplate.convertAndSend("/topic/updates", "EMPLOYEE_UPDATED");
         return saved;
+    }
+
+    /**
+     * Self-service password change for the authenticated employee. Verifies the
+     * current password, enforces the password policy on the new one, forbids
+     * reusing the current password, persists the new hash and clears the
+     * "must change password" flag.
+     *
+     * @param username        the authenticated employee's username
+     * @param currentPassword the employee's current (temporary) password
+     * @param newPassword     the desired new password
+     * @throws EntityNotFoundException  if no such employee exists
+     * @throws IllegalArgumentException if the current password is wrong, the new
+     *                                  password violates policy, or it repeats the current one
+     */
+    @Transactional
+    public void changeOwnPassword(String username, String currentPassword, String newPassword) {
+        Employee employee = employeeRepository.findByUsername(username)
+                .orElseThrow(() -> new EntityNotFoundException("Employee not found: " + username));
+
+        if (currentPassword == null || !passwordEncoder.matches(currentPassword, employee.getPassword())) {
+            throw new IllegalArgumentException("Current password is incorrect.");
+        }
+        validatePasswordPolicy(newPassword);
+        if (passwordEncoder.matches(newPassword, employee.getPassword())) {
+            throw new IllegalArgumentException("New password must be different from the current one.");
+        }
+
+        employee.setPassword(passwordEncoder.encode(newPassword));
+        employee.setMustChangePassword(false);
+        employeeRepository.save(employee);
+
+        outboxService.append(new AdminActionEvent(
+                "PASSWORD_CHANGED", "Employee", employee.getId(),
+                jsonPayloadSerializer.serialize(EmployeeDTO.from(employee)), employee.getId()
+        ));
     }
 
     /**

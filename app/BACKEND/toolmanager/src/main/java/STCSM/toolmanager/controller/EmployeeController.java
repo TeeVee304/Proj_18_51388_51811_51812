@@ -11,6 +11,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 
 /**
@@ -65,9 +66,17 @@ public class EmployeeController {
      * @return the created employee
      */
     @PostMapping
-    public ResponseEntity<EmployeeDTO> create(@Valid @RequestBody CreateEmployeeRequest employeeReq) {
+    public ResponseEntity<Map<String, Object>> create(@Valid @RequestBody CreateEmployeeRequest employeeReq) {
         EmployeeService.EmployeeCreationResult result = employeeService.create(employeeReq);
-        return ResponseEntity.status(HttpStatus.CREATED).header("X-Temporary-Password", result.temporaryPassword()).body(EmployeeDTO.from(result.employee()));
+        // The one-time temporary password is returned in the body (and mirrored in
+        // the X-Temporary-Password header for API/Swagger clients). The admin must
+        // relay it to the new employee, who is forced to change it on first login.
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .header("X-Temporary-Password", result.temporaryPassword())
+                .body(Map.of(
+                        "employee", EmployeeDTO.from(result.employee()),
+                        "temporaryPassword", result.temporaryPassword()
+                ));
     }
 
 

@@ -34,6 +34,7 @@ public class SecurityAuditLog {
     /**
      * User or system component that initiated the action.
      */
+    @Convert(converter = STCSM.toolmanager.security.PiiAttributeConverter.class)
     private String actor; 
     
     /**
@@ -54,6 +55,7 @@ public class SecurityAuditLog {
     /**
      * Additional details or context of the event.
      */
+    @Convert(converter = STCSM.toolmanager.security.PiiAttributeConverter.class)
     @Column(length = 1000)
     private String details;
     

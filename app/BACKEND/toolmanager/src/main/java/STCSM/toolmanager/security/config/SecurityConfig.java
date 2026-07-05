@@ -113,6 +113,9 @@ public class SecurityConfig {
         config.setAllowedOrigins(allowedOrigins);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
+        // The one-time temporary password for a freshly created employee is returned
+        // in this response header; it must be exposed so the admin's browser can read it.
+        config.setExposedHeaders(List.of("X-Temporary-Password"));
         config.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
@@ -133,6 +136,8 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http.cors(cors -> cors.configurationSource(corsConfigurationSource())).csrf(AbstractHttpConfigurer::disable).sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS)).headers(headers -> headers.contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'self'; " + "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " + "font-src 'self' https://fonts.gstatic.com; " + "img-src 'self' data:; " + "object-src 'none'; " + "base-uri 'self'; " + "form-action 'self'; " + "frame-ancestors 'none'")).httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).maxAgeInSeconds(31536000)).contentTypeOptions(contentTypeOptions -> {
                 }).frameOptions(frameOptions -> frameOptions.deny()).referrerPolicy(referrerPolicy -> referrerPolicy.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN)).permissionsPolicyHeader(permissions -> permissions.policy("geolocation=(), microphone=(), camera=(), payment=(), usb=()"))).authenticationProvider(authenticationProvider()).authorizeHttpRequests(auth -> auth.requestMatchers("/auth/login", "/auth/logout").permitAll().requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll().requestMatchers("/ws/**").permitAll()
+
+                        .requestMatchers("/account/change-password").hasAnyRole("TECHNICIAN", "SUPERVISOR", "ADMIN")
 
                         .requestMatchers("/cabinets", "/cabinets/**", "/employees", "/employees/**", "/tools", "/tools/**", "/shifts", "/shifts/**", "/loans", "/loans/**", "/allocations", "/allocations/**", "/audit-logs", "/audit-logs/**").hasAnyRole("TECHNICIAN", "SUPERVISOR", "ADMIN")
 

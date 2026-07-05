@@ -39,42 +39,57 @@ public class DataInitializer implements ApplicationRunner {
     
     /**
      * Executes logic after the application context is loaded.
-     * Ensures an admin user exists and sets default passwords for users missing them.
+     *
+     * <p>Bootstraps the admin account exactly once. As documented in the README,
+     * credentials are seeded on the very first boot (or migrated once from a
+     * legacy row) and are never reset afterwards — an admin who changes their
+     * password keeps it across restarts.
      *
      * @param args incoming application arguments
      */
     @Override
     public void run(ApplicationArguments args) {
-        Employee admin = repository.findByUsername("admin").orElseGet(() -> 
-            repository.findById("A001").orElseGet(() -> {
-                Employee e = new Employee();
-                e.setId("A001");
-                e.setFirstName("Carlos");
-                e.setLastName("Melo");
-                e.setRole(Employee.Role.ADMIN);
-                e.setSuspended(false);
-                return e;
-            })
-        );
+        java.util.Optional<Employee> legacy = repository.findByUsername("admin");
+        Employee admin;
 
-        admin.setUsername("carlos.melo@tap.pt");
-        // Ensure the documented admin credentials always work. Reset the password
-        // when it is missing, blank, or does not verify against the default. This
-        // self-heals a persistent database that still holds a legacy admin row
-        // (older seeds inserted A001 with username "admin" and a different hash):
-        // the account gets renamed here, but without this check its stale password
-        // would survive and lock the admin out permanently.
-        String stored = admin.getPassword();
-        if (stored == null || stored.isBlank()
-                || !passwordEncoder.matches(DEFAULT_PASSWORD, stored)) {
+        if (legacy.isPresent()) {
+            // One-time migration: an older seed inserted A001 under username
+            // "admin" with a different password hash. Rename it to the documented
+            // username and reset to the documented default so it is usable; this
+            // branch only ever matches once, since afterwards the username is
+            // "carlos.melo@tap.pt" and findByUsername("admin") no longer matches.
+            admin = legacy.get();
+            admin.setUsername("carlos.melo@tap.pt");
             admin.setPassword(passwordEncoder.encode(DEFAULT_PASSWORD));
-            log.info("Admin password normalized to the documented default.");
+            admin.setMustChangePassword(false);
+            log.info("Legacy admin account migrated to the documented username; password reset to the documented default.");
+        } else {
+            java.util.Optional<Employee> existing = repository.findById("A001");
+            if (existing.isPresent()) {
+                // Already bootstrapped in a previous run: leave credentials alone,
+                // including any password the admin has since chosen themselves.
+                admin = existing.get();
+            } else {
+                admin = new Employee();
+                admin.setId("A001");
+                admin.setFirstName("Carlos");
+                admin.setLastName("Melo");
+                admin.setUsername("carlos.melo@tap.pt");
+                admin.setPassword(passwordEncoder.encode(DEFAULT_PASSWORD));
+                // The bootstrap admin uses the documented default password on
+                // purpose; never force it through the first-login password change.
+                admin.setMustChangePassword(false);
+                log.info("Bootstrap admin account created with the documented default password.");
+            }
         }
+
+        // Role and suspension are still enforced on every boot as a break-glass
+        // safety net (the seeded admin can never be permanently locked out by a
+        // bad role change or an accidental suspension) — this does not touch
+        // credentials, so it does not conflict with the "never reset" guarantee.
         admin.setRole(Employee.Role.ADMIN);
         admin.setSuspended(false);
         repository.save(admin);
-        log.info("Default admin credentials configured successfully.");
-
 
         repository.findAll().stream()
             .filter(e -> e.getPassword() == null || e.getPassword().isEmpty())

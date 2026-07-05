@@ -25,18 +25,21 @@ public class Employee {
     /**
      * First name of the employee.
      */
+    @Convert(converter = STCSM.toolmanager.security.PiiAttributeConverter.class)
     @Column(nullable = false)
     private String firstName;
 
     /**
      * Last name of the employee.
      */
+    @Convert(converter = STCSM.toolmanager.security.PiiAttributeConverter.class)
     @Column(nullable = false)
     private String lastName;
 
     /**
      * Unique login username.
      */
+    @Convert(converter = STCSM.toolmanager.security.PiiAttributeConverter.class)
     @Column(unique = true)
     private String username;
 
@@ -59,6 +62,14 @@ public class Employee {
      */
     @Column(nullable = false)
     private Boolean suspended;
+
+    /**
+     * When true, the employee is holding a temporary/admin-set password and must
+     * choose a new one before being allowed to use the rest of the system. Nullable
+     * so pre-existing rows load as "not required"; callers treat null as false.
+     */
+    @Column(name = "must_change_password")
+    private Boolean mustChangePassword;
 
     
     /**
