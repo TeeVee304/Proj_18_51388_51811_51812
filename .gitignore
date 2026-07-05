@@ -69,3 +69,6 @@ __pycache__/
 *.log
 err.txt
 .DS_Store
+.agents/AGENTS.md
+doc/decisoes.tex
+doc/introducao.tex
