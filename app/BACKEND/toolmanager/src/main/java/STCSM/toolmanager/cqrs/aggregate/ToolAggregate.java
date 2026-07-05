@@ -46,9 +46,6 @@ public class ToolAggregate {
         return agg;
     }
 
-    
-    
-    
 
     /**
      * Reconciles the presence of the tool inside a cabinet, determining if a return or withdrawal event
@@ -75,10 +72,6 @@ public class ToolAggregate {
             return List.of(); 
         }
     }
-
-    
-    
-    
 
     /**
      * Applies a domain event to mutate the internal state of the aggregate.
@@ -110,10 +103,6 @@ public class ToolAggregate {
             throw new IllegalStateException("Tool " + id + " has no genesis event; cannot decide commands");
         }
     }
-
-    
-    
-    
 
     /**
      * Retrieves the aggregate identifier.
