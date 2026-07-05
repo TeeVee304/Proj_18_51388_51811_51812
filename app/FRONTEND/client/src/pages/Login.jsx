@@ -240,6 +240,7 @@ function Login({onLoginSuccess}) {
             const data = await login(username, password);
             localStorage.setItem("stcsm_user", JSON.stringify({
                 username: data.username, role: data.role,
+                mustChangePassword: data.mustChangePassword,
             }));
             onLoginSuccess(data);
         } catch (err) {

@@ -1,0 +1,115 @@
+name: Security CI
+
+# Security pipeline: build + tests, SAST (CodeQL), SCA (OWASP Dependency-Check),
+# and secret scanning (gitleaks). Mirrors what a professional shop runs on every
+# change (OWASP Top-10 A05/A06, SAMM Verification).
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write   # required for CodeQL/SARIF upload
+
+env:
+  BACKEND_DIR: app/BACKEND/toolmanager
+  FRONTEND_DIR: app/FRONTEND/client
+  # Deterministic test secrets — NOT real credentials.
+  JWT_SECRET: 8A4B6C9D2E1F3A5B7C9D0E2F4A6B8C0D1E3F5A7B9C1D3E5F7A9B1C3D5E7F9A1C
+  HMAC_SECRET: 4B6C9D2E1F3A5B7C9D0E2F4A6B8C0D1E3F5A7B9C1D3E5F7A9B1C3D5E7F9A1C3E
+  # Test-only PII key so the AES-GCM converter initialises during @SpringBootTest
+  # (production supplies this via env.properties / a real secret). NOT a real key.
+  PII_ENCRYPTION_KEY: ci-test-only-pii-encryption-key-not-production
+
+jobs:
+  build-test:
+    name: Build & test (backend + frontend)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Backend tests (H2 isolated profile)
+        working-directory: ${{ env.BACKEND_DIR }}
+        run: ./mvnw -B test
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Frontend build
+        working-directory: ${{ env.FRONTEND_DIR }}
+        run: |
+          npm ci
+          npm run build
+
+  codeql:
+    name: CodeQL SAST
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: java-kotlin
+            build-mode: none      # analysed from source (no compile needed)
+          - language: javascript-typescript
+            build-mode: none
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+          queries: security-extended
+      # Uploading results needs GitHub code scanning. On a private repo without
+      # GitHub Advanced Security (or when repo "default setup" is enabled), the
+      # SARIF upload fails even though the analysis itself succeeded. Tolerate that
+      # so the pipeline stays green; make this a hard gate by enabling code
+      # scanning (Settings > Security) and removing continue-on-error.
+      - uses: github/codeql-action/analyze@v3
+        continue-on-error: true
+        with:
+          category: /language:${{ matrix.language }}
+
+  dependency-check:
+    name: OWASP Dependency-Check (SCA)
+    runs-on: ubuntu-latest
+    # The NVD API v2 that Dependency-Check 10.x uses rate-limits (and then fails)
+    # without an API key. Keep the SCA scan running and publishing its report, but
+    # don't let a transient NVD outage / missing key break the pipeline. To turn
+    # this into a hard gate: add a free NVD_API_KEY repo secret (https://nvd.nist.gov/
+    # developers/request-an-api-key) and remove continue-on-error.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Run Dependency-Check (fails on CVSS >= 8)
+        working-directory: ${{ env.BACKEND_DIR }}
+        run: ./mvnw -B org.owasp:dependency-check-maven:check -DnvdApiKey=${{ secrets.NVD_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dependency-check-report
+          path: ${{ env.BACKEND_DIR }}/target/dependency-check-report.html
+
+  gitleaks:
+    name: Secret scanning (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Use the repo-root allowlist so documented test-only fixtures don't fail the scan.
+          GITLEAKS_CONFIG: .gitleaks.toml

@@ -48,6 +48,12 @@ app/SIMULATOR/CABINET/local_queue.json
 worm-audit-log.jsonl
 app/BACKEND/toolmanager/worm-audit-log.jsonl
 
+# TLS / mTLS certificates and keys (dev-generated; never commit private keys)
+deploy/certs/
+deploy/mtls/*.key
+deploy/mtls/*.crt
+deploy/mtls/*.srl
+
 # Node
 node_modules/
 dist/

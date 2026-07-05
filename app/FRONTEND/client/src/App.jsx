@@ -10,6 +10,7 @@ import Alerts    from "./pages/Alerts";
 import History   from "./pages/History";
 import ClearanceReport from "./pages/ClearanceReport";
 import Login     from "./pages/Login";
+import ChangePassword from "./pages/ChangePassword";
 import ShiftScheduler from "./pages/ShiftScheduler/ShiftScheduler";
 
 import TopNav from "./components/TopNav";
@@ -75,7 +76,9 @@ export default function App() {
   }, [handleLogout]);
 
   useEffect(() => {
-    if (user) reload();
+    // Don't fetch app data while the account is locked pending a password change —
+    // every call would 403 until the temporary password is rotated.
+    if (user && !user.mustChangePassword) reload();
   }, [reload, user]);
 
   // Fallback safety net: if the API was down, keep retrying every 5s until
@@ -89,7 +92,7 @@ export default function App() {
   }, [apiOnline, reload]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || user.mustChangePassword) return;
 
     const BASE = import.meta.env.VITE_API_URL || "http://localhost:8080";
 
@@ -161,13 +164,28 @@ export default function App() {
   }, [user, handleLogout, setTools, setCabinets, setUsers]);
 
   const handleLoginSuccess = (userData) => {
-    setUser({ username: userData.username, role: userData.role });
+    setUser({ username: userData.username, role: userData.role, mustChangePassword: userData.mustChangePassword });
   };
+
+  // Called when the forced first-login password change succeeds: clear the flag
+  // (the account is now unblocked) and drop into the normal app.
+  const handlePasswordChanged = useCallback(() => {
+    setUser(prev => {
+      if (!prev) return prev;
+      const updated = { ...prev, mustChangePassword: false };
+      localStorage.setItem("stcsm_user", JSON.stringify(updated));
+      return updated;
+    });
+  }, []);
 
   const go = (id) => { setTab(id); window.scrollTo({ top: 0, behavior: "smooth" }); };
 
   if (!user) {
     return <Login onLoginSuccess={handleLoginSuccess} />;
+  }
+
+  if (user.mustChangePassword) {
+    return <ChangePassword user={user} onDone={handlePasswordChanged} onLogout={handleLogout} />;
   }
 
   return (

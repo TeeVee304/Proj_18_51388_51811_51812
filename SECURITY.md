@@ -124,30 +124,54 @@ controle totalmente a BD. Uma âncora é gravada após cada verificação de int
 
 - **OWASP Dependency-Check** configurado no `pom.xml`
   (`mvn org.owasp:dependency-check-maven:check`, falha em CVSS ≥ 8).
-- Testes de segurança automatizados: JWT, HMAC, validação de DTOs, `HashUtil`, a
-  **cadeia de auditoria** (deteção de alteração e remoção de entradas) e as
-  **âncoras WORM** (assinatura, cadeia, deteção de rewrite/rollback da BD).
+- Testes de segurança automatizados: JWT (+ **rotação de chaves**), HMAC, validação
+  de DTOs, `HashUtil`, **breach check** (HIBP), a **cadeia de auditoria** (deteção de
+  alteração/remoção) e as **âncoras WORM** (assinatura, cadeia, rewrite/rollback da BD).
 - Os testes de integração usam uma base **H2 em memória** isolada
   (`@ActiveProfiles("test")`), nunca a PostgreSQL de produção.
+- **CI de segurança** (`.github/workflows/security.yml`): build+test, **CodeQL** (SAST),
+  **OWASP Dependency-Check** (SCA) e **gitleaks** (secret scanning). **DAST** com OWASP
+  ZAP em `security/zap-baseline.sh`.
 
-## 8. Mapeamento a modelos de indústria
+## 8. Autenticação, transporte e CSRF (detalhe adicional)
+
+- **TLS/HTTPS**: terminação no nginx (`deploy/nginx.conf.example`, TLS 1.2/1.3 + HSTS);
+  cert de dev via `deploy/generate-dev-certs.sh`. Cookie de sessão `Secure`.
+- **CSRF**: cookie `SameSite=Strict` **+** header custom obrigatório (`X-STC-CSRF`) em
+  escritas autenticadas por cookie (`CsrfHeaderFilter`), isentando Bearer/HMAC/login
+  (padrão *custom request header* do OWASP CSRF Cheat Sheet).
+- **Rotação de chaves JWT** com `kid` no header e janela de sobreposição
+  (`jwt-secret` + `jwt-secret-previous`), sem forçar re-login (RFC 7515; NIST 800-57).
+- **Password breach check** (HIBP k-anonimato, *fail-open*) na definição de password.
+- **Rate limiting** também em `/cabinets` (hardware) e `/admin` (`RateLimitFilter`).
+- **CSP endurecida** com `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`,
+  `frame-ancestors 'none'` (mantém `style-src 'unsafe-inline'` por causa dos *inline
+  styles* do React — ver [THREAT_MODEL.md](THREAT_MODEL.md) §4).
+- **mTLS opcional** hardware↔backend (`deploy/mtls/`), como defesa em profundidade.
+
+Modelo de ameaças **STRIDE** completo em [THREAT_MODEL.md](THREAT_MODEL.md).
+
+## 9. Mapeamento a modelos de indústria
 
 | Controlo implementado | Referência |
 | --- | --- |
-| JWT em cookie `HttpOnly`/`Secure`; RBAC; sessão *stateless* | OWASP ASVS V3 (Sessão), V4 (Acesso); OWASP Top-10 A01 |
-| BCrypt(12); política de password; password temporária | OWASP ASVS V2.4; NIST SP 800-63B |
-| Rate limiting no login (por IP e por username) | OWASP ASVS V2.2; Top-10 A07 |
-| HMAC-SHA256 + nonce anti-replay + janela temporal | OWASP ASVS V9 (Comunicação); Top-10 A08 |
-| CSP, HSTS, X-Frame-Options, nosniff, Referrer-Policy | OWASP ASVS V14.4; Top-10 A05 |
+| JWT em cookie `HttpOnly`/`Secure`/`SameSite=Strict`; RBAC; *stateless* | OWASP ASVS V3/V4; Top-10 A01 |
+| **CSRF** (SameSite=Strict + custom header) | OWASP ASVS V4.2; Top-10 A01 |
+| **TLS 1.2/1.3 + HSTS**; cookie `Secure` | OWASP ASVS V9.1; Top-10 A02 |
+| **Rotação de chaves JWT com `kid`** | RFC 7515 §4.1.4; NIST SP 800-57 |
+| BCrypt(12); política de password; **HIBP breach check** | OWASP ASVS V2.1/V2.4; NIST SP 800-63B |
+| Rate limiting login **+ hardware + admin** | OWASP ASVS V2.2/V11.1; Top-10 A07 |
+| HMAC-SHA256 + nonce anti-replay (+ **mTLS opcional**) | OWASP ASVS V9; Top-10 A08 |
+| CSP endurecida, HSTS, XFO, nosniff, Referrer/Permissions-Policy | OWASP ASVS V14.4; Top-10 A05 |
 | Event sourcing + audit log hash-chained + snapshots RSA | ISO 27001 A.12.4; NIST SP 800-92; Top-10 A08 |
-| **Âncoras WORM externas assinadas (§5.4)** | ISO 27001 A.12.4.2 (proteção da informação de log); NIST SP 800-92; SOC 2 CC7 |
+| **Âncoras WORM externas assinadas (§5.4)** | ISO 27001 A.12.4.2; NIST SP 800-92; SOC 2 CC7 |
 | Gestão de segredos fora do código; fail-fast em `prod` | OWASP ASVS V6; Top-10 A05 |
-| OWASP Dependency-Check no build | Top-10 A06 (componentes vulneráveis) |
+| **CI de segurança**: CodeQL (SAST) + Dependency-Check (SCA) + gitleaks + ZAP (DAST) | Top-10 A05/A06; OWASP SAMM |
+| **Modelo de ameaças STRIDE** documentado | ISO 27001 (avaliação de risco); Microsoft SDL |
 
-## 9. Melhorias futuras (fora do âmbito atual)
+## 10. Melhorias futuras (fora do âmbito atual)
 
 - MFA (TOTP) para perfis ADMIN — NIST SP 800-63B AAL2 / OWASP ASVS V2.8.
-- Rotação automática de segredos com múltiplas chaves ativas (key IDs).
+- Rotação do valor da password da BD de dev (ainda presente em *commits* antigos).
 - Proteção da chave privada de assinatura com HSM/KMS em produção.
-- Réplica das âncoras WORM para armazenamento externo verdadeiramente imutável
-  (object-lock/S3 WORM) e exportação periódica agendada.
+- Réplica das âncoras WORM para armazenamento *object-lock*/S3 WORM.

@@ -2,6 +2,7 @@ package STCSM.toolmanager.controller;
 
 import STCSM.toolmanager.model.Shift;
 import STCSM.toolmanager.service.ShiftService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -50,7 +51,7 @@ public class ShiftController {
      */
     @PostMapping
     @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN')")
-    public Shift create(@RequestBody Shift shift) {
+    public Shift create(@Valid @RequestBody Shift shift) {
         return shiftService.create(shift);
     }
 
