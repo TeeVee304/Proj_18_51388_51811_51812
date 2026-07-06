@@ -40,8 +40,8 @@ public class HmacSecurityFilter extends OncePerRequestFilter {
     private final CabinetRepository cabinetRepository;
     private final String sharedSecret;
     private final Cache<String, Boolean> usedNonces = Caffeine.newBuilder()
-            .expireAfterWrite(5, TimeUnit.MINUTES)
-            .maximumSize(10_000)
+            .expireAfterWrite(1, TimeUnit.MINUTES)
+            .maximumSize(1_500)
             .build();
 
     private static final Pattern CABINET_ID_PATTERN = Pattern.compile("^/cabinets/([^/]+)(/.*)?$");
@@ -137,7 +137,7 @@ public class HmacSecurityFilter extends OncePerRequestFilter {
             try {
                 long requestTime = Long.parseLong(timestamp);
                 long now = System.currentTimeMillis();
-                if (Math.abs(now - requestTime) > 300000) {
+                if (Math.abs(now - requestTime) > 60000) {
                     logger.warn("HMAC rejection: Request expired for path {}. Delta: {}ms", path, (now - requestTime));
                     auditService.log("HARDWARE", "SECURITY_FAILURE", path, "FAILURE", "Timestamp expired", request);
                     response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
