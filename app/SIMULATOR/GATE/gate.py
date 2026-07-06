@@ -15,6 +15,7 @@ import base64
 import hashlib
 import logging
 import threading
+import requests
 from pathlib import Path
 from functools import wraps
 from datetime import datetime, timezone
@@ -29,7 +30,7 @@ except ImportError:
 app = Flask(__name__)
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 CACHE_FILE_PATH = os.environ.get('CACHE_FILE_PATH', '/app/data/gate_cache.json')
-CACHE_TTL_HOURS = int(os.environ.get('CACHE_TTL_HOURS', 8))
+CACHE_TTL_HOURS = float(os.environ.get('CACHE_TTL_HOURS', 8))
 GATE_UI_ENABLED = os.environ.get('GATE_UI_ENABLED', '1') == '1'
 _raw_secret = os.environ.get('GATE_HMAC_SECRET') or os.environ.get('HMAC_SECRET')
 if not _raw_secret:
@@ -38,6 +39,8 @@ if not _raw_secret:
     )
 HMAC_SECRET = _raw_secret
 HMAC_MAX_SKEW_MS = int(os.environ.get('HMAC_MAX_SKEW_MS', 5 * 60 * 1000))
+API_BASE = os.environ.get('BACKEND_URL', 'http://localhost:8080')
+LIVENESS_PING_INTERVAL_S = int(os.environ.get('LIVENESS_PING_INTERVAL_S', 30))
 
 
 def require_hmac(f):
@@ -188,6 +191,12 @@ cache_is_valid = load_cache_from_disk()
 if not cache_is_valid and not read_model:
     logging.warning("System without valid cache. In Fail-Secure until first synchronization with the Backend.")
 
+# Manual override used only by the dashboard's "Operating mode" toggle, to
+# demonstrate fail-secure behavior on demand without waiting for a real TTL
+# expiry. Does not touch read_model or the disk cache — purely a display/
+# evaluation override.
+simulated_expired = False
+
 
 def _apply_tools_update(technician_id: str, pending_tools: int):
     """
@@ -216,6 +225,48 @@ def _apply_tools_update(technician_id: str, pending_tools: int):
     persist_cache()
 
 
+def _refresh_liveness():
+    """
+    Refresh the cache freshness timestamp to reflect confirmed backend
+    connectivity, without changing any technician's pending-tools state.
+
+    Without this, the TTL clock only resets when a webhook actually changes
+    someone's tool count (_apply_tools_update). A quiet backend with nothing
+    happening for CACHE_TTL_HOURS would then look identical to a backend
+    that's been unreachable for the same period, and the gate would
+    incorrectly fall back to FAIL-SECURE even though it was online the whole
+    time. This function is called after a successful /ping, decoupling
+    "backend is reachable" from "backend sent me new data".
+    """
+    global cache_is_valid
+
+    network_mode["last_sync"] = datetime.now(timezone.utc).isoformat()
+    network_mode["online"] = True
+    network_mode["cache_loaded_at"] = None
+    cache_is_valid = True
+
+    persist_cache()
+
+
+def _liveness_loop():
+    """
+    Periodically pings the backend's /ping endpoint in the background.
+
+    On a successful response, treats that as proof of connectivity and
+    refreshes the cache's freshness via _refresh_liveness(), independently
+    of whether any technician's tool state actually changed.
+    """
+    ping_url = f"{API_BASE}/ping"
+    while True:
+        try:
+            r = requests.get(ping_url, timeout=3)
+            if r.status_code == 200:
+                _refresh_liveness()
+        except Exception:
+            pass
+        time.sleep(LIVENESS_PING_INTERVAL_S)
+
+
 def _current_mode_label() -> str:
     """
     Determine the current operating mode label of the gate.
@@ -240,6 +291,21 @@ def _evaluate_scan(technician_id: str):
     Returns:
         tuple: A tuple containing a dictionary response payload and an HTTP status code.
     """
+    # Manual demo override: force fail-secure regardless of real cache state.
+    if simulated_expired:
+        logging.critical(
+            f"RFID Scan [{technician_id}] -> SIMULATED EXPIRED CACHE. "
+            "Exit BLOCKED (fail-secure demo)."
+        )
+        return ({
+                    "technician_id": technician_id,
+                    "authorized": False,
+                    "mode": "FAIL_SECURE",
+                    "message": "Simulated expired cache (fail-secure demo). "
+                               "Contact the Shift Supervisor.",
+                    "pending_tools": None
+                }, 503)
+
     # Block immediately if in fail-secure mode
     if not cache_is_valid and not read_model:
         logging.critical(
@@ -362,10 +428,15 @@ def gate_status():
 
     # Determine precise operating mode
     mode = "ONLINE"
-    if not cache_is_valid and not read_model:
+    if simulated_expired:
+        mode = "FAIL_SECURE"
+    elif not cache_is_valid and not read_model:
         mode = "FAIL_SECURE"
     elif network_mode.get("cache_loaded_at"):
         mode = "OFFLINE_CACHE"
+
+    if simulated_expired:
+        cache_expires_in_hours = 0
 
     return jsonify({
         "mode": mode,
@@ -375,7 +446,8 @@ def gate_status():
         "cache_expires_in_hours": cache_expires_in_hours,
         "last_sync": last_sync,
         "technicians_in_memory": len(read_model),
-        "cache_file": CACHE_FILE_PATH
+        "cache_file": CACHE_FILE_PATH,
+        "simulated_expired": simulated_expired
     }), 200
 
 
@@ -433,54 +505,29 @@ def ui_scan():
     return jsonify(payload), status
 
 
-@app.route('/api/ui/seed', methods=['POST'])
-def ui_seed():
+@app.route('/api/ui/mode', methods=['POST'])
+def ui_mode():
+    """
+    Toggles the dashboard's manual operating-mode override.
+
+    'regular' clears the override, so scans are evaluated from real gate
+    state (real cache/read_model). 'expired' forces every scan to behave as
+    if the cache TTL had already expired (fail-secure), for demonstration
+    purposes, without touching real state or waiting for a real TTL.
+    """
     guard = _ui_guard()
     if guard:
         return guard
-    data = request.json or {}
-    technician_id = str(data.get('technician_id', '')).strip()
-    if not technician_id:
-        return jsonify({"error": "technician_id required."}), 400
-    try:
-        pending_tools = int(data.get('pending_tools', 0))
-    except (TypeError, ValueError):
-        return jsonify({"error": "pending_tools must be an integer."}), 400
-    if pending_tools < 0:
-        return jsonify({"error": "pending_tools must be >= 0."}), 400
-    _apply_tools_update(technician_id, pending_tools)
-    return jsonify({
-        "message": "Technician seeded.",
-        "technician_id": technician_id,
-        "pending_tools": pending_tools
-    }), 200
-
-
-@app.route('/api/ui/sim', methods=['POST'])
-def ui_sim():
-    guard = _ui_guard()
-    if guard:
-        return guard
-    global cache_is_valid
+    global simulated_expired
     mode = str((request.json or {}).get('mode', '')).lower()
-    if mode == 'online':
-        network_mode['online'] = True
-        network_mode['cache_loaded_at'] = None
-        network_mode['last_sync'] = datetime.now(timezone.utc).isoformat()
-        if read_model:
-            cache_is_valid = True
-    elif mode == 'offline':
-        network_mode['cache_loaded_at'] = datetime.now(timezone.utc).isoformat()
-        network_mode['online'] = False
-    elif mode == 'failsecure':
-        cache_is_valid = False
-        read_model.clear()
-        network_mode['cache_loaded_at'] = None
-        network_mode['online'] = False
+    if mode == 'regular':
+        simulated_expired = False
+    elif mode == 'expired':
+        simulated_expired = True
     else:
-        return jsonify({"error": "mode must be one of: online, offline, failsecure."}), 400
+        return jsonify({"error": "mode must be one of: regular, expired."}), 400
     logging.info(f"[SIM] Operating mode forced to: {mode.upper()}")
-    return jsonify({"message": f"Simulated mode set to {mode}."}), 200
+    return jsonify({"message": f"Operating mode set to {mode}.", "simulated_expired": simulated_expired}), 200
 
 
 DASHBOARD_HTML = """<!DOCTYPE html>
@@ -537,10 +584,10 @@ DASHBOARD_HTML = """<!DOCTYPE html>
   .sim { display:flex; gap:8px; }
   .sim button { flex:1; }
   .b-online{ background:#e8f5d9; color:var(--green-dark); }
-  .b-offline{ background:#fff4eb; color:#c85a00; }
   .b-fail{ background:#fdecea; color:var(--red); }
   .meta { display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:#555; margin-top:8px; }
   .meta span b { color:#222; }
+  .meta span b.crossed { text-decoration: line-through; color:#c0392b; }
   #log { background:#0d1a05; color:#88cc44; border-radius:8px; padding:10px 12px; height:150px; overflow:auto; font-size:12px; line-height:1.6; }
   #log .ok{color:#88cc44} #log .block{color:#ff6b6b} #log .fail{color:#F9A03F} #log .warn{color:#ffd166} #log .info{color:#7aa2ff}
   footer { color:#9bb37e; font-size:11px; padding:4px 22px 18px; }
@@ -599,23 +646,10 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       <input id="scanId" placeholder="e.g. T001" value="T001">
       <button class="btn-scan" onclick="scan()">SCAN CARD</button>
       <div class="chips" id="chips"></div>
-      <h2 style="margin-top:20px">Seed technician (simulate Backend)</h2>
-      <div class="row">
-        <div>
-          <label>Technician ID</label>
-          <input id="seedId" placeholder="T001" value="T001">
-        </div>
-        <div>
-          <label>Pending tools</label>
-          <input id="seedPending" type="number" min="0" value="0">
-        </div>
-      </div>
-      <button class="btn-sec" style="width:100%;margin-top:10px" onclick="seed()">SET STATE</button>
-      <h2 style="margin-top:20px">Operating mode (simulate)</h2>
+      <h2 style="margin-top:20px">Operating mode</h2>
       <div class="sim">
-        <button class="b-online"  onclick="sim('online')">ONLINE</button>
-        <button class="b-offline" onclick="sim('offline')">OFFLINE CACHE</button>
-        <button class="b-fail"    onclick="sim('failsecure')">FAIL-SECURE</button>
+        <button class="b-online" onclick="mode('regular')">REGULAR</button>
+        <button class="b-fail"   onclick="mode('expired')">EXPIRED CACHE (SIMULATED)</button>
       </div>
     </div>
   </div>
@@ -666,7 +700,14 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       const s = await (await fetch('/api/gate/status')).json();
       setBadge(s.mode);
       $('#cacheAge').textContent = s.cache_age_hours == null ? '—' : s.cache_age_hours + 'h';
-      $('#expires').textContent  = s.cache_expires_in_hours == null ? '—' : s.cache_expires_in_hours + 'h';
+      const expiresEl = $('#expires');
+      if (s.simulated_expired) {
+        expiresEl.textContent = '0h';
+        expiresEl.classList.add('crossed');
+      } else {
+        expiresEl.textContent = s.cache_expires_in_hours == null ? '—' : s.cache_expires_in_hours + 'h';
+        expiresEl.classList.remove('crossed');
+      }
       $('#count').textContent    = s.technicians_in_memory;
       $('#lastSync').textContent = s.last_sync ? new Date(s.last_sync).toLocaleTimeString() : '—';
       if(!boom.classList.contains('open')){
@@ -713,27 +754,14 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     }catch(e){ log('Scan failed: ' + e, 'block'); }
     refreshStatus(); refreshChips();
   }
-  async function seed(){
-    const id = $('#seedId').value.trim();
-    const p  = parseInt($('#seedPending').value, 10) || 0;
-    if(!id){ log('Enter a technician ID to seed.', 'warn'); return; }
+  async function mode(m){
     try{
-      await fetch('/api/ui/seed', {
+      await fetch('/api/ui/mode', {
         method:'POST', headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({technician_id:id, pending_tools:p})
+        body: JSON.stringify({mode:m})
       });
-      log('SEED ' + id + ' = ' + p + ' pending tool(s)', 'info');
-    }catch(e){ log('Seed failed: ' + e, 'block'); }
-    refreshStatus(); refreshChips();
-  }
-  async function sim(mode){
-    try{
-      await fetch('/api/ui/sim', {
-        method:'POST', headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({mode:mode})
-      });
-      log('MODE -> ' + mode.toUpperCase(), 'warn');
-    }catch(e){ log('Sim failed: ' + e, 'block'); }
+      log('MODE -> ' + m.toUpperCase(), 'warn');
+    }catch(e){ log('Mode change failed: ' + e, 'block'); }
     refreshStatus();
   }
   // initial paint + polling
@@ -749,4 +777,6 @@ if __name__ == '__main__':
     logging.info(f"Cache TTL: {CACHE_TTL_HOURS}h | Cache path: {CACHE_FILE_PATH}")
     if GATE_UI_ENABLED:
         logging.info(f"Tester dashboard enabled at http://localhost:{port}/ (set GATE_UI_ENABLED=0 to disable)")
+    logging.info(f"Liveness ping to {API_BASE}/ping every {LIVENESS_PING_INTERVAL_S}s")
+    threading.Thread(target=_liveness_loop, daemon=True).start()
     app.run(host='0.0.0.0', port=port)

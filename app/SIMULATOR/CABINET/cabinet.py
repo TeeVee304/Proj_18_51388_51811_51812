@@ -28,7 +28,6 @@ API_BASE          = os.environ.get("BACKEND_URL", "http://localhost:8080")
 API_COLLABORATORS = f"{API_BASE}/employees"
 API_CABINETS      = f"{API_BASE}/cabinets"
 LOCK_SERVER_PORT  = 5000
-HR_SYNC_URL       = f"{API_BASE}/employees"
 
 
 def _load_hmac_secret() -> str:
@@ -460,11 +459,7 @@ class CabinetSimulator(tk.Tk):
         tk.Button(bf, text="  Reload", font=("Courier", 9), bg="#2a3a1a", fg="#aaaaaa",
                   relief="flat", cursor="hand2", padx=10, pady=6,
                   command=self._load_data_from_api).pack(side="left")
-        
-        tk.Button(bf, text="  Sync HR", font=("Courier", 9), bg="#1a1a3e", fg="#aaaaff",
-                  relief="flat", cursor="hand2", padx=10, pady=6,
-                  command=self._sync_hr).pack(side="left", padx=(6, 0))
-        
+
         tk.Button(bf, text="  SEND EVENT", font=("Courier", 11, "bold"),
                   bg=GREEN, fg=WHITE, relief="flat", cursor="hand2", padx=18, pady=8,
                   activebackground=GREEN_DARK, command=self._send_event).pack(side="right")
@@ -706,46 +701,6 @@ class CabinetSimulator(tk.Tk):
         self.collaborator_cb["values"] = col_opts
         if col_opts:
             self.collaborator_cb.current(0)
-
-    def _sync_hr(self):
-        """Initiates HR synchronization manually in a background thread."""
-        self._log("Syncing HR...", color="blue")
-        threading.Thread(target=self._do_hr_sync, daemon=True).start()
-
-    def _do_hr_sync(self):
-        """Fetches HR data from endpoint and creates missing employees locally."""
-        try:
-            r = requests.get(HR_SYNC_URL, timeout=3, headers=self._hmac_get_headers())
-            r.raise_for_status()
-            hr = r.json()
-        except Exception as e:
-            hr = MOCK_EMPLOYEES
-            self.after(0, lambda err=e: self._log(f"  RH mock ({err})", color="orange"))
-
-        try:
-            existing = {c["id"] for c in requests.get(API_COLLABORATORS, timeout=3, headers=self._hmac_get_headers()).json()}
-        except Exception:
-            existing = {c["id"] for c in self.collaborators}
-
-        added = 0
-        for p in hr:
-            if p["id"] not in existing:
-                try:
-                    # Compact serialization for accurate HMAC
-                    body_str = json.dumps({
-                        "id": p["id"], "firstName": p["firstName"],
-                        "lastName": p["lastName"], "role": p.get("role", "TECHNICIAN"),
-                        "suspended": False,
-                    }, separators=(',', ':'))
-                    
-                    rr = requests.post(API_COLLABORATORS, data=body_str, timeout=3, headers=self._hmac_get_headers(body_str))
-                    if rr.status_code in (200, 201):
-                        added += 1
-                except Exception:
-                    pass
-
-        self.after(0, lambda: self._log(f"  HR sync: {added} new technicians", color="green"))
-        self.after(0, self._load_data_from_api)
 
     def _send_event(self):
         """Handles dispatch logic for OPEN/CLOSE cabinet interactions."""

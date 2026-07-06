@@ -52,7 +52,7 @@ SERVICES = {
         "cwd": BASE / "app" / "SIMULATOR" / "GATE",
         "env": {"CACHE_FILE_PATH": str(GATE_CACHE_LOCAL)},
         "url": "http://localhost:5001",
-        "deps": ["flask", "python-dotenv"],
+        "deps": ["flask", "python-dotenv", "requests"],
     },
 }
 
@@ -67,12 +67,6 @@ ERROR_KEYWORDS = ("error", "erro", "exception", "failed", "failure", "fatal", "t
                   "cannot", "can't", "refused", "denied", "crash")
 WARNING_KEYWORDS = ("warning", "warn", "deprecated", "aviso")
 IGNORE_PATTERNS = ("0 errors", "no errors", "error-free", "errorhandler", "0 vulnerabilities")
-
-PG_SERVICES = [f"postgresql-x64-{v}" for v in range(17, 12, -1)] + ["postgresql"]
-PGADMIN_PATHS = [
-    Path("C:/Program Files/pgAdmin 4/runtime/pgAdmin4.exe"),
-    *[Path(f"C:/Program Files/pgAdmin 4/v{v}/runtime/pgAdmin4.exe") for v in range(9, 5, -1)],
-]
 
 BG = "#1e1e1e"
 BG2 = "#252526"
@@ -335,25 +329,6 @@ class ServiceRow:
         self._reset_btns()
 
 
-class DbRow:
-    def __init__(self, parent, log_fn):
-        self.log = log_fn
-        self.frame = tk.Frame(parent, bg=BG)
-
-        tk.Label(self.frame, text=t("db_label"), width=18, anchor="w",
-                 bg=BG, fg=FG, font=("Segoe UI", 10)).pack(side="left")
-
-        b = dict(bg=BG3, fg=FG, activebackground="#3a3a3a", activeforeground="#fff",
-                 relief="flat", font=("Segoe UI", 9), padx=10, pady=3,
-                 cursor="hand2", bd=0)
-
-        pgadmin = next((p for p in PGADMIN_PATHS if p.exists()), None)
-        if pgadmin:
-            tk.Button(self.frame, text=t("btn_pgadmin"),
-                      command=lambda: subprocess.Popen([str(pgadmin)]),
-                      **b).pack(side="left")
-
-
 class DevConsole(tk.Tk):
     def __init__(self):
         super().__init__()
@@ -383,17 +358,10 @@ class DevConsole(tk.Tk):
                  relief="flat", font=("Segoe UI", 9), padx=12, pady=4,
                  cursor="hand2", bd=0)
 
-        db_frame = tk.LabelFrame(self, text=t("sec_database"), bg=BG, fg=FG_DIM,
-                                 font=("Segoe UI", 8), bd=1, relief="groove",
-                                 padx=6, pady=6)
-        db_frame.pack(fill="x", padx=14, pady=(12, 4))
-        self.db_row = DbRow(db_frame, self._log)
-        self.db_row.frame.pack(fill="x", pady=2)
-
         svc_frame = tk.LabelFrame(self, text=t("sec_services"), bg=BG, fg=FG_DIM,
                                   font=("Segoe UI", 8), bd=1, relief="groove",
                                   padx=6, pady=6)
-        svc_frame.pack(fill="x", padx=14, pady=4)
+        svc_frame.pack(fill="x", padx=14, pady=(12, 4))
         self.rows = {}
         for key, cfg in SERVICES.items():
             row = ServiceRow(svc_frame, key, cfg, self._log)
