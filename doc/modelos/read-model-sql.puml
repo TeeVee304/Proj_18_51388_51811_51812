@@ -1,0 +1,101 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Calibri
+skinparam roundcorner 0
+skinparam class {
+    BackgroundColor<<Entidade Forte>> #LightYellow
+    BorderColor<<Entidade Forte>> #000000
+    BackgroundColor<<Entidade Fraca>> #LightCyan
+    BorderColor<<Entidade Fraca>> #000000
+    BackgroundColor<<Entidade Associativa>> #LightGreen
+    BorderColor<<Entidade Associativa>> #000000
+}
+skinparam nodesep 60      
+skinparam ranksep 50      
+skinparam classFontSize 15
+
+' title Modelo de Dados (Read Model SQL) Normalizado
+
+class "Colaborador" as Colab <<Entidade Forte>> {
+  idColaborador : VARCHAR [PK]
+  primeiroNome : VARCHAR
+  ultimoNome : VARCHAR
+  cargo : ENUM {Técnico, Supervisor}
+  suspenso : BOOLEAN
+}
+
+abstract class "MetodoAutenticacao" as Auth <<Entidade Fraca>> {
+  idCredencial : VARCHAR [PK]
+  idColaborador : VARCHAR [FK]
+  dtEmissao : DATETIME
+  dtExpiracao : DATETIME
+  estado : ENUM {Ativo, Revogado}
+  tipo : ENUM {RFID, Iris, ImpressaoDigital}
+}
+
+class "CartaoRFID" as RFID {
+  uidCartao : VARCHAR
+}
+
+class "Biometria" as Bio {
+  templateHash : VARCHAR
+}
+
+Auth <|-- RFID
+Auth <|-- Bio
+
+class "Turno" as Turno <<Entidade Forte>> {
+  idTurno : INT [PK]
+  designacao : VARCHAR
+  hInicio : TIME
+  hFim : TIME
+}
+
+class "EscalaTurno" as Escala <<Entidade Associativa>> {
+  idColaborador : VARCHAR [PK][FK]
+  idTurno : INT [PK][FK]
+  dataAtribuicao : DATE [PK]
+}
+
+class "Armario" as Arm <<Entidade Forte>> {
+  idArmario : VARCHAR [PK]
+  local : VARCHAR
+  enderecoMAC : VARCHAR
+  capacidade : INT
+  estadoRede : ENUM {Online, Offline}
+}
+
+class "Ferramenta" as Fer <<Entidade Forte>> {
+  idFerramenta : VARCHAR [PK]
+  descricao : VARCHAR
+  estadoAtual : ENUM {No_Armário, Em_Uso, Extraviada}
+  ultimaAtualizacao : DATETIME
+}
+
+class "Alocacao" as Alocacao <<Entidade Associativa>> {
+  idFerramenta : VARCHAR [PK][FK]
+  idArmario : VARCHAR [PK][FK]
+  dataEntrada : DATETIME [PK]
+  dataSaida : DATETIME
+}
+
+class "Emprestimo" as Emprestimo <<Entidade Associativa>> {
+  idFerramenta : VARCHAR [PK][FK]
+  idColaborador : VARCHAR [PK][FK]
+  dataRetirada : DATETIME [PK]
+  dataDevolucao : DATETIME
+}
+
+' Relacionamentos devidamente normalizados para refletir tabelas e FKs
+Colab "1" -- "0..*" Escala
+Turno "1" -- "0..*" Escala
+
+Colab "1" *-- "1..*" Auth
+
+Fer "1" -- "0..*" Alocacao
+Arm "1" -- "0..*" Alocacao
+
+Colab "1" -- "0..*" Emprestimo
+Fer "1" -- "0..*" Emprestimo
+
+@enduml

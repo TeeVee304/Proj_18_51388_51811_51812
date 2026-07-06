@@ -1,0 +1,51 @@
+@startuml
+skinparam maxMessageSize 150
+skinparam ParticipantPadding 20
+skinparam BoxPadding 10
+skinparam defaultFontName Calibri
+
+actor "Supervisor" as Gestor
+participant "Dashboard" as Dash <<Interface>>
+
+box "Sistema de Gestão Central \npara Smart Tool Cabinets" #F4F6F7
+    participant "API Rest" as API
+    database "Read Model SQL" as SQL #LightYellow
+    database "Event Store" as EventStore #LightBlue
+end box
+
+== UC06.1: Gerir Ativos - Registar Nova Ferramenta ==
+
+Gestor -> Dash : 1. Insere dados (UID_Ferramenta, Nome, Armário Destino)
+activate Dash
+
+Dash -> API : 2. Envia Comando: "Registar Ferramenta"
+activate API
+
+API -> SQL : 3. Valida regras: \n- UID já existe?\n- Armário destino tem capacidade livre?
+activate SQL
+SQL --> API : Retorna: UID livre e Capacidade OK
+deactivate SQL
+
+alt Cenário Ideal
+    
+    API -> EventStore : 4. Anexa Evento: "Ferramenta Registada"\n({UID, Nome, Armario})
+    activate EventStore
+    EventStore --> API : Confirmação (Append-Only)
+    deactivate EventStore
+    
+    note right of API: A transação síncrona termina aqui.\nO Projetor irá capturar este evento\ne fazer o INSERT na tabela 'Ferramenta'\ndo SQL em background.
+    
+    API --> Dash : 5. Devolve {HTTP 202 Accepted}
+    Dash --> Gestor : Apresenta: "Ferramenta registada na base de dados. A aguardar colocação no Armário."
+
+else Exceção A: Falha na Validação \n(ex.: Armário Cheio)
+    
+    API --> Dash : 4a. Rejeita Comando \n({HTTP 409 Conflict})
+    Dash --> Gestor : Apresenta: \n"Operação rejeitada: Armário de destino atingiu a capacidade máxima."
+    
+end
+
+deactivate API
+deactivate Dash
+
+@enduml

@@ -1,0 +1,60 @@
+@startuml
+skinparam maxMessageSize 150
+skinparam ParticipantPadding 20
+skinparam BoxPadding 10
+skinparam defaultFontName Calibri
+
+actor "Supervisor" as Sup
+participant "Dashboard" as Dash <<Interface>>
+
+box "Sistema de Gestão Central para Smart Tool Cabinets\n" #F4F6F7
+    participant "API Rest" as API
+    database "Read Model SQL" as SQL #LightYellow
+    database "Event Store" as EventStore #LightBlue
+end box
+
+== UC05: Suspender Armário (Bypass) ==
+
+Sup -> Dash : 1. Inicia pedido de suspensão para o Armário X
+activate Dash
+
+Dash -> API : 2. Envia Comando de Suspensão
+activate API
+
+API -> SQL : 3. Consulta estado das ferramentas do Armário X
+activate SQL
+
+alt Cenário A: Armário sem Pendências
+    SQL --> API : Retorna: 0 ferramentas em uso
+    
+    API -> EventStore : 4. Anexa evento: "Armario Suspenso" \n({Pendencias: false})
+    activate EventStore
+    EventStore --> API : Confirmação (Append-Only)
+    deactivate EventStore
+    
+    note right of API: O projetor assíncrono irá atualizar o SQL\npara marcar o armário como Offline.\nA telemetria futura será gravada, mas\nignorada para cálculo de risco (FOD).
+    
+    API --> Dash : 5. Devolve confirmação de suspensão
+    Dash --> Sup : Apresenta: "Armário X em Bypass. Alertas silenciados."
+
+else Cenário B: Armário com Pendências
+    SQL --> API : Retorna: Lista de ferramentas em uso
+    deactivate SQL
+    
+    API -> EventStore : 4a. Anexa evento: "Armario Suspenso" \n({Pendencias: true, Ferramentas: [...]})
+    activate EventStore
+    EventStore --> API : Confirmação (Append-Only)
+    deactivate EventStore
+    
+    API --> Dash : 5a. Devolve confirmação com alerta de risco
+    Dash --> Sup : Apresenta: "Armário X em Bypass. \nATENÇÃO: Ferramentas pendentes.Reconciliação manual será obrigatória."
+
+else Exceção C: Armário já suspenso ou inexistente
+    API --> Dash : Rejeita Comando (HTTP 400/404)
+    Dash --> Sup : Apresenta erro de validação
+end
+
+deactivate API
+deactivate Dash
+
+@enduml
