@@ -170,8 +170,11 @@ class CabinetSimulator(tk.Tk):
         _simulator_app = self
 
         self.title("TAP — Cabinet Simulator")
-        self.geometry("620x920")
-        self.resizable(False, False)
+        screen_h = self.winfo_screenheight()
+        win_h = min(920, screen_h - 80)
+        self.geometry(f"620x{win_h}")
+        self.minsize(560, 480)
+        self.resizable(True, True)
         self.configure(bg=DARK)
 
         self.collaborators    = []
@@ -823,4 +826,3 @@ class CabinetSimulator(tk.Tk):
 if __name__ == "__main__":
     app = CabinetSimulator()
     app.mainloop()
-

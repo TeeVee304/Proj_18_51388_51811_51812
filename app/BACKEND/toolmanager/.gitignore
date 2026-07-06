@@ -4,6 +4,10 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 
+### Secrets (never commit) ###
+env.properties
+integrity-keys.properties
+
 ### STS ###
 .apt_generated
 .classpath

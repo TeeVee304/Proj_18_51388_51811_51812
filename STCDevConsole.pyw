@@ -43,7 +43,7 @@ SERVICES = {
         "cwd": BASE / "app" / "SIMULATOR" / "CABINET",
         "env": {},
         "url": "http://localhost:5000",
-        "deps": ["requests", "flask"],
+        "deps": ["requests", "flask", "python-dotenv"],
         "clean_exits": [0, 1],
     },
     "gate": {
@@ -52,7 +52,7 @@ SERVICES = {
         "cwd": BASE / "app" / "SIMULATOR" / "GATE",
         "env": {"CACHE_FILE_PATH": str(GATE_CACHE_LOCAL)},
         "url": "http://localhost:5001",
-        "deps": ["flask"],
+        "deps": ["flask", "python-dotenv"],
     },
 }
 
@@ -340,67 +340,18 @@ class DbRow:
         self.log = log_fn
         self.frame = tk.Frame(parent, bg=BG)
 
-        self.dot = tk.Label(self.frame, text="●", fg=FG_DIM, bg=BG,
-                            font=("Consolas", 13))
-        self.dot.pack(side="left", padx=(6, 4))
-
         tk.Label(self.frame, text=t("db_label"), width=18, anchor="w",
                  bg=BG, fg=FG, font=("Segoe UI", 10)).pack(side="left")
-
-        self.status_lbl = tk.Label(self.frame, text="—", width=12, anchor="w",
-                                   bg=BG, fg=FG_DIM, font=("Consolas", 9))
-        self.status_lbl.pack(side="left", padx=4)
 
         b = dict(bg=BG3, fg=FG, activebackground="#3a3a3a", activeforeground="#fff",
                  relief="flat", font=("Segoe UI", 9), padx=10, pady=3,
                  cursor="hand2", bd=0)
-
-        tk.Button(self.frame, text=t("btn_db_check"),
-                  command=self.check, **b).pack(side="left", padx=(0, 3))
 
         pgadmin = next((p for p in PGADMIN_PATHS if p.exists()), None)
         if pgadmin:
             tk.Button(self.frame, text=t("btn_pgadmin"),
                       command=lambda: subprocess.Popen([str(pgadmin)]),
                       **b).pack(side="left")
-
-    def _status(self, color, text):
-        self.dot.config(fg=color)
-        self.status_lbl.config(text=text, fg=color)
-
-    def check(self):
-        self._status(YELLOW, t("db_checking"))
-
-        def _do():
-            if self._postgres_answers("localhost", 5432):
-                self.frame.after(0, lambda: self._status(GREEN, t("db_reachable")))
-            else:
-                self.frame.after(0, lambda: self._status(RED, t("db_unreachable")))
-
-        threading.Thread(target=_do, daemon=True).start()
-
-    @staticmethod
-    def _postgres_answers(host, port, timeout=2):
-        """Verifies a real PostgreSQL server is listening.
-
-        A bare TCP connect only proves *something* accepts the socket (a stale
-        Docker container, pgAdmin, an unrelated service, or a lingering
-        listener), which produced false "reachable" readings. Instead we speak
-        the first step of the PostgreSQL wire protocol: an SSLRequest message.
-        A genuine PostgreSQL backend replies with a single byte 'S' (SSL
-        supported) or 'N' (not supported); anything else — or no reply — means
-        it is not PostgreSQL.
-        """
-        # SSLRequest packet: Int32 length (8) + Int32 request code (80877103).
-        ssl_request = b"\x00\x00\x00\x08\x04\xd2\x16\x2f"
-        try:
-            with socket.create_connection((host, port), timeout=timeout) as s:
-                s.settimeout(timeout)
-                s.sendall(ssl_request)
-                reply = s.recv(1)
-                return reply in (b"S", b"N")
-        except Exception:
-            return False
 
 
 class DevConsole(tk.Tk):

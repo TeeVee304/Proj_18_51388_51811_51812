@@ -83,7 +83,7 @@ public class Cabinet {
      * (see UC05): heartbeat-based offline detection and offline alerts are
      * silenced for it until a supervisor/admin resumes it.
      */
-    @Column(name = "suspended", nullable = false)
+    @Column(name = "suspended", nullable = false, columnDefinition = "boolean not null default false")
     private boolean suspended = false;
 
 
