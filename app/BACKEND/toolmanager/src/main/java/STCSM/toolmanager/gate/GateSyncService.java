@@ -34,7 +34,7 @@ public class GateSyncService {
     @Transactional(readOnly = true)
     public void syncAll() {
         int count = 0;
-        for (Employee employee : employeeRepository.findAll()) {
+        for (Employee employee : employeeRepository.findByDeletedAtIsNull()) {
             int pending = loanRepository.findOpenLoansByEmployeeId(employee.getId()).size();
             gateClient.pushTechnician(employee.getId(), pending);
             count++;

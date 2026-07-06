@@ -2,6 +2,8 @@ package STCSM.toolmanager.model;
 
 import jakarta.persistence.*;
 import lombok.Data;
+import org.hibernate.annotations.NotFound;
+import org.hibernate.annotations.NotFoundAction;
 import java.time.LocalDateTime;
 
 
@@ -25,6 +27,7 @@ public class Loan {
     @ManyToOne
     @MapsId("toolId")
     @JoinColumn(name = "tool_id", nullable = false)
+    @NotFound(action = NotFoundAction.IGNORE)
     private Tool tool;
 
     /**
@@ -33,6 +36,7 @@ public class Loan {
     @ManyToOne
     @MapsId("employeeId")
     @JoinColumn(name = "employee_id", nullable = false)
+    @NotFound(action = NotFoundAction.IGNORE)
     private Employee employee;
 
     /**

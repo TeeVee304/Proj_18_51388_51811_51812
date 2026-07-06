@@ -29,6 +29,7 @@ SERVICES = {
         "env": {},
         "url": None,
         "restartable": True,
+        "port": 8080,
     },
     "frontend": {
         "label_key": "svc_frontend",
@@ -36,6 +37,7 @@ SERVICES = {
         "cwd": BASE / "app" / "FRONTEND" / "client",
         "env": {},
         "url": "http://localhost:5173",
+        "port": 5173,
     },
     "cabinet": {
         "label_key": "svc_cabinet",
@@ -45,6 +47,7 @@ SERVICES = {
         "url": "http://localhost:5000",
         "deps": ["requests", "flask", "python-dotenv"],
         "clean_exits": [0, 1],
+        "port": 5000,
     },
     "gate": {
         "label_key": "svc_gate",
@@ -53,8 +56,51 @@ SERVICES = {
         "env": {"CACHE_FILE_PATH": str(GATE_CACHE_LOCAL)},
         "url": "http://localhost:5001",
         "deps": ["flask", "python-dotenv", "requests"],
+        "port": 5001,
     },
 }
+
+
+def free_port(port, log_fn=None, label="System"):
+    killed = []
+    try:
+        if IS_WIN:
+            out = subprocess.run(
+                ["netstat", "-ano"],
+                capture_output=True, text=True, creationflags=0x08000000,
+            ).stdout
+            pids = set()
+            suffix = ":" + str(port)
+            for line in out.splitlines():
+                parts = line.split()
+                if len(parts) >= 5 and parts[0].upper().startswith("TCP") \
+                        and parts[3].upper() == "LISTENING" and parts[1].endswith(suffix):
+                    pids.add(parts[4])
+            for pid in pids:
+                if pid and pid.isdigit() and int(pid) not in (0, os.getpid()):
+                    subprocess.run(
+                        ["taskkill", "/T", "/F", "/PID", pid],
+                        capture_output=True, creationflags=0x08000000,
+                    )
+                    killed.append(pid)
+        else:
+            try:
+                out = subprocess.run(
+                    ["lsof", "-t", "-i", "tcp:" + str(port), "-sTCP:LISTEN"],
+                    capture_output=True, text=True,
+                ).stdout
+                for pid in out.split():
+                    if pid.isdigit() and int(pid) != os.getpid():
+                        subprocess.run(["kill", "-9", pid], capture_output=True)
+                        killed.append(pid)
+            except FileNotFoundError:
+                subprocess.run(["fuser", "-k", str(port) + "/tcp"], capture_output=True)
+    except Exception as exc:
+        if log_fn:
+            log_fn(label, "Could not free port " + str(port) + ": " + str(exc) + "\n")
+        return
+    if log_fn and killed:
+        log_fn(label, "Freed port " + str(port) + " (killed PID " + ", ".join(killed) + ")\n")
 
 VITE_CACHE_PATHS = [
     BASE / "app" / "FRONTEND" / "client" / "node_modules" / ".vite",
@@ -125,6 +171,7 @@ STRINGS = {
         "failed": "Failed",
         "quit_title": "Quit",
         "quit_msg": "Services are still running. Stop them and quit?",
+        "port_lbl": "Port",
     },
     "pt": {
         "title": "STCSM - Consola de Desenvolvimento",
@@ -173,6 +220,7 @@ STRINGS = {
         "failed": "Falhou",
         "quit_title": "Sair",
         "quit_msg": "Há serviços ativos. Parar tudo e sair?",
+        "port_lbl": "Porta",
     },
 }
 
@@ -210,6 +258,16 @@ class ServiceRow:
                  relief="flat", font=("Segoe UI", 9), padx=10, pady=3,
                  cursor="hand2", bd=0)
 
+        self.port_entry = None
+        if cfg.get("port"):
+            tk.Label(self.frame, text=t("port_lbl"), bg=BG, fg=FG_DIM,
+                     font=("Segoe UI", 8)).pack(side="left", padx=(4, 2))
+            self.port_entry = tk.Entry(self.frame, width=6, bg=BG3, fg=FG,
+                                       insertbackground=FG, relief="flat",
+                                       font=("Consolas", 9), justify="center")
+            self.port_entry.insert(0, str(cfg["port"]))
+            self.port_entry.pack(side="left", padx=(0, 6))
+
         self.btn_start = tk.Button(self.frame, text=t("start"), command=self.start, **b)
         self.btn_start.pack(side="left", padx=(0, 3))
 
@@ -233,6 +291,14 @@ class ServiceRow:
         self.dot.config(fg=color)
         self.status_lbl.config(text=text, fg=color)
 
+    def _get_port(self):
+        if self.port_entry is not None:
+            raw = self.port_entry.get().strip()
+            if raw.isdigit():
+                return int(raw)
+            return None
+        return self.cfg.get("port")
+
     def _stream(self, pipe):
         try:
             for raw in iter(pipe.readline, b""):
@@ -255,6 +321,9 @@ class ServiceRow:
 
     def _run(self):
         try:
+            port = self._get_port()
+            if port:
+                free_port(port, self.log, t(self.cfg["label_key"]))
             for dep in self.cfg.get("deps", []):
                 self.log(t(self.cfg["label_key"]), f"pip install {dep}\n")
                 subprocess.run(

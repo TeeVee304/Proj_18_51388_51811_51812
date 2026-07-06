@@ -1,5 +1,6 @@
 package STCSM.toolmanager.controller;
 
+import STCSM.toolmanager.dto.LoanHistoryDTO;
 import STCSM.toolmanager.model.Loan;
 import STCSM.toolmanager.service.LoanService;
 import org.springframework.web.bind.annotation.*;
@@ -33,7 +34,7 @@ public class LoanController {
      * @return a list of all loans
      */
     @GetMapping
-    public List<Loan> getAll() { return loanService.getAll(); }
+    public List<LoanHistoryDTO> getAll() { return loanService.getAll(); }
 
     
     /**

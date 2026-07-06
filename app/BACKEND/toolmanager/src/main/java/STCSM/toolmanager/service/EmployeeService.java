@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 
 /**
@@ -72,7 +73,7 @@ public class EmployeeService {
      * @return a list of all employees
      */
     public List<Employee> getAll() {
-        return employeeRepository.findAll();
+        return employeeRepository.findByDeletedAtIsNull();
     }
 
     /**
@@ -106,23 +107,38 @@ public class EmployeeService {
      */
     @Transactional
     public EmployeeCreationResult create(CreateEmployeeRequest req) {
-        Employee employee = new Employee();
-        employee.setId(req.id());
+        Employee employee;
+        Optional<Employee> existingById = employeeRepository.findByIdIncludingDeleted(req.id());
+        if (existingById.isPresent()) {
+            Employee current = existingById.get();
+            if (current.getDeletedAt() == null) {
+                throw new IllegalStateException("Employee id '" + req.id() + "' is already in use.");
+            }
+            employee = current;
+            employee.setDeletedAt(null);
+        } else {
+            employee = new Employee();
+            employee.setId(req.id());
+        }
         employee.setFirstName(req.firstName());
         employee.setLastName(req.lastName());
 
         String generatedUsername = req.firstName().trim().toLowerCase() + "." + req.lastName().trim().toLowerCase() + "@tap.pt";
-        if (employeeRepository.existsByUsername(generatedUsername)) {
-            throw new IllegalStateException(
-                "Username '" + generatedUsername + "' is already taken. " +
-                "Consider using an employee ID suffix to disambiguate."
-            );
+        Optional<Employee> usernameHolder = employeeRepository.findByUsernameIncludingDeleted(generatedUsername);
+        if (usernameHolder.isPresent() && !usernameHolder.get().getId().equals(employee.getId())) {
+            Employee holder = usernameHolder.get();
+            if (holder.getDeletedAt() == null) {
+                throw new IllegalStateException(
+                    "Username '" + generatedUsername + "' is already taken. " +
+                    "Consider using an employee ID suffix to disambiguate."
+                );
+            }
+            holder.setUsername(generatedUsername + ".removed." + holder.getId());
+            employeeRepository.saveAndFlush(holder);
         }
         employee.setUsername(generatedUsername);
         String temporaryPassword = generateTemporaryPassword();
         employee.setPassword(passwordEncoder.encode(temporaryPassword));
-        // The admin who created the account knows this temporary password, so the
-        // employee must replace it on first login before doing anything else.
         employee.setMustChangePassword(true);
 
         employee.setRole(req.role());
@@ -219,11 +235,22 @@ public class EmployeeService {
     public void delete(String id) {
         Employee employee = employeeRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Employee not found with id: " + id));
+        int openLoans = loanRepository.findOpenLoansByEmployeeId(id).size();
+        if (openLoans > 0) {
+            throw new IllegalStateException(
+                "Cannot remove employee '" + id + "': " + openLoans +
+                " tool(s) still checked out. The employee must return all tools first.");
+        }
+        String payload = jsonPayloadSerializer.serialize(employee);
+        String currentUsername = employee.getUsername() != null ? employee.getUsername() : id;
         employee.setDeletedAt(LocalDateTime.now());
+        employee.setSuspended(true);
+        employee.setUsername("removed." + id + "." + currentUsername);
+        employee.setMustChangePassword(false);
         employeeRepository.save(employee);
         outboxService.append(new AdminActionEvent(
                 "EMPLOYEE_DELETED", "Employee", id,
-                jsonPayloadSerializer.serialize(employee), "system"
+                payload, "system"
         ));
         messagingTemplate.convertAndSend("/topic/updates", "EMPLOYEE_DELETED");
     }
@@ -244,8 +271,8 @@ public class EmployeeService {
 
         List<PendingReturnDTO> pending = openLoans.stream()
                 .map(l -> new PendingReturnDTO(
-                        l.getTool().getId(),
-                        l.getTool().getDescription(),
+                        l.getId().getToolId(),
+                        l.getTool() != null ? l.getTool().getDescription() : null,
                         l.getId().getWithdrawalDate().toString()
                 ))
                 .toList();

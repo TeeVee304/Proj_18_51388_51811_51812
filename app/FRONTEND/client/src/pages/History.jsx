@@ -183,7 +183,15 @@ export default function History() {
                     </div>
                     <div style={{display:"flex",alignItems:"center",gap:12,marginTop:3,flexWrap:"wrap"}}>
                       <span style={{display:"flex",alignItems:"center",gap:4,fontSize:12,color:"#aaa",fontWeight:600}}>
-                        <IconUser/>{l.employee?.firstName} {l.employee?.lastName}
+                        <IconUser/>
+                        {l.employee
+                          ? (`${l.employee.firstName || ""} ${l.employee.lastName || ""}`.trim() || l.id?.employeeId)
+                          : l.id?.employeeId}
+                        {(!l.employee || l.employee.deletedAt) && (
+                          <span style={{marginLeft:6,fontSize:11,fontWeight:800,color:"#e06c75",background:"#fdeaea",borderRadius:6,padding:"1px 6px"}}>
+                            {t("history.removed_tag")}
+                          </span>
+                        )}
                       </span>
                       <span style={{display:"flex",alignItems:"center",gap:4,fontSize:12,color:"#aaa",fontWeight:600}}>
                         <IconTool/>ID: {l.tool?.id || l.id?.toolId}

@@ -7,12 +7,12 @@ import { can } from "../roles";
 export default function Users({ users, reload, user }) {
   const { t } = useTranslation();
   const [modal,   setModal]   = useState(false);
-  const [loading, setLoading] = useState({});
   const [form, setForm] = useState({ id:"", firstName:"", lastName:"", role:"TECHNICIAN" });
   // Holds the one-time temporary credentials to show the admin after creation.
   const [tempCreds, setTempCreds] = useState(null);
-
-  const setLoad = (key, val) => setLoading(l => ({...l, [key]:val}));
+  const [delTarget, setDelTarget] = useState(null);
+  const [delError, setDelError] = useState(null);
+  const [delBusy, setDelBusy] = useState(false);
 
   const handleAdd = async () => {
     if (!form.id.trim() || !form.firstName.trim() || !form.lastName.trim())
@@ -34,16 +34,24 @@ export default function Users({ users, reload, user }) {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!confirm(t("users.confirm_remove", { id }))) return;
-    setLoad(id, true);
+  const askDelete = (id) => { setDelError(null); setDelTarget(id); };
+
+  const doDelete = async () => {
+    const id = delTarget;
+    if (!id) return;
+    setDelBusy(true);
+    setDelError(null);
     try {
       await deleteEmployee(id);
       await reload();
+      setDelTarget(null);
     } catch (e) {
-      alert(t("users.error_remove") + e.message);
+      let msg = e.message;
+      const m = msg && msg.match(/\{[\s\S]*\}/);
+      if (m) { try { msg = JSON.parse(m[0]).error || msg; } catch { /* keep raw */ } }
+      setDelError(msg);
     } finally {
-      setLoad(id, false);
+      setDelBusy(false);
     }
   };
 
@@ -80,9 +88,9 @@ export default function Users({ users, reload, user }) {
           return (
             <div key={u.id} className="ucard" style={{background:"white",borderRadius:14,boxShadow:"0 2px 8px rgba(0,0,0,.07)",padding:24,position:"relative"}}>
               {can(user, "manage:users") && (
-                <button className="bdel" onClick={() => handleDelete(u.id)} disabled={loading[u.id]}
-                  style={{position:"absolute",top:16,right:16,background:"none",border:"none",cursor:"pointer",color:"#ddd",fontSize:14,opacity:loading[u.id]?.5:1}}>
-                  {loading[u.id] ? "..." : "✕"}
+                <button className="bdel" onClick={() => askDelete(u.id)}
+                  style={{position:"absolute",top:16,right:16,background:"none",border:"none",cursor:"pointer",color:"#ddd",fontSize:14}}>
+                  ✕
                 </button>
               )}
               <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:16}}>
@@ -160,6 +168,33 @@ export default function Users({ users, reload, user }) {
         >
           {t("common.close")}
         </button>
+      </Modal>
+
+      <Modal open={!!delTarget} onClose={() => { if (!delBusy) setDelTarget(null); }} title={t("users.confirm_title")}>
+        <p style={{fontSize:13,color:"#666",fontWeight:600,lineHeight:1.6,marginBottom:16}}>
+          {t("users.confirm_remove", { id: delTarget })}
+        </p>
+        {delError && (
+          <div style={{background:"#fdeaea",border:"1.5px solid #f5c2c2",color:"#b81b1b",borderRadius:10,padding:"10px 14px",fontSize:13,fontWeight:700,marginBottom:16,lineHeight:1.5}}>
+            {delError}
+          </div>
+        )}
+        <div style={{display:"flex",gap:10}}>
+          <button
+            onClick={() => setDelTarget(null)}
+            disabled={delBusy}
+            style={{flex:1,padding:12,fontSize:13,background:"#F5F5F5",color:"#555",border:"none",borderRadius:999,cursor:delBusy?"default":"pointer",fontWeight:800}}
+          >
+            {t("common.cancel")}
+          </button>
+          <button
+            onClick={doDelete}
+            disabled={delBusy}
+            style={{flex:1,padding:12,fontSize:13,background:"#e06c75",color:"#fff",border:"none",borderRadius:999,cursor:delBusy?"default":"pointer",fontWeight:800,opacity:delBusy?.7:1}}
+          >
+            {delBusy ? "..." : t("users.confirm_delete_btn")}
+          </button>
+        </div>
       </Modal>
     </>
   );

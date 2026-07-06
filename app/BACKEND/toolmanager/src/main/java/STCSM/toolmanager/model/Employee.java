@@ -3,7 +3,6 @@ package STCSM.toolmanager.model;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Data;
-import org.hibernate.annotations.SQLRestriction;
 import java.time.LocalDateTime;
 
 
@@ -13,7 +12,6 @@ import java.time.LocalDateTime;
 @Data
 @Entity
 @Table(name = "employee")
-@SQLRestriction("deleted_at IS NULL")
 public class Employee {
 
     /**

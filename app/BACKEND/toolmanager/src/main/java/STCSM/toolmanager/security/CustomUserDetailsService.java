@@ -43,6 +43,10 @@ public class CustomUserDetailsService implements UserDetailsService {
         Employee employee = repository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
 
+        if (employee.getDeletedAt() != null) {
+            throw new UsernameNotFoundException("Account removed: " + username);
+        }
+
         if (Boolean.TRUE.equals(employee.getSuspended())) {
             throw new UsernameNotFoundException("Account suspended: " + username);
         }
