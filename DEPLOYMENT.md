@@ -1,6 +1,6 @@
 # Guia de Deployment Seguro — STCSM
 
-Complementa o [SECURITY.md](SECURITY.md). Cobre TLS/HTTPS e gestão de segredos para
+Complementa o [SECURITY.md](doc/cibersecurity/SECURITY.md). Cobre TLS/HTTPS e gestão de segredos para
 um deployment real (para lá do protótipo com simuladores).
 
 ## 1. Gestão de segredos
@@ -32,7 +32,7 @@ renovação de certificados (Let's Encrypt) e HTTP/2 fora da aplicação.
 - O backend já está **proxy-aware** (`server.forward-headers-strategy=framework`):
   respeita o cabeçalho `X-Forwarded-Proto` do proxy, pelo que HSTS e a deteção de
   esquema HTTPS funcionam corretamente atrás do proxy.
-- Exemplo de configuração em [deploy/nginx.conf.example](deploy/nginx.conf.example).
+- Exemplo de configuração em [app/BACKEND/toolmanager/deploy/nginx.conf.example](app/BACKEND/toolmanager/deploy/nginx.conf.example).
 
 ### Atributos do cookie do JWT
 São configuráveis por ambiente:

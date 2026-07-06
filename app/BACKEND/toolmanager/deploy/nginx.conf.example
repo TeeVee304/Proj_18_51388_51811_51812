@@ -28,7 +28,7 @@ server {
     add_header X-Frame-Options "DENY" always;
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
 
-    # ── mTLS OPCIONAL para os endpoints de hardware (ver deploy/mtls/README.md) ──
+    # ── mTLS OPCIONAL para os endpoints de hardware (ver app/BACKEND/toolmanager/deploy/mtls/README.md) ──
     # Descomentar para exigir certificado de cliente nas chamadas dos simuladores,
     # reforçando o HMAC com autenticação mútua (defesa em profundidade).
     # ssl_client_certificate /etc/nginx/mtls/ca.crt;

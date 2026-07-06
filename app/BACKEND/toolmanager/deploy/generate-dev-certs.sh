@@ -2,8 +2,8 @@
 # Generates a self-signed TLS certificate for LOCAL/DEV HTTPS only.
 # NEVER use self-signed certs in production — use Let's Encrypt / a real CA.
 #
-# Usage:  ./deploy/generate-dev-certs.sh [hostname]
-# Output: deploy/certs/dev.crt and deploy/certs/dev.key
+# Usage:  ./app/BACKEND/toolmanager/deploy/generate-dev-certs.sh [hostname]
+# Output: app/BACKEND/toolmanager/deploy/certs/dev.crt and app/BACKEND/toolmanager/deploy/certs/dev.key
 set -euo pipefail
 
 HOST="${1:-localhost}"

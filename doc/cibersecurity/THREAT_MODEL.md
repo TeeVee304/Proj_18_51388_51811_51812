@@ -68,7 +68,7 @@ flowchart LR
 |---|---|---|
 | **S**poofing | Dispositivo falso a injetar eventos | HMAC-SHA256 por dispositivo + fallback (`HmacSecurityFilter`) |
 | **T**ampering / **R**eplay | Reenvio de um evento capturado | `timestamp+nonce` assinados; nonce de uso único + janela ±5 min |
-| **I**nformation disclosure | Interceção do tráfego | TLS; **mTLS opcional** para os endpoints de hardware (`deploy/mtls`) |
+| **I**nformation disclosure | Interceção do tráfego | TLS; **mTLS opcional** para os endpoints de hardware (`app/BACKEND/toolmanager/deploy/mtls`) |
 | **D**oS | Flood de heartbeats/eventos | Rate limiting por IP em `/cabinets` |
 | **E**oP | Endpoint de hardware a chamar API privilegiada | HMAC concede apenas `ROLE_TECHNICIAN`; não dá acesso admin |
 

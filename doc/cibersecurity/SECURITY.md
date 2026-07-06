@@ -18,9 +18,17 @@ de manutenção de sistemas críticos.
   `@PreAuthorize` ao nível de método/controlador.
 - **BCrypt** (work factor 12) para hashing de passwords.
 - Contas criadas via API recebem **password temporária aleatória** (`SecureRandom`,
-  20 caracteres), devolvida uma única vez no header `X-Temporary-Password`.
-- Definição manual de password sujeita a **política mínima** (≥ 12 caracteres,
-  pelo menos uma letra e um dígito).
+  20 caracteres), devolvida uma única vez no corpo da resposta de criação (e no
+  header `X-Temporary-Password` para clientes de API).
+- **Mudança de password obrigatória no primeiro acesso**: contas novas (e passwords
+  redefinidas por um admin) ficam marcadas com `mustChangePassword`. O JWT emitido
+  transporta a claim `pwd_reset` e o `JwtAuthenticationFilter` **bloqueia todos os
+  endpoints** (HTTP 403) exceto `POST /account/change-password` até o utilizador
+  definir uma password própria — a imposição é **do lado do servidor**, não apenas
+  da UI. Garante que nenhuma credencial temporária/conhecida pelo admin permanece em uso.
+- Definição de password (obrigatória ou voluntária, via self-service) sujeita a
+  **política mínima** (≥ 12 caracteres, pelo menos uma letra e um dígito) e ao
+  **breach check** (HIBP), com rejeição de reutilização da password atual.
 - **Rate limiting** no login por IP **e** por username (Bucket4j), com registo das
   falhas no audit log.
 
@@ -102,7 +110,7 @@ controle totalmente a BD. Uma âncora é gravada após cada verificação de int
 (arranque e `POST /admin/integrity/verify`).
 
 ### 5.5. Endpoints (ADMIN)
-- `POST /admin/integrity/verify` — verificação completa (event store + audit log) e nova âncora WORM.
+- `POST /admin/integrity/verify` — verificação do event store e do audit log, com registo de nova âncora WORM.
 - `GET  /admin/integrity/audit-log` — validação da cadeia de auditoria.
 - `GET  /admin/integrity/status` — último snapshot registado.
 - `GET  /admin/integrity/worm` — verificação do log WORM (assinaturas + cadeia + cross-check com a BD).
@@ -131,12 +139,12 @@ controle totalmente a BD. Uma âncora é gravada após cada verificação de int
   (`@ActiveProfiles("test")`), nunca a PostgreSQL de produção.
 - **CI de segurança** (`.github/workflows/security.yml`): build+test, **CodeQL** (SAST),
   **OWASP Dependency-Check** (SCA) e **gitleaks** (secret scanning). **DAST** com OWASP
-  ZAP em `security/zap-baseline.sh`.
+  ZAP em `app/BACKEND/toolmanager/security/zap-baseline.sh`.
 
 ## 8. Autenticação, transporte e CSRF (detalhe adicional)
 
-- **TLS/HTTPS**: terminação no nginx (`deploy/nginx.conf.example`, TLS 1.2/1.3 + HSTS);
-  cert de dev via `deploy/generate-dev-certs.sh`. Cookie de sessão `Secure`.
+- **TLS/HTTPS**: terminação no nginx (`app/BACKEND/toolmanager/deploy/nginx.conf.example`, TLS 1.2/1.3 + HSTS);
+  cert de dev via `app/BACKEND/toolmanager/deploy/generate-dev-certs.sh`. Cookie de sessão `Secure`.
 - **CSRF**: cookie `SameSite=Strict` **+** header custom obrigatório (`X-STC-CSRF`) em
   escritas autenticadas por cookie (`CsrfHeaderFilter`), isentando Bearer/HMAC/login
   (padrão *custom request header* do OWASP CSRF Cheat Sheet).
@@ -144,12 +152,17 @@ controle totalmente a BD. Uma âncora é gravada após cada verificação de int
   (`jwt-secret` + `jwt-secret-previous`), sem forçar re-login (RFC 7515; NIST 800-57).
 - **Password breach check** (HIBP k-anonimato, *fail-open*) na definição de password.
 - **Rate limiting** também em `/cabinets` (hardware) e `/admin` (`RateLimitFilter`).
+- **Anti-spoofing de IP**: o cabeçalho `X-Forwarded-For` do cliente **não é aceite** por
+  defeito (`server.forward-headers-strategy=none`); o IP usado no rate limiting e
+  registado no audit log é o do socket TCP real. Impede que um atacante contorne os
+  limites de login/pedidos (ou falsifique o IP nos registos) rodando o cabeçalho. Só
+  deve passar a `framework` quando atrás de um proxy reverso de confiança que o defina.
 - **CSP endurecida** com `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`,
   `frame-ancestors 'none'` (mantém `style-src 'unsafe-inline'` por causa dos *inline
   styles* do React — ver [THREAT_MODEL.md](THREAT_MODEL.md) §4).
-- **mTLS opcional** hardware↔backend (`deploy/mtls/`), como defesa em profundidade.
+- **mTLS opcional** hardware↔backend (`app/BACKEND/toolmanager/deploy/mtls/`), como defesa em profundidade.
 
-Modelo de ameaças **STRIDE** completo em [THREAT_MODEL.md](THREAT_MODEL.md).
+Modelo de ameaças **STRIDE** em [THREAT_MODEL.md](THREAT_MODEL.md).
 
 ## 9. Mapeamento a modelos de indústria
 

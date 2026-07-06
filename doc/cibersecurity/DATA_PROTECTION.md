@@ -23,7 +23,7 @@ De acordo com o Artigo 30.º do RGPD, mapeamos os tratamentos de dados pessoais 
 
 ## 2. Privacy by Design e Segurança (Art. 25.º e Art. 32.º)
 
-Para proteger os dados pessoais contra acesso não autorizado, fugas de dados ou ameaças internas (Insiders), o sistema adota as seguintes medidas criptográficas avançadas:
+Para proteger os dados pessoais contra acesso não autorizado, fugas de dados ou ameaças internas (Insiders), o sistema adota as seguintes medidas criptográficas:
 
 ### 2.1. Cifra de Palavras-Passe (Irreversível)
 As passwords dos utilizadores nunca são guardadas. É utilizada a função de derivação de chaves **BCrypt** com *salt* dinâmico. O sistema valida credenciais mas tem um esquema "Zero-Knowledge" sobre as passwords reais.
@@ -31,7 +31,7 @@ As passwords dos utilizadores nunca são guardadas. É utilizada a função de d
 ### 2.2. Encriptação PII Transparente em Repouso (AES-GCM)
 Dados de Identificação Pessoal (Nomes e Emails na tabela `employee`) e os dados de auditoria (Ator e Detalhes na tabela `security_audit_log`) estão **cifrados em repouso**. 
 A aplicação Java utiliza o conversor `PiiAttributeConverter` que cifra e decifra automaticamente os dados no trânsito para a Base de Dados, utilizando **AES-GCM (Advanced Encryption Standard - Galois/Counter Mode)**.
-* **Benefício:** Se um atacante extrair um backup físico da base de dados, todos os nomes e identidades aparecerão como lixo criptográfico codificado em Base64, sendo impossíveis de ler sem a `PII_ENCRYPTION_KEY` guardada em segurança nos servidores de aplicação.
+* **Benefício:** Se um atacante extrair um backup físico da base de dados, os nomes e identidades aparecem como texto cifrado codificado em Base64, ilegível sem a `PII_ENCRYPTION_KEY`, que é mantida à parte nos servidores de aplicação.
 
 ---
 
@@ -43,8 +43,8 @@ O RGPD concede o **"Direito ao Esquecimento"** (Art. 17.º), exigindo que dados 
 A implementação no STCSM prepara o terreno para a técnica de **Crypto-shredding (Destruição Criptográfica)**:
 1. Uma vez que o nome do utilizador (`actor` e `details`) no log de segurança está cifrado com AES-GCM, o texto na base de dados é apenas um "ciphertext" ininteligível.
 2. Para "apagar" o utilizador mantendo o log de auditoria intacto, o sistema elimina apenas a correlação física do trabalhador.
-3. Como o *Audit Log* apenas guarda referências opacas, a cadeia criptográfica SHA-256 mantém-se perfeitamente válida e contínua, mas a identidade por trás daquela chave desaparece matematicamente para sempre.
-4. Na tabela `employee`, aplicamos *Soft-Delete* (`deleted_at`) e encriptamos o registo inativo, anonimizando-o totalmente do ponto de vista do DBA.
+3. Como o *Audit Log* apenas guarda referências opacas, a cadeia criptográfica SHA-256 mantém-se válida e contínua, mas a identidade por trás dessa chave deixa de poder ser recuperada.
+4. Na tabela `employee`, aplicamos *Soft-Delete* (`deleted_at`) e encriptamos o registo inativo, anonimizando-o do ponto de vista do DBA.
 
 ---
 
