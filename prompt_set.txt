@@ -1,0 +1,63 @@
+PROMPT_SET.TXT — STCSM (LEIM-STC-SM-Projeto-18)
+=================================================
+Documento exigido pela UC de Projeto (PRJ): lista estruturada dos prompts mais
+relevantes usados com ferramentas de IA generativa (IAg) ao longo do projeto,
+associados aos ficheiros de código/documentação gerados ou fortemente apoiados
+por esse prompt. Ver também as etiquetas `#my_code` no código-fonte, que marcam
+as secções com contributo individual forte (não gerado/copiado diretamente da IAg).
+
+Formato de cada entrada:
+-------------------------
+[N] Título curto do prompt
+Autor: <nome>
+Ferramenta: <ex. ChatGPT / Claude / GitHub Copilot>
+Contexto/objetivo: <o que se pretendia resolver>
+Prompt (resumido ou completo):
+  """
+  <texto do prompt>
+  """
+Ficheiros associados: <caminhos relativos ao repo>
+Resultado/avaliação: <o que foi aceite, alterado, ou rejeitado, e porquê>
+
+---------------------------------------------------------------------------
+
+[EXEMPLO — substituir pelos prompts reais do grupo]
+
+[1] Desenho do pipeline de projeções resiliente (outbox + checkpoint + dead-letter)
+Autor: <preencher>
+Ferramenta: <preencher>
+Contexto/objetivo: garantir que a publicação de eventos e a atualização das
+projeções de leitura (inventário, auditoria) sobrevivem a falhas parciais sem
+perder nem duplicar eventos.
+Prompt (resumido):
+  """
+  no contexto de um sistema event-sourced em Spring Boot/PostgreSQL, como
+  engenheiro responsável pela consistência dos dados, analisa o pipeline de
+  projeção de eventos (outbox -> checkpoint -> handlers de projeção), em:
+  - requisito: garantir at-least-once delivery sem duplicar efeitos visíveis
+  - dependências: event store, tabela de checkpoints, tabela de dead-letter
+  responde indicando: 1) desenho concreto das tabelas/serviços necessários,
+  2) como isolar eventos que falham repetidamente sem bloquear o pipeline
+  """
+Ficheiros associados:
+  app/BACKEND/toolmanager/src/main/java/STCSM/toolmanager/model/OutboxEvent.java
+  app/BACKEND/toolmanager/src/main/java/STCSM/toolmanager/model/ProjectionCheckpoint.java
+  app/BACKEND/toolmanager/src/main/java/STCSM/toolmanager/model/ProjectionDeadLetter.java
+  app/BACKEND/toolmanager/src/main/java/STCSM/toolmanager/cqrs/projection/ProjectionRunner.java
+Resultado/avaliação: <preencher — o que foi aceite tal e qual, o que foi
+redesenhado pelo grupo, e porquê>
+
+[2] <próximo prompt relevante>
+Autor:
+Ferramenta:
+Contexto/objetivo:
+Prompt:
+  """
+  """
+Ficheiros associados:
+Resultado/avaliação:
+
+---------------------------------------------------------------------------
+NOTA: preencher com os prompts efetivamente usados (não inventar/reconstituir
+prompts a posteriori só para o documento — isso contraria o objetivo da secção,
+que é mostrar evidência real do processo de pensamento crítico do grupo).
