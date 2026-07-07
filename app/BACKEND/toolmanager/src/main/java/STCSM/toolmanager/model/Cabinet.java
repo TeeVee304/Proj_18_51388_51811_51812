@@ -2,6 +2,8 @@ package STCSM.toolmanager.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+import jakarta.persistence.Convert;
+import STCSM.toolmanager.security.PiiAttributeConverter;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -66,6 +68,7 @@ public class Cabinet {
     private String ipAddress;
 
     @JsonIgnore
+    @Convert(converter = PiiAttributeConverter.class)
     @Column(name = "hmac_secret")
     private String hmacSecret;
 

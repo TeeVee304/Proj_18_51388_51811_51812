@@ -63,8 +63,7 @@ public class SnapshotSigningService {
             }
             generateAndPersist(path);
         } catch (Exception e) {
-            log.error("Failed to initialise snapshot signing keys; falling back to an in-memory keypair.", e);
-            generateInMemory();
+            throw new IllegalStateException("CRITICAL: Failed to initialise snapshot signing keys. Cannot start without persistent signing keys.", e);
         }
     }
 
@@ -90,22 +89,17 @@ public class SnapshotSigningService {
         Properties props = new Properties();
         props.setProperty("private.key", Base64.getEncoder().encodeToString(privateKey.getEncoded()));
         props.setProperty("public.key", Base64.getEncoder().encodeToString(publicKey.getEncoded()));
-        try (var out = Files.newOutputStream(path)) {
+        try (var out = Files.newOutputStream(path, java.nio.file.StandardOpenOption.CREATE_NEW)) {
             props.store(out, "STCSM integrity snapshot signing keys - keep the private key secret");
         }
+        java.io.File keyFile = path.toFile();
+        keyFile.setReadable(false, false);
+        keyFile.setReadable(true, true);
+        keyFile.setWritable(false, false);
+        keyFile.setWritable(true, true);
         log.warn("Generated a new snapshot signing keypair at {}. Keep this file out of version control and back up the private key offline.",
                 path.toAbsolutePath());
         log.info("Snapshot signing public key (base64 X509): {}", getPublicKeyBase64());
-    }
-
-    private void generateInMemory() {
-        try {
-            KeyPair pair = newKeyPair();
-            this.privateKey = pair.getPrivate();
-            this.publicKey = pair.getPublic();
-        } catch (Exception e) {
-            throw new IllegalStateException("Unable to generate snapshot signing keypair", e);
-        }
     }
 
     public String sign(String data) {

@@ -154,6 +154,8 @@ public class AuthController {
 
             ResponseCookie cookie = buildJwtCookie(token, Duration.ofHours(8));
 
+            auditService.log(user.getUsername(), "LOGIN", "AUTH", "SUCCESS", "Login successful, role=" + role, httpRequest);
+
             return ResponseEntity.ok()
                     .header(HttpHeaders.SET_COOKIE, cookie.toString())
                     .body(Map.of(
@@ -182,7 +184,14 @@ public class AuthController {
     public ResponseEntity<Void> logout(HttpServletRequest httpRequest) {
         String token = extractToken(httpRequest);
         if (token != null) {
+            String username = "unknown";
+            try {
+                username = jwtService.extractUsername(token);
+            } catch (Exception e) {
+                log.debug("Could not extract username from token during logout", e);
+            }
             tokenRevocationService.revoke(token);
+            auditService.log(username, "LOGOUT", "AUTH", "SUCCESS", "Session terminated", httpRequest);
         }
         ResponseCookie cookie = buildJwtCookie("", Duration.ZERO);
 
