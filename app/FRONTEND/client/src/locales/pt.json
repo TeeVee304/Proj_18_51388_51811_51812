@@ -163,7 +163,22 @@
     "modal_id_field": "ID da Ferramenta",
     "modal_desc_field": "Descrição",
     "modal_allocate_field": "Alocar ao Armário",
-    "modal_add_btn": "Adicionar Ferramenta"
+    "modal_add_btn": "Adicionar Ferramenta",
+    "force_status_btn": "Forçar Estado",
+    "view_allocation_btn": "Ver Alocação",
+    "modal_force_status_title": "Forçar Estado da Ferramenta",
+    "modal_force_status_field": "Novo Estado",
+    "modal_force_reason_field": "Motivo (obrigatório)",
+    "modal_force_reason_placeholder": "ex: Ferramenta confirmada como perdida após busca física no hangar",
+    "modal_force_submit_btn": "Forçar Estado",
+    "force_status_fill_required": "Escolhe o novo estado e indica o motivo.",
+    "force_status_pending": "Pedido aceite — o estado é atualizado de forma assíncrona, deve refletir-se em poucos segundos.",
+    "error_force_status": "Erro ao forçar estado: ",
+    "modal_allocation_title": "Alocação da Ferramenta",
+    "allocation_cabinet_field": "Armário",
+    "allocation_entry_field": "Alocada desde",
+    "allocation_none": "Esta ferramenta não está alocada a nenhum armário.",
+    "error_allocation": "Erro ao consultar alocação: "
   },
   "users": {
     "title": "Técnicos e Administradores",

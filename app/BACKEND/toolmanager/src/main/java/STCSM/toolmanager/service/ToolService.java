@@ -4,6 +4,7 @@ import STCSM.toolmanager.cqrs.aggregate.AggregateConcurrencyException;
 import STCSM.toolmanager.cqrs.aggregate.EventSourcedToolRepository;
 import STCSM.toolmanager.cqrs.event.AdminActionEvent;
 import STCSM.toolmanager.cqrs.event.ToolRegisteredEvent;
+import STCSM.toolmanager.cqrs.handler.ToolCommandExecutor;
 import STCSM.toolmanager.dto.CreateToolRequest;
 import STCSM.toolmanager.dto.UpdateToolRequest;
 import STCSM.toolmanager.model.Tool;
@@ -32,6 +33,12 @@ public class ToolService {
     private final JsonPayloadSerializer jsonPayloadSerializer;
     private final org.springframework.messaging.simp.SimpMessagingTemplate messagingTemplate;
     private final EventSourcedToolRepository toolAggregates;
+    private final ToolCommandExecutor toolCommandExecutor;
+
+    /**
+     * Internal record representing the payload of a forced-status outbox event.
+     */
+    private record ForcedStatusPayload(String toolId, String newStatus, String adminId, String reason) {}
 
     /**
      * Retrieves all tools.
@@ -141,5 +148,49 @@ public class ToolService {
                 jsonPayloadSerializer.serialize(tool), "system"
         ));
         messagingTemplate.convertAndSend("/topic/updates", "TOOL_DELETED");
+    }
+
+    /**
+     * Forces a tool's status directly, bypassing the normal withdraw/return event-sourced flow
+     * (UC04 - Forcar Transicao de Estado). Retries on optimistic-concurrency conflicts, mirroring
+     * CommandHandler's retry strategy for the cabinet-close flow, since a single admin action is
+     * not expected to race often but should not fail outright on a rare version conflict.
+     *
+     * @param id        the tool identifier
+     * @param newStatus the status to force
+     * @param adminId   the authenticated administrator performing the override
+     * @param reason    justification for the override (required, kept for audit)
+     * @return the outcome of the operation (APPLIED, NOOP if already in that status, or UNREGISTERED)
+     * @throws EntityNotFoundException        if the tool has no event stream
+     * @throws AggregateConcurrencyException if version conflicts persist after retries
+     */
+    public ToolCommandExecutor.Outcome forceStatus(String id, Tool.ToolStatus newStatus, String adminId, String reason) {
+        if (!toolAggregates.exists(id)) {
+            throw new EntityNotFoundException("Tool not found with id: " + id);
+        }
+        for (int attempt = 1; ; attempt++) {
+            try {
+                ToolCommandExecutor.Outcome outcome = toolCommandExecutor.applyForceStatus(id, newStatus, adminId, reason);
+                if (outcome == ToolCommandExecutor.Outcome.APPLIED) {
+                    outboxService.append(new AdminActionEvent(
+                            "TOOL_STATUS_FORCED", "Tool", id,
+                            jsonPayloadSerializer.serialize(new ForcedStatusPayload(id, newStatus.name(), adminId, reason)),
+                            adminId
+                    ));
+                    messagingTemplate.convertAndSend("/topic/updates", "TOOL_STATUS_FORCED");
+                }
+                return outcome;
+            } catch (AggregateConcurrencyException e) {
+                if (attempt >= 5) {
+                    throw e;
+                }
+                try {
+                    Thread.sleep(Math.min(20L * attempt, 200L));
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    throw new IllegalStateException("Interrupted during OCC backoff", ie);
+                }
+            }
+        }
     }
 }

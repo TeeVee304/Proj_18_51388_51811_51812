@@ -4,6 +4,7 @@ import STCSM.toolmanager.cqrs.event.DomainEventPayload;
 import STCSM.toolmanager.cqrs.event.EventTypeRegistry;
 import STCSM.toolmanager.cqrs.event.ToolRegisteredEvent;
 import STCSM.toolmanager.cqrs.event.ToolReturnedEvent;
+import STCSM.toolmanager.cqrs.event.ToolStatusForcedEvent;
 import STCSM.toolmanager.cqrs.event.ToolWithdrawnEvent;
 import STCSM.toolmanager.cqrs.projector.InventoryProjector;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -57,6 +58,8 @@ public class ToolEventDispatcher implements EventHandler {
             inventoryProjector.applyWithdrawn(e);
         } else if (event instanceof ToolReturnedEvent e) {
             inventoryProjector.applyReturned(e);
+        } else if (event instanceof ToolStatusForcedEvent e) {
+            inventoryProjector.applyForced(e);
         }
     }
 

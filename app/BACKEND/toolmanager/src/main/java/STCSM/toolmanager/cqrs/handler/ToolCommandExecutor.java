@@ -4,6 +4,7 @@ import STCSM.toolmanager.cqrs.aggregate.EventSourcedToolRepository;
 import STCSM.toolmanager.cqrs.aggregate.ToolAggregate;
 import STCSM.toolmanager.cqrs.event.DomainEventPayload;
 import STCSM.toolmanager.dto.CabinetCloseEventDTO;
+import STCSM.toolmanager.model.Tool;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -77,6 +78,33 @@ public class ToolCommandExecutor {
 
         
         
+        toolAggregates.save(toolId, tool.getVersion(), events);
+        return Outcome.APPLIED;
+    }
+
+    /**
+     * Applies an administrative status override to a tool aggregate (UC04 - Forcar Transicao
+     * de Estado), bypassing the normal withdraw/return reconciliation.
+     *
+     * @param toolId    the identifier of the tool
+     * @param newStatus the status to force
+     * @param adminId   the authenticated administrator performing the override
+     * @param reason    justification for the override (kept for audit)
+     * @return the outcome of the operation
+     */
+    @Transactional
+    public Outcome applyForceStatus(String toolId, Tool.ToolStatus newStatus, String adminId, String reason) {
+        ToolAggregate tool = toolAggregates.load(toolId);
+        if (!tool.isRegistered()) {
+            log.warn("Tool {} has no event stream; cannot force status.", toolId);
+            return Outcome.UNREGISTERED;
+        }
+
+        List<DomainEventPayload> events = tool.forceStatus(newStatus, adminId, reason, LocalDateTime.now());
+        if (events.isEmpty()) {
+            return Outcome.NOOP;
+        }
+
         toolAggregates.save(toolId, tool.getVersion(), events);
         return Outcome.APPLIED;
     }

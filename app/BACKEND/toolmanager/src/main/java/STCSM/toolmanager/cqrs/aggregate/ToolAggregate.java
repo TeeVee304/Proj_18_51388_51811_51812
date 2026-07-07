@@ -3,6 +3,7 @@ package STCSM.toolmanager.cqrs.aggregate;
 import STCSM.toolmanager.cqrs.event.DomainEventPayload;
 import STCSM.toolmanager.cqrs.event.ToolRegisteredEvent;
 import STCSM.toolmanager.cqrs.event.ToolReturnedEvent;
+import STCSM.toolmanager.cqrs.event.ToolStatusForcedEvent;
 import STCSM.toolmanager.cqrs.event.ToolWithdrawnEvent;
 import STCSM.toolmanager.model.Tool.ToolStatus;
 
@@ -74,6 +75,25 @@ public class ToolAggregate {
     }
 
     /**
+     * Produces a status-override event when an administrator forces a tool's status directly,
+     * bypassing the normal withdraw/return reconciliation (UC04 - Forcar Transicao de Estado).
+     *
+     * @param newStatus the status the administrator wants to force
+     * @param adminId   the authenticated administrator performing the override
+     * @param reason    justification for the override (kept for audit)
+     * @param at        the timestamp of the override
+     * @return a list containing the resulting domain event, or an empty list if the tool is
+     *         already in the requested status (no-op)
+     */
+    public List<DomainEventPayload> forceStatus(ToolStatus newStatus, String adminId, String reason, LocalDateTime at) {
+        requireRegistered();
+        if (this.status == newStatus) {
+            return List.of();
+        }
+        return List.of(new ToolStatusForcedEvent(id, newStatus.name(), adminId, reason, at));
+    }
+
+    /**
      * Applies a domain event to mutate the internal state of the aggregate.
      *
      * @param event the domain event payload to apply
@@ -89,8 +109,13 @@ public class ToolAggregate {
         } else if (event instanceof ToolReturnedEvent e) {
             this.status = ToolStatus.IN_CABINET;
             this.holderEmployeeId = null;
+        } else if (event instanceof ToolStatusForcedEvent e) {
+            this.status = ToolStatus.valueOf(e.newStatus());
+            if (this.status != ToolStatus.IN_USE) {
+                this.holderEmployeeId = null;
+            }
         }
-        
+
     }
 
     /**

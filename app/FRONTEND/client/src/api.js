@@ -71,6 +71,14 @@ export const getTool            = (id)         => api(`/tools/${id}`);
 export const createTool         = (body)       => api("/tools", { method:"POST", body:JSON.stringify(body) });
 export const updateTool         = (id, body)   => api(`/tools/${id}`, { method:"PUT", body:JSON.stringify(body) });
 export const deleteTool         = (id)         => api(`/tools/${id}`, { method:"DELETE" });
+// UC04 - Forcar Transicao de Estado (ADMIN only on the backend). Processed
+// asynchronously: a 202 here means accepted, not yet applied to the read model.
+export const forceToolStatus    = (id, newStatus, reason) =>
+  api(`/tools/${id}/status`, { method:"PUT", body:JSON.stringify({ newStatus, reason }) });
+// UC07 - Consultar Alocacao de Ferramenta. Throws a 404-tagged error (err.status === 404)
+// when the tool is not currently allocated to any cabinet — callers should treat that
+// as "no allocation", not as a failure.
+export const getToolAllocation   = (id)         => api(`/tools/${id}/allocation`);
 
 // ── Allocations ───────────────────────────────────────────────────────────────
 export const allocateTool       = (toolId, cabinetId) =>

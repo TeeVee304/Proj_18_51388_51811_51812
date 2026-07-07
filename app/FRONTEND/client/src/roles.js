@@ -18,6 +18,18 @@ export function can(user, action) {
     case "manage:shifts":
       return ["SUPERVISOR", "ADMIN"].includes(role);
 
+    // UC07: consulting a tool's current allocation is a read, same audience as
+    // viewing the tools list.
+    case "view:allocation":
+      return ["TECHNICIAN", "SUPERVISOR", "ADMIN"].includes(role);
+
+    // UC04: forcing a tool's status bypasses the normal withdraw/return flow, so
+    // it's a safety override kept to the same audience that already manages tools
+    // (mirrors the backend's @PreAuthorize hasAnyRole('SUPERVISOR','ADMIN') on
+    // PUT /tools/{id}/status).
+    case "force:tool-status":
+      return ["SUPERVISOR", "ADMIN"].includes(role);
+
     // Clearance reports: emitting a facility release verdict is a
     // Supervisor/Admin responsibility (mirrors the backend endpoint's
     // @PreAuthorize hasAnyRole('SUPERVISOR','ADMIN')).

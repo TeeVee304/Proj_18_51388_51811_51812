@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 
 /**
@@ -98,6 +99,18 @@ public class AllocationService {
 
         List<Allocation> active = allocationRepository.findActiveAllocationsByCabinetId(cabinetId);
         return active.stream().map(Allocation::getTool).toList();
+    }
+
+    /**
+     * Finds the current active allocation of a tool, if any (UC07 - Consultar Alocacao de
+     * Ferramenta). Simply exposes the existing repository query; empty means the tool is not
+     * currently allocated to any cabinet.
+     *
+     * @param toolId the ID of the tool
+     * @return the active allocation, or empty if none exists
+     */
+    public Optional<Allocation> findActiveAllocation(String toolId) {
+        return allocationRepository.findActiveAllocationByToolId(toolId);
     }
 
     /**

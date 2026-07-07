@@ -2,6 +2,7 @@ package STCSM.toolmanager.cqrs.projector;
 
 import STCSM.toolmanager.cqrs.event.ToolRegisteredEvent;
 import STCSM.toolmanager.cqrs.event.ToolReturnedEvent;
+import STCSM.toolmanager.cqrs.event.ToolStatusForcedEvent;
 import STCSM.toolmanager.cqrs.event.ToolWithdrawnEvent;
 import STCSM.toolmanager.model.Employee;
 import STCSM.toolmanager.model.Loan;
@@ -141,5 +142,27 @@ public class InventoryProjector {
                 },
                 () -> log.warn("InventoryProjector: No active loan found for tool {} to close.", tool.getId())
         );
+    }
+
+    /**
+     * Applies a ToolStatusForcedEvent (administrator override, UC04) to the read model.
+     * Unlike withdraw/return, this does not touch loan records: it represents an explicit
+     * administrative correction rather than a physical withdrawal/return detected at a cabinet.
+     *
+     * @param event the domain event containing the forced status details
+     */
+    public void applyForced(ToolStatusForcedEvent event) {
+        log.info("Projecting ToolStatusForcedEvent for tool {} -> {} (by {})",
+                event.toolId(), event.newStatus(), event.adminId());
+
+        Tool tool = toolRepository.findById(event.toolId()).orElse(null);
+        if (tool == null) {
+            log.error("InventoryProjector: Tool {} not found for ToolStatusForcedEvent. Read model will diverge.", event.toolId());
+            return;
+        }
+
+        tool.setStatus(Tool.ToolStatus.valueOf(event.newStatus()));
+        tool.setLastUpdated(event.timestamp());
+        toolRepository.save(tool);
     }
 }

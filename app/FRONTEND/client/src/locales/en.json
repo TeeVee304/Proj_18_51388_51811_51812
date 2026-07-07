@@ -163,7 +163,22 @@
     "modal_id_field": "Tool ID",
     "modal_desc_field": "Description",
     "modal_allocate_field": "Allocate to Cabinet",
-    "modal_add_btn": "Add Tool"
+    "modal_add_btn": "Add Tool",
+    "force_status_btn": "Force Status",
+    "view_allocation_btn": "View Allocation",
+    "modal_force_status_title": "Force Tool Status",
+    "modal_force_status_field": "New Status",
+    "modal_force_reason_field": "Reason (required)",
+    "modal_force_reason_placeholder": "e.g. Tool confirmed lost after physical search of the hangar",
+    "modal_force_submit_btn": "Force Status",
+    "force_status_fill_required": "Choose the new status and provide a reason.",
+    "force_status_pending": "Request accepted — the status updates asynchronously, it should reflect within a few seconds.",
+    "error_force_status": "Error forcing status: ",
+    "modal_allocation_title": "Tool Allocation",
+    "allocation_cabinet_field": "Cabinet",
+    "allocation_entry_field": "Allocated since",
+    "allocation_none": "This tool is not currently allocated to any cabinet.",
+    "error_allocation": "Error fetching allocation: "
   },
   "users": {
     "title": "Technicians & Administrators",

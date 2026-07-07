@@ -21,6 +21,7 @@ public class EventTypeRegistry {
         register(ToolRegisteredEvent.class);
         register(ToolWithdrawnEvent.class);
         register(ToolReturnedEvent.class);
+        register(ToolStatusForcedEvent.class);
     }
 
     /**
