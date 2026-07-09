@@ -44,6 +44,8 @@ public class AuthController {
     private final STCSM.toolmanager.repository.EmployeeRepository employeeRepository;
     private final boolean cookieSecure;
     private final String cookieSameSite;
+    private final int loginIpRateLimit;
+    private final int loginUsernameRateLimit;
 
 
     private final Cache<String, Bucket> buckets = Caffeine.newBuilder()
@@ -65,7 +67,9 @@ public class AuthController {
                           TokenRevocationService tokenRevocationService,
                           STCSM.toolmanager.repository.EmployeeRepository employeeRepository,
                           @org.springframework.beans.factory.annotation.Value("${stcsm.security.cookie-secure:true}") boolean cookieSecure,
-                          @org.springframework.beans.factory.annotation.Value("${stcsm.security.cookie-same-site:Lax}") String cookieSameSite) {
+                          @org.springframework.beans.factory.annotation.Value("${stcsm.security.cookie-same-site:Lax}") String cookieSameSite,
+                          @org.springframework.beans.factory.annotation.Value("${stcsm.security.login-ip-rate-limit:5}") int loginIpRateLimit,
+                          @org.springframework.beans.factory.annotation.Value("${stcsm.security.login-username-rate-limit:10}") int loginUsernameRateLimit) {
         this.jwtService = jwtService;
         this.authenticationManager = authenticationManager;
         this.auditService = auditService;
@@ -73,6 +77,8 @@ public class AuthController {
         this.employeeRepository = employeeRepository;
         this.cookieSecure = cookieSecure;
         this.cookieSameSite = cookieSameSite;
+        this.loginIpRateLimit = loginIpRateLimit;
+        this.loginUsernameRateLimit = loginUsernameRateLimit;
     }
 
     private ResponseCookie buildJwtCookie(String value, Duration maxAge) {
@@ -94,8 +100,8 @@ public class AuthController {
     private Bucket getBucket(String ip) {
         return buckets.get(ip, key -> Bucket.builder()
                 .addLimit(Bandwidth.builder()
-                        .capacity(5)
-                        .refillIntervally(5, Duration.ofMinutes(1))
+                        .capacity(loginIpRateLimit)
+                        .refillIntervally(loginIpRateLimit, Duration.ofMinutes(1))
                         .build())
                 .build());
     }
@@ -103,8 +109,8 @@ public class AuthController {
     private Bucket getUsernameBucket(String username) {
         return usernameBuckets.get(username, key -> Bucket.builder()
                 .addLimit(Bandwidth.builder()
-                        .capacity(10)
-                        .refillIntervally(10, Duration.ofMinutes(15))
+                        .capacity(loginUsernameRateLimit)
+                        .refillIntervally(loginUsernameRateLimit, Duration.ofMinutes(15))
                         .build())
                 .build());
     }

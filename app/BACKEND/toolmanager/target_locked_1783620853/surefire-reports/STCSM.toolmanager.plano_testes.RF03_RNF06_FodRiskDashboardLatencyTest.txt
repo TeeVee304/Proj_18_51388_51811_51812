@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: STCSM.toolmanager.plano_testes.RF03_RNF06_FodRiskDashboardLatencyTest
+-------------------------------------------------------------------------------
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 17.20 s -- in STCSM.toolmanager.plano_testes.RF03_RNF06_FodRiskDashboardLatencyTest

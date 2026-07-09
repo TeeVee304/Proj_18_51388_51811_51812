@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: STCSM.toolmanager.plano_testes.T2_D2D5_CqrsConsistencyLagTest
+-------------------------------------------------------------------------------
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 13.75 s -- in STCSM.toolmanager.plano_testes.T2_D2D5_CqrsConsistencyLagTest

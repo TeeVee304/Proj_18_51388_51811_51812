@@ -1,0 +1,6 @@
+#surefire_0
+#Thu Jul 09 19:00:25 WEST 2026
+basedir=/sessions/vigilant-tender-fermi/mnt/LEIM-STC-SM-Projeto-18/app/BACKEND/toolmanager
+test=UC05_CabinetSuspendTest,UC06_AssetManagementTest,UC07_QueryAllocationTest
+failIfNoTests=false
+localRepository=/sessions/vigilant-tender-fermi/.m2/repository
