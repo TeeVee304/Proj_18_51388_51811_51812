@@ -8,7 +8,6 @@ import STCSM.toolmanager.repository.ShiftScheduleRepository;
 import STCSM.toolmanager.infrastructure.JsonPayloadSerializer;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,7 +26,6 @@ public class ShiftService {
 
     private final ShiftRepository shiftRepository;
     private final ShiftScheduleRepository shiftScheduleRepository;
-    private final ApplicationEventPublisher eventPublisher;
     private final OutboxService outboxService;
     private final JsonPayloadSerializer jsonPayloadSerializer;
     private final org.springframework.messaging.simp.SimpMessagingTemplate messagingTemplate;

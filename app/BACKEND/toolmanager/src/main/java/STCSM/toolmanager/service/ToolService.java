@@ -12,7 +12,6 @@ import STCSM.toolmanager.repository.ToolRepository;
 import STCSM.toolmanager.infrastructure.JsonPayloadSerializer;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,7 +27,6 @@ import java.util.List;
 public class ToolService {
 
     private final ToolRepository toolRepository;
-    private final ApplicationEventPublisher eventPublisher;
     private final OutboxService outboxService;
     private final JsonPayloadSerializer jsonPayloadSerializer;
     private final org.springframework.messaging.simp.SimpMessagingTemplate messagingTemplate;

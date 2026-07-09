@@ -21,7 +21,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -45,7 +44,6 @@ public class CabinetService {
     private final ClearanceReportRepository clearanceReportRepository;
     private final EmployeeRepository employeeRepository;
     private final ShiftService shiftService;
-    private final ApplicationEventPublisher eventPublisher;
     private final OutboxService outboxService;
     private final AuditService auditService;
     private final JsonPayloadSerializer jsonPayloadSerializer;

@@ -9,7 +9,6 @@ import STCSM.toolmanager.repository.LoanRepository;
 import STCSM.toolmanager.infrastructure.JsonPayloadSerializer;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,7 +29,6 @@ public class EmployeeService {
 
     private final EmployeeRepository employeeRepository;
     private final LoanRepository loanRepository;
-    private final ApplicationEventPublisher eventPublisher;
     private final OutboxService outboxService;
     private final JsonPayloadSerializer jsonPayloadSerializer;
     private final PasswordEncoder passwordEncoder;
