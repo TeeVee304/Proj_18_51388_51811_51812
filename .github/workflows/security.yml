@@ -16,8 +16,8 @@ permissions:
   security-events: write   # required for CodeQL/SARIF upload
 
 env:
-  BACKEND_DIR: app/BACKEND/toolmanager
-  FRONTEND_DIR: app/FRONTEND/client
+  BACKEND_DIR: 03_Implementacao/app/BACKEND/toolmanager
+  FRONTEND_DIR: 03_Implementacao/app/FRONTEND/client
   # Deterministic test secrets — NOT real credentials.
   JWT_SECRET: 8A4B6C9D2E1F3A5B7C9D0E2F4A6B8C0D1E3F5A7B9C1D3E5F7A9B1C3D5E7F9A1C
   HMAC_SECRET: 4B6C9D2E1F3A5B7C9D0E2F4A6B8C0D1E3F5A7B9C1D3E5F7A9B1C3D5E7F9A1C3E
