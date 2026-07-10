@@ -2,7 +2,9 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { changePassword } from "../api";
 
-// TAP Air Portugal official palette (flytap.com) — matches Login.jsx
+/**
+ * TAP Air Portugal official palette (flytap.com) — matches Login.jsx
+ */
 const GREEN = "#4CAF1A";
 const GREEN_DARK = "#3A8E12";
 const DARK = "#1A1A1A";
@@ -103,7 +105,9 @@ function ChangePassword({ user, onDone, onLogout }) {
             setError(t("changePassword.mismatch"));
             return;
         }
-        // Client-side mirror of the backend policy (final say is the server's).
+        /**
+         * Client-side mirror of the backend policy (final say is the server's).
+         */
         if (next.length < 12 || !/[a-zA-Z]/.test(next) || !/[0-9]/.test(next)) {
             setError(t("changePassword.policy"));
             return;

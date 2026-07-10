@@ -68,9 +68,11 @@ public class EmployeeController {
     @PostMapping
     public ResponseEntity<Map<String, Object>> create(@Valid @RequestBody CreateEmployeeRequest employeeReq) {
         EmployeeService.EmployeeCreationResult result = employeeService.create(employeeReq);
-        // The one-time temporary password is returned in the body (and mirrored in
-        // the X-Temporary-Password header for API/Swagger clients). The admin must
-        // relay it to the new employee, who is forced to change it on first login.
+        /**
+         * The one-time temporary password is returned in the body (and mirrored in
+         * the X-Temporary-Password header for API/Swagger clients). The admin must
+         * relay it to the new employee, who is forced to change it on first login.
+         */
         return ResponseEntity.status(HttpStatus.CREATED)
                 .header("X-Temporary-Password", result.temporaryPassword())
                 .body(Map.of(

@@ -64,8 +64,10 @@ class UC01_ExitClearanceTest {
 
     @BeforeAll
     void login() throws Exception {
-        // The bootstrap admin account is created by DataInitializer on startup
-        // with the documented default password — see DataInitializer.java.
+        /**
+         * The bootstrap admin account is created by DataInitializer on startup
+         * with the documented default password — see DataInitializer.java.
+         */
         MvcResult result = mockMvc.perform(post("/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"carlos.melo@tap.pt\",\"password\":\"password123\"}"))

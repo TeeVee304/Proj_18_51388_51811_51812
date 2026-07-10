@@ -6,7 +6,9 @@ import lombok.Getter;
 import java.time.LocalDateTime;
 
 
-//Snapshot da DB: Entidade JPA (tabela integrity_snapshot) que grava o estado da última cadeia de integridade válida.
+/**
+ *Snapshot da DB: Entidade JPA (tabela integrity_snapshot) que grava o estado da última cadeia de integridade válida.
+ */
 
 @Entity
 @Table(name = "integrity_snapshot")

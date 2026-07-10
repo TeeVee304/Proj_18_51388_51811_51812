@@ -15,9 +15,9 @@ import java.time.LocalDateTime;
  */
 public record ToolStatusForcedEvent(
         String toolId,
-        String newStatus,  // Tool.ToolStatus enum name as string
-        String adminId,    // authenticated principal who performed the override
-        String reason,     // justification, kept for audit trail
+        String newStatus,  /** Tool.ToolStatus enum name as string */
+        String adminId,    /** authenticated principal who performed the override */
+        String reason,     /** justification, kept for audit trail */
         LocalDateTime timestamp
 ) implements DomainEventPayload {
 

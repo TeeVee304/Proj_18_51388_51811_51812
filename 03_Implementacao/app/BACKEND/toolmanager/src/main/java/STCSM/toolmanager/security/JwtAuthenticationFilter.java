@@ -81,9 +81,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     && !tokenRevocationService.isRevoked(jwtService.extractJti(jwt))) {
                 UserDetails userDetails = userDetailsService.loadUserByUsername(username);
                 if (jwtService.isTokenValid(jwt, userDetails.getUsername())) {
-                    // A token minted for an account with a temporary password may only
-                    // reach the self-service password-change endpoint. Everything else
-                    // is blocked until the password is rotated (which mints a clean token).
+                    /**
+                     * A token minted for an account with a temporary password may only
+                     * reach the self-service password-change endpoint. Everything else
+                     * is blocked until the password is rotated (which mints a clean token).
+                     */
                     Boolean pwdReset = jwtService.extractClaim(jwt, c -> c.get("pwd_reset", Boolean.class));
                     if (Boolean.TRUE.equals(pwdReset)
                             && !"/account/change-password".equals(request.getRequestURI())) {

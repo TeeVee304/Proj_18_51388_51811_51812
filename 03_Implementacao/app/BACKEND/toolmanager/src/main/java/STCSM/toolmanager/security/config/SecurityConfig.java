@@ -113,8 +113,10 @@ public class SecurityConfig {
         config.setAllowedOrigins(allowedOrigins);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
-        // The one-time temporary password for a freshly created employee is returned
-        // in this response header; it must be exposed so the admin's browser can read it.
+        /**
+         * The one-time temporary password for a freshly created employee is returned
+         * in this response header; it must be exposed so the admin's browser can read it.
+         */
         config.setExposedHeaders(List.of("X-Temporary-Password"));
         config.setAllowCredentials(true);
 
@@ -143,19 +145,23 @@ public class SecurityConfig {
 
                         .anyRequest().hasRole("ADMIN"))
 
-                // Missing/invalid/expired credentials -> 401 (lets the SPA log out
-                // and re-authenticate on an expired token, instead of the previous
-                // catch-all 403). A request that IS authenticated but lacks the role
-                // is reported as 403 by the access-denied handler.
+                /**
+                 * Missing/invalid/expired credentials -> 401 (lets the SPA log out
+                 * and re-authenticate on an expired token, instead of the previous
+                 * catch-all 403). A request that IS authenticated but lacks the role
+                 * is reported as 403 by the access-denied handler.
+                 */
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((request, response, authException) ->
                                 response.sendError(jakarta.servlet.http.HttpServletResponse.SC_UNAUTHORIZED))
                         .accessDeniedHandler((request, response, accessDeniedException) ->
                                 response.sendError(jakarta.servlet.http.HttpServletResponse.SC_FORBIDDEN)))
 
-                // Per-IP rate limiting on the hardware and admin surfaces, and the
-                // custom-header CSRF check for cookie-authenticated writes, run before
-                // authentication so abusive/forged requests are rejected early.
+                /**
+                 * Per-IP rate limiting on the hardware and admin surfaces, and the
+                 * custom-header CSRF check for cookie-authenticated writes, run before
+                 * authentication so abusive/forged requests are rejected early.
+                 */
                 .addFilterBefore(new RateLimitFilter(rateLimitCabinetsPerMinute, rateLimitAdminPerMinute), UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(new CsrfHeaderFilter(), UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class).addFilterAfter(hmacFilter, UsernamePasswordAuthenticationFilter.class);

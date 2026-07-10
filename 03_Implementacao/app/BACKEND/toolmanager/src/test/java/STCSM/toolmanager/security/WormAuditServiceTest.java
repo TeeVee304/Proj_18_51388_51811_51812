@@ -34,7 +34,9 @@ class WormAuditServiceTest {
     void setUp(@TempDir Path dir) throws Exception {
         auditRepo = mock(SecurityAuditLogRepository.class);
         snapRepo = mock(IntegritySnapshotRepository.class);
-        // Real signing service with an ephemeral in-memory keypair.
+        /**
+         * Real signing service with an ephemeral in-memory keypair.
+         */
         signing = new SnapshotSigningService("", "", dir.resolve("keys.properties").toString());
         signing.init();
         wormFile = dir.resolve("worm.jsonl");
@@ -70,7 +72,9 @@ class WormAuditServiceTest {
         WormAuditService svc = newService();
         svc.appendAnchor();
 
-        // Tamper: flip the anchored audit hash directly in the file.
+        /**
+         * Tamper: flip the anchored audit hash directly in the file.
+         */
         String tampered = Files.readString(wormFile).replace("hashfive", "hax0red");
         Files.writeString(wormFile, tampered);
 
@@ -83,12 +87,14 @@ class WormAuditServiceTest {
         when(auditRepo.findTopByOrderByIdDesc()).thenReturn(Optional.of(auditHead(5L, "hashfive")));
         when(auditRepo.findById(5L)).thenReturn(Optional.of(auditHead(5L, "hashfive")));
         WormAuditService svc = newService();
-        svc.appendAnchor(); // seq 1
-        svc.appendAnchor(); // seq 2 -> chains onto seq 1
+        svc.appendAnchor(); /** seq 1 */
+        svc.appendAnchor(); /** seq 2 -> chains onto seq 1 */
         WormAuditService.WormVerificationResult before = svc.verify();
         assertTrue(before.valid(), before.message());
 
-        // Recreate with only the second anchor -> its prevAnchorHash no longer matches genesis.
+        /**
+         * Recreate with only the second anchor -> its prevAnchorHash no longer matches genesis.
+         */
         List<String> anchors;
         try {
             anchors = Files.readAllLines(wormFile);
@@ -107,7 +113,9 @@ class WormAuditServiceTest {
         WormAuditService svc = newService();
         svc.appendAnchor();
 
-        // Simulate the DB being rewritten: entry #5 now carries a different hash.
+        /**
+         * Simulate the DB being rewritten: entry #5 now carries a different hash.
+         */
         when(auditRepo.findById(5L)).thenReturn(Optional.of(auditHead(5L, "rewritten")));
 
         WormAuditService.WormVerificationResult r = svc.verify();
@@ -121,7 +129,9 @@ class WormAuditServiceTest {
         WormAuditService svc = newService();
         svc.appendAnchor();
 
-        // Simulate rollback: the anchored entry no longer exists in the DB.
+        /**
+         * Simulate rollback: the anchored entry no longer exists in the DB.
+         */
         when(auditRepo.findById(5L)).thenReturn(Optional.empty());
 
         WormAuditService.WormVerificationResult r = svc.verify();

@@ -61,7 +61,9 @@ public class AllocationService {
             throw new IllegalStateException("Tool is already allocated to a cabinet");
         }
 
-        // Initialize the composite ID for the new allocation
+        /**
+         * Initialize the composite ID for the new allocation
+         */
         AllocationID id = new AllocationID();
         id.setToolId(toolId);
         id.setCabinetId(cabinetId);

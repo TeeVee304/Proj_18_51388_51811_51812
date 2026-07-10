@@ -21,7 +21,9 @@ import java.util.List;
 import java.util.Optional;
 
 
-//Cadeia de Integridade (Event Store): Reconstrói, verifica e guarda em snapshot a hash-chain do histórico de eventos da base de dados.
+/**
+ *Cadeia de Integridade (Event Store): Reconstrói, verifica e guarda em snapshot a hash-chain do histórico de eventos da base de dados.
+ */
 
 
 @Service
@@ -57,10 +59,12 @@ public class DatabaseIntegrityService implements ApplicationRunner {
         List<DomainEvent> events = eventStoreRepository.findAllByOrderByIdAsc();
         long lastEventId = events.isEmpty() ? 0L : events.get(events.size() - 1).getId();
         String hash = computeChainHash(events);
-        // Truncate to microseconds: the RSA signature covers computedAt, and the
-        // database stores only microsecond precision. Signing a sub-microsecond
-        // value would make the signature fail to verify after a round-trip and
-        // wrongly report the snapshot row as tampered with.
+        /**
+         * Truncate to microseconds: the RSA signature covers computedAt, and the
+         * database stores only microsecond precision. Signing a sub-microsecond
+         * value would make the signature fail to verify after a round-trip and
+         * wrongly report the snapshot row as tampered with.
+         */
         IntegritySnapshot snapshot = new IntegritySnapshot(events.size(), lastEventId, hash, LocalDateTime.now().truncatedTo(ChronoUnit.MICROS), null);
         String signature = snapshotSigningService.sign(snapshot.signedPayload());
         IntegritySnapshot signed = new IntegritySnapshot(snapshot.getEventCount(), snapshot.getLastEventId(), snapshot.getSha256Hash(), snapshot.getComputedAt(), signature);
@@ -121,8 +125,10 @@ public class DatabaseIntegrityService implements ApplicationRunner {
             log.info("Audit log chain verified: {} entries intact.", auditChain.entryCount());
         }
 
-        // Anchor the freshly verified state to the append-only WORM log so the
-        // current audit/snapshot heads are preserved outside the database.
+        /**
+         * Anchor the freshly verified state to the append-only WORM log so the
+         * current audit/snapshot heads are preserved outside the database.
+         */
         wormAuditService.appendAnchor();
 
         return new FullIntegrityResult(eventStore.valid() && auditChain.valid(), eventStore, auditChain);

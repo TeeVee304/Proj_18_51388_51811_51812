@@ -3,7 +3,9 @@ import { useTranslation } from "react-i18next";
 import { can } from "../../roles";
 import './ShiftScheduler.css';
 
-// Fallback Hardcoded Data for Testability
+/**
+ * Fallback Hardcoded Data for Testability
+ */
 const MOCK_EMPLOYEES = [
   { id: 'T001', name: 'Ana Silva', role: 'TECHNICIAN', avatar: 'AS' },
   { id: 'T002', name: 'Bruno Costa', role: 'TECHNICIAN', avatar: 'BC' },
@@ -28,7 +30,9 @@ const SHIFTS = [
   { id: 'night', label: 'Noite', time: '00:00 - 08:00', color: '#E3F2FD' },
 ];
 
-// Pre-populated data so it looks appealing instantly
+/**
+ * Pre-populated data so it looks appealing instantly
+ */
 const INITIAL_SCHEDULE = {
   mon: { morning: ['T001', 'T004'], afternoon: ['T002'], night: ['T003'] },
   tue: { morning: ['T001'], afternoon: ['T004', 'T005'], night: ['T002'] },
@@ -55,13 +59,19 @@ export default function ShiftScheduler({ users, user }) {
     return () => clearTimeout(timer);
   }, [showSaved]);
 
-  // Only Supervisors/Admins may edit shifts. Technicians have view-only access.
+  /**
+   * Only Supervisors/Admins may edit shifts. Technicians have view-only access.
+   */
   const canManage = can(user, "manage:shifts");
 
-  // Real employee data could be injected from backend via 'users' prop
+  /**
+   * Real employee data could be injected from backend via 'users' prop
+   */
   const employees = users && users.length > 0 ? users.filter(u => u.role === 'TECHNICIAN') : MOCK_EMPLOYEES;
   
-  // Transform backend users slightly for the UI if needed
+  /**
+   * Transform backend users slightly for the UI if needed
+   */
   const displayEmployees = employees.map(emp => ({
     ...emp,
     name: emp.name || `${emp.firstName} ${emp.lastName}`,
@@ -83,7 +93,7 @@ export default function ShiftScheduler({ users, user }) {
 
   const handleDragOver = (e) => {
     if (!canManage) return;
-    e.preventDefault(); // allow drop
+    e.preventDefault(); /** allow drop */
     e.dataTransfer.dropEffect = 'move';
   };
 
@@ -97,19 +107,25 @@ export default function ShiftScheduler({ users, user }) {
     setSchedule(prev => {
       const newSched = { ...prev };
 
-      // Remove from source if it came from the grid
+      /**
+       * Remove from source if it came from the grid
+       */
       if (sourceDay && sourceShift) {
         newSched[sourceDay] = { ...newSched[sourceDay] };
         newSched[sourceDay][sourceShift] = newSched[sourceDay][sourceShift].filter(id => id !== emp.id);
       }
 
-      // Add to target
+      /**
+       * Add to target
+       */
       newSched[targetDay] = { ...newSched[targetDay] };
       if (!newSched[targetDay][targetShift]) {
         newSched[targetDay][targetShift] = [];
       }
       
-      // Avoid duplicates in the same shift
+      /**
+       * Avoid duplicates in the same shift
+       */
       if (!newSched[targetDay][targetShift].includes(emp.id)) {
         newSched[targetDay][targetShift] = [...newSched[targetDay][targetShift], emp.id];
       }
@@ -136,9 +152,11 @@ export default function ShiftScheduler({ users, user }) {
     );
   };
 
-  // Determine current day and shift
+  /**
+   * Determine current day and shift
+   */
   const currentHour = new Date().getHours();
-  const currentDayIndex = new Date().getDay(); // 0 = Sun, 1 = Mon, etc.
+  const currentDayIndex = new Date().getDay(); /** 0 = Sun, 1 = Mon, etc. */
   const dayMap = { 1: 'mon', 2: 'tue', 3: 'wed', 4: 'thu', 5: 'fri', 6: 'sat', 0: 'sun' };
   const currentDayId = dayMap[currentDayIndex];
   

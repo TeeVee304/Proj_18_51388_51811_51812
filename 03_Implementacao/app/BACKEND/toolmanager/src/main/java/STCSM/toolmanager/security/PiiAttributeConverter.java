@@ -27,20 +27,24 @@ public class PiiAttributeConverter implements AttributeConverter<String, String>
     private static final Logger log = LoggerFactory.getLogger(PiiAttributeConverter.class);
     
     private static final String ALGORITHM = "AES/GCM/NoPadding";
-    private static final int GCM_IV_LENGTH = 12; // 96 bits is standard for GCM
-    private static final int GCM_TAG_LENGTH = 128; // 128 bits authentication tag
+    private static final int GCM_IV_LENGTH = 12; /** 96 bits is standard for GCM */
+    private static final int GCM_TAG_LENGTH = 128; /** 128 bits authentication tag */
     
-    // Master key for PII. In a real system, use an external KMS (e.g. AWS KMS, HashiCorp Vault).
-    // Loaded exclusively from env.properties (PII_ENCRYPTION_KEY); the application refuses to
-    // start without it — no hardcoded fallback (CWE-798).
+    /**
+     * Master key for PII. In a real system, use an external KMS (e.g. AWS KMS, HashiCorp Vault).
+     * Loaded exclusively from env.properties (PII_ENCRYPTION_KEY); the application refuses to
+     * start without it — no hardcoded fallback (CWE-798).
+     */
     private static final byte[] MASTER_KEY;
 
     static {
-        // Prefer the PII_ENCRYPTION_KEY environment variable (used by CI and container
-        // deployments, consistent with how JWT_SECRET/HMAC_SECRET are supplied); fall
-        // back to the local env.properties file for developer machines. The application
-        // still refuses to start if neither provides the key — no hardcoded fallback
-        // (CWE-798).
+        /**
+         * Prefer the PII_ENCRYPTION_KEY environment variable (used by CI and container
+         * deployments, consistent with how JWT_SECRET/HMAC_SECRET are supplied); fall
+         * back to the local env.properties file for developer machines. The application
+         * still refuses to start if neither provides the key — no hardcoded fallback
+         * (CWE-798).
+         */
         String keyStr = System.getenv("PII_ENCRYPTION_KEY");
         if (keyStr == null || keyStr.isBlank()) {
             try (InputStream in = new FileInputStream("env.properties")) {
@@ -58,7 +62,9 @@ public class PiiAttributeConverter implements AttributeConverter<String, String>
                                             "Cannot start application without the encryption key to protect GDPR PII data.");
         }
         
-        // Ensure key is exactly 32 bytes long for AES-256
+        /**
+         * Ensure key is exactly 32 bytes long for AES-256
+         */
         byte[] keyBytes = keyStr.getBytes(StandardCharsets.UTF_8);
         byte[] finalKey = new byte[32];
         System.arraycopy(keyBytes, 0, finalKey, 0, Math.min(keyBytes.length, 32));
@@ -74,8 +80,10 @@ public class PiiAttributeConverter implements AttributeConverter<String, String>
         try {
             Cipher cipher = Cipher.getInstance(ALGORITHM);
             
-            // For JPA findByUsername to work, the encryption must be deterministic (same input = same output).
-            // We derive a stable IV from the hash of the plaintext.
+            /**
+             * For JPA findByUsername to work, the encryption must be deterministic (same input = same output).
+             * We derive a stable IV from the hash of the plaintext.
+             */
             java.security.MessageDigest digest = java.security.MessageDigest.getInstance("SHA-256");
             byte[] hash = digest.digest(attribute.getBytes(StandardCharsets.UTF_8));
             byte[] iv = new byte[GCM_IV_LENGTH];
@@ -88,7 +96,9 @@ public class PiiAttributeConverter implements AttributeConverter<String, String>
             
             byte[] cipherText = cipher.doFinal(attribute.getBytes(StandardCharsets.UTF_8));
             
-            // Prepend IV to ciphertext (we need the IV for decryption)
+            /**
+             * Prepend IV to ciphertext (we need the IV for decryption)
+             */
             ByteBuffer byteBuffer = ByteBuffer.allocate(iv.length + cipherText.length);
             byteBuffer.put(iv);
             byteBuffer.put(cipherText);
@@ -101,8 +111,10 @@ public class PiiAttributeConverter implements AttributeConverter<String, String>
         }
     }
 
-    // A GCM-encrypted blob is Base64 of (12-byte IV + ciphertext + 16-byte tag),
-    // so the smallest possible ciphertext decodes to at least IV + tag bytes.
+    /**
+     * A GCM-encrypted blob is Base64 of (12-byte IV + ciphertext + 16-byte tag),
+     * so the smallest possible ciphertext decodes to at least IV + tag bytes.
+     */
     private static final int MIN_ENCRYPTED_BYTES = GCM_IV_LENGTH + (GCM_TAG_LENGTH / 8);
 
     @Override
@@ -111,9 +123,11 @@ public class PiiAttributeConverter implements AttributeConverter<String, String>
             return null;
         }
 
-        // Legacy rows written before encryption was introduced hold raw plaintext
-        // (e.g. "Ana", "carlos.melo@tap.pt"). Detect that quietly and return it
-        // as-is instead of failing to decrypt it and spamming warnings on every read.
+        /**
+         * Legacy rows written before encryption was introduced hold raw plaintext
+         * (e.g. "Ana", "carlos.melo@tap.pt"). Detect that quietly and return it
+         * as-is instead of failing to decrypt it and spamming warnings on every read.
+         */
         byte[] decoded = tryDecodeEncrypted(dbData);
         if (decoded == null) {
             return dbData;
@@ -137,8 +151,10 @@ public class PiiAttributeConverter implements AttributeConverter<String, String>
             return new String(plainText, StandardCharsets.UTF_8);
 
         } catch (Exception e) {
-            // The value looked like an encrypted blob but could not be decrypted:
-            // this is a genuine problem (wrong key, corrupted data), so keep it at WARN.
+            /**
+             * The value looked like an encrypted blob but could not be decrypted:
+             * this is a genuine problem (wrong key, corrupted data), so keep it at WARN.
+             */
             log.warn("Error decrypting PII data. Returning stored value as-is.");
             return dbData;
         }

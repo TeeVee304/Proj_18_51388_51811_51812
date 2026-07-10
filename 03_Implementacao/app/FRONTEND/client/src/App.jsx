@@ -27,12 +27,16 @@ export default function App() {
   const [apiOnline, setApiOnline] = useState(null);
   const [user,      setUser]      = useState(null);
 
-  // Search bar filter state
+  /**
+   * Search bar filter state
+   */
   const [filterHangar,    setFilterHangar]    = useState("All");
   const [filterCabinetId, setFilterCabinetId] = useState("");
   const [filterStatus,    setFilterStatus]    = useState("All");
 
-  // Derived filtered cabinets used by Dashboard and Closets
+  /**
+   * Derived filtered cabinets used by Dashboard and Closets
+   */
   const filteredCabinets = cabinets.filter(c => {
     if (filterHangar !== "All" && !c.location?.toLowerCase().includes(filterHangar.toLowerCase())) return false;
     if (filterCabinetId.trim() && !c.id?.toLowerCase().includes(filterCabinetId.trim().toLowerCase())) return false;
@@ -76,15 +80,19 @@ export default function App() {
   }, [handleLogout]);
 
   useEffect(() => {
-    // Don't fetch app data while the account is locked pending a password change —
-    // every call would 403 until the temporary password is rotated.
+    /**
+     * Don't fetch app data while the account is locked pending a password change —
+     * every call would 403 until the temporary password is rotated.
+     */
     if (user && !user.mustChangePassword) reload();
   }, [reload, user]);
 
-  // Fallback safety net: if the API was down, keep retrying every 5s until
-  // it responds again. Normally the WebSocket reconnect (below) triggers a
-  // reload as soon as the backend comes back, but this covers cases where
-  // the socket doesn't reconnect for some reason.
+  /**
+   * Fallback safety net: if the API was down, keep retrying every 5s until
+   * it responds again. Normally the WebSocket reconnect (below) triggers a
+   * reload as soon as the backend comes back, but this covers cases where
+   * the socket doesn't reconnect for some reason.
+   */
   useEffect(() => {
     if (apiOnline !== false) return;
     const interval = setInterval(reload, 5000);
@@ -105,27 +113,35 @@ export default function App() {
       }),
       reconnectDelay: 5000,
       onConnect: () => {
-        // Fires on the initial connection AND on every automatic reconnect
-        // (reconnectDelay below). If the API had been offline, this is what
-        // brings the UI back to life without needing a manual page refresh.
+        /**
+         * Fires on the initial connection AND on every automatic reconnect
+         * (reconnectDelay below). If the API had been offline, this is what
+         * brings the UI back to life without needing a manual page refresh.
+         */
         reload();
 
         client.subscribe('/topic/updates', (message) => {
           const event = message.body;
 
-          // Build the minimal set of fetches this event actually requires.
+          /**
+           * Build the minimal set of fetches this event actually requires.
+           */
           const fetches = [];
 
-          // Tool state changes — reload tools.
-          // TOOL_ALLOCATED / TOOL_DEALLOCATED are included here because they
-          // change tool status; cabinet content is also refreshed below.
+          /**
+           * Tool state changes — reload tools.
+           * TOOL_ALLOCATED / TOOL_DEALLOCATED are included here because they
+           * change tool status; cabinet content is also refreshed below.
+           */
           if (event.startsWith('TOOL_')) {
             fetches.push(getTools().then(setTools));
           }
 
-          // Cabinet state changes — reload cabinets.
-          // CABINET_OPEN / CABINET_CLOSE also mutate tool statuses (loans),
-          // so tools need a refresh in those cases too.
+          /**
+           * Cabinet state changes — reload cabinets.
+           * CABINET_OPEN / CABINET_CLOSE also mutate tool statuses (loans),
+           * so tools need a refresh in those cases too.
+           */
           if (event.startsWith('CABINET_')) {
             fetches.push(getCabinets().then(setCabinets));
             if (event === 'CABINET_OPEN' || event === 'CABINET_CLOSE') {
@@ -133,18 +149,24 @@ export default function App() {
             }
           }
 
-          // Allocation events affect both tool status and cabinet occupancy.
+          /**
+           * Allocation events affect both tool status and cabinet occupancy.
+           */
           if (event === 'TOOL_ALLOCATED' || event === 'TOOL_DEALLOCATED') {
             fetches.push(getCabinets().then(setCabinets));
           }
 
-          // Employee changes — reload users.
+          /**
+           * Employee changes — reload users.
+           */
           if (event.startsWith('EMPLOYEE_')) {
             fetches.push(getEmployees().then(setUsers));
           }
 
-          // SHIFT_* events: ShiftScheduler fetches its own data on mount;
-          // no global state update is needed.
+          /**
+           * SHIFT_* events: ShiftScheduler fetches its own data on mount;
+           * no global state update is needed.
+           */
 
           if (fetches.length > 0) {
             Promise.all(fetches).catch(err => {
@@ -167,8 +189,10 @@ export default function App() {
     setUser({ username: userData.username, role: userData.role, mustChangePassword: userData.mustChangePassword });
   };
 
-  // Called when the forced first-login password change succeeds: clear the flag
-  // (the account is now unblocked) and drop into the normal app.
+  /**
+   * Called when the forced first-login password change succeeds: clear the flag
+   * (the account is now unblocked) and drop into the normal app.
+   */
   const handlePasswordChanged = useCallback(() => {
     setUser(prev => {
       if (!prev) return prev;

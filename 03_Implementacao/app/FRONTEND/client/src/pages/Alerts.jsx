@@ -11,7 +11,9 @@ export default function Alerts({ tools, cabinets }) {
   const { t } = useTranslation();
 
   const alerts = [
-    // Armários OFFLINE (armários suspensos/em bypass têm os alertas silenciados)
+    /**
+     * Armários OFFLINE (armários suspensos/em bypass têm os alertas silenciados)
+     */
     ...cabinets
       .filter(c => c.networkStatus === "OFFLINE" && !c.suspended)
       .map(c => ({
@@ -21,11 +23,13 @@ export default function Alerts({ tools, cabinets }) {
         time: t("alerts.time_now"),
       })),
 
-    // Ferramentas em uso (levantadas)
-    // Nota: o parâmetro do map/filter chama-se "tool" (não "t") para não
-    // sombrear o "t" do useTranslation acima — usá-lo como "t" fazia o
-    // t("alerts...") seguinte tentar chamar o objeto ferramenta como função
-    // e rebentava sempre que havia pelo menos uma ferramenta em uso.
+    /**
+     * Ferramentas em uso (levantadas)
+     * Nota: o parâmetro do map/filter chama-se "tool" (não "t") para não
+     * sombrear o "t" do useTranslation acima — usá-lo como "t" fazia o
+     * t("alerts...") seguinte tentar chamar o objeto ferramenta como função
+     * e rebentava sempre que havia pelo menos uma ferramenta em uso.
+     */
     ...tools
       .filter(tool => tool.currentStatus === "IN_USE")
       .map(tool => ({
@@ -35,7 +39,9 @@ export default function Alerts({ tools, cabinets }) {
         time: t("alerts.time_in_progress"),
       })),
 
-    // Ferramentas desaparecidas
+    /**
+     * Ferramentas desaparecidas
+     */
     ...tools
       .filter(tool => tool.currentStatus === "MISSING")
       .map(tool => ({

@@ -190,7 +190,9 @@ class RF03_RNF06_FodRiskDashboardLatencyTest {
     @Test
     void toolReturnedOnClose_clearsFodRisk() throws Exception {
         Cabinet cabinet = createCabinet("RF03-C2");
-        // Starts as IN_USE, simulating a tool already checked out from a prior cycle.
+        /**
+         * Starts as IN_USE, simulating a tool already checked out from a prior cycle.
+         */
         registerAndAllocateTool("RF03-T2", Tool.ToolStatus.IN_USE, cabinet);
 
         mockMvc.perform(post("/cabinets/{id}/events/close", cabinet.getId())

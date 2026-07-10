@@ -11,10 +11,10 @@ i18n
       en: { translation: enTranslations },
       pt: { translation: ptTranslations }
     },
-    lng: localStorage.getItem("stcsm_lang") || "en", // English as default (or saved language)
-    fallbackLng: "en", // Fallback to English if translation is missing
+    lng: localStorage.getItem("stcsm_lang") || "en", /** English as default (or saved language) */
+    fallbackLng: "en", /** Fallback to English if translation is missing */
     interpolation: {
-      escapeValue: false // React already safeguards from XSS
+      escapeValue: false /** React already safeguards from XSS */
     }
   });
 

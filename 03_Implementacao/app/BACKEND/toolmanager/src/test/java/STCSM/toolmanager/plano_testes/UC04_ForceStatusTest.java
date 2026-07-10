@@ -92,9 +92,11 @@ class UC04_ForceStatusTest {
         tech.setMustChangePassword(false);
         employeeRepository.save(tech);
 
-        // Technician token is generated directly rather than via another /auth/login call, to
-        // avoid consuming another attempt from the 5/min login rate limit (same rationale as
-        // UC06_AssetManagementTest). We only need it to prove @PreAuthorize rejects it with 403.
+        /**
+         * Technician token is generated directly rather than via another /auth/login call, to
+         * avoid consuming another attempt from the 5/min login rate limit (same rationale as
+         * UC06_AssetManagementTest). We only need it to prove @PreAuthorize rejects it with 403.
+         */
         technicianToken = jwtService.generateToken(tech.getUsername());
 
         Employee supervisor = new Employee();
@@ -108,8 +110,10 @@ class UC04_ForceStatusTest {
         supervisor.setMustChangePassword(false);
         employeeRepository.save(supervisor);
 
-        // Same rationale as the technician token above: generated directly to avoid burning
-        // another /auth/login rate-limit attempt.
+        /**
+         * Same rationale as the technician token above: generated directly to avoid burning
+         * another /auth/login rate-limit attempt.
+         */
         supervisorToken = jwtService.generateToken(supervisor.getUsername());
     }
 

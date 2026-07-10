@@ -17,16 +17,20 @@ export default function Tools({ tools, cabinets, reload, user }) {
   const [loading, setLoading] = useState({});
   const [form, setForm] = useState({ id:"", description:"", cabinetId: cabinets[0]?.id || "" });
 
-  // UC04 - Forcar Transicao de Estado
+  /**
+   * UC04 - Forcar Transicao de Estado
+   */
   const [statusModal,      setStatusModal]      = useState(false);
   const [statusTarget,     setStatusTarget]     = useState(null);
   const [statusForm,       setStatusForm]       = useState({ newStatus:"IN_CABINET", reason:"" });
   const [statusSubmitting, setStatusSubmitting] = useState(false);
 
-  // UC07 - Consultar Alocacao de Ferramenta
+  /**
+   * UC07 - Consultar Alocacao de Ferramenta
+   */
   const [allocModal,  setAllocModal]  = useState(false);
   const [allocTarget, setAllocTarget] = useState(null);
-  const [allocResult, setAllocResult] = useState(undefined); // undefined=loading, null=none, {}=found
+  const [allocResult, setAllocResult] = useState(undefined); /** undefined=loading, null=none, {}=found */
 
   const setLoad = (key, val) => setLoading(l => ({...l, [key]:val}));
 
@@ -43,9 +47,11 @@ export default function Tools({ tools, cabinets, reload, user }) {
       await forceToolStatus(statusTarget.id, statusForm.newStatus, statusForm.reason.trim());
       setStatusModal(false);
       await reload();
-      // The override is processed asynchronously (same 202-Accepted pattern as the
-      // cabinet close endpoint) — the read model converges shortly after, not
-      // necessarily within this request, so refresh once more a moment later.
+      /**
+       * The override is processed asynchronously (same 202-Accepted pattern as the
+       * cabinet close endpoint) — the read model converges shortly after, not
+       * necessarily within this request, so refresh once more a moment later.
+       */
       setTimeout(reload, 900);
     } catch (e) {
       alert(t("tools.error_force_status") + e.message);
@@ -75,13 +81,17 @@ export default function Tools({ tools, cabinets, reload, user }) {
     if (!form.id.trim() || !form.description.trim())
       return alert(t("tools.fill_required"));
     try {
-      // 1. Criar ferramenta (o backend define sempre o estado inicial como
-      // IN_CABINET — não é um campo que o cliente controle)
+      /**
+       * 1. Criar ferramenta (o backend define sempre o estado inicial como
+       * IN_CABINET — não é um campo que o cliente controle)
+       */
       await createTool({
         id: form.id.trim().toUpperCase(),
         description: form.description.trim(),
       });
-      // 2. Alocar ao armário selecionado (se existir algum)
+      /**
+       * 2. Alocar ao armário selecionado (se existir algum)
+       */
       if (form.cabinetId) {
         await allocateTool(form.id.trim().toUpperCase(), form.cabinetId);
       }

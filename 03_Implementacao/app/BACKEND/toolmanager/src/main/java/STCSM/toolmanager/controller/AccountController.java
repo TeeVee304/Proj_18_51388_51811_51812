@@ -61,7 +61,9 @@ public class AccountController {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
 
-        // Mint a clean token (no pwd_reset claim) so the account is unblocked.
+        /**
+         * Mint a clean token (no pwd_reset claim) so the account is unblocked.
+         */
         String token = jwtService.generateToken(username);
         ResponseCookie cookie = ResponseCookie.from("stcsm_jwt", token)
                 .httpOnly(true)

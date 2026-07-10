@@ -6,7 +6,9 @@ import java.security.NoSuchAlgorithmException;
 
 
 
-// digest da data
+/**
+ * digest da data
+ */
 public final class HashUtil {
 
 

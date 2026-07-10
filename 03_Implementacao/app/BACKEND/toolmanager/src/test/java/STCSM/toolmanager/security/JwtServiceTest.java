@@ -45,15 +45,21 @@ class JwtServiceTest {
 
     @Test
     void validatesTokenFromPreviousKeyDuringRotation() {
-        // A token issued before rotation (signed with the old secret)...
+        /**
+         * A token issued before rotation (signed with the old secret)...
+         */
         JwtService before = new JwtService(SECRET, "");
         String legacyToken = before.generateToken("alice@tap.pt");
 
-        // ...must still verify after rotation, while the old key is kept as previous.
+        /**
+         * ...must still verify after rotation, while the old key is kept as previous.
+         */
         JwtService rotated = new JwtService(NEW_SECRET, SECRET);
         assertTrue(rotated.isTokenValid(legacyToken, "alice@tap.pt"));
 
-        // New tokens are signed with the new primary key.
+        /**
+         * New tokens are signed with the new primary key.
+         */
         String newToken = rotated.generateToken("alice@tap.pt");
         JwtService onlyNewKey = new JwtService(NEW_SECRET, "");
         assertTrue(onlyNewKey.isTokenValid(newToken, "alice@tap.pt"));
@@ -64,7 +70,9 @@ class JwtServiceTest {
         JwtService before = new JwtService(SECRET, "");
         String legacyToken = before.generateToken("alice@tap.pt");
 
-        // After the rotation window closes (previous key removed) the old token fails.
+        /**
+         * After the rotation window closes (previous key removed) the old token fails.
+         */
         JwtService afterWindow = new JwtService(NEW_SECRET, "");
         assertThrows(JwtException.class, () -> afterWindow.extractUsername(legacyToken));
     }

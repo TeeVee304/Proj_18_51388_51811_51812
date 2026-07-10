@@ -59,7 +59,9 @@ def require_hmac(f):
 
     @wraps(f)
     def wrapper(*args, **kwargs):
-        # Extract authentication headers
+        """
+        Extract authentication headers
+        """
         sig = request.headers.get('X-STC-Signature', '')
         ts = request.headers.get('X-STC-Timestamp', '')
         nonce = request.headers.get('X-STC-Nonce', '')

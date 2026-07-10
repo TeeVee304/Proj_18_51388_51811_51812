@@ -58,7 +58,9 @@ public class EmployeeService {
         if (!hasLetter || !hasDigit) {
             throw new IllegalArgumentException("Password must contain at least one letter and one digit.");
         }
-        // NIST SP 800-63B §5.1.1.2: reject passwords known from breach corpuses.
+        /**
+         * NIST SP 800-63B §5.1.1.2: reject passwords known from breach corpuses.
+         */
         if (passwordBreachService.isBreached(password)) {
             throw new IllegalArgumentException(
                     "This password has appeared in a known data breach. Please choose a different one.");
@@ -171,8 +173,10 @@ public class EmployeeService {
         if (req.password() != null && !req.password().isBlank()) {
             validatePasswordPolicy(req.password());
             employee.setPassword(passwordEncoder.encode(req.password()));
-            // An admin-set password is known to the admin; force the employee to
-            // rotate it on next login, same as a freshly created account.
+            /**
+             * An admin-set password is known to the admin; force the employee to
+             * rotate it on next login, same as a freshly created account.
+             */
             employee.setMustChangePassword(true);
         }
         employee.setRole(req.role());

@@ -52,12 +52,16 @@ public class EventStoreBackfill implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         int backfilled = 0;
         for (Tool tool : toolRepository.findAll()) {
-            // Skips tools that already have events in the event store
+            /**
+             * Skips tools that already have events in the event store
+             */
             if (toolAggregates.exists(tool.getId())) {
                 continue;
             }
             
-            // Creates a genesis event to reflect the initial tool registration state
+            /**
+             * Creates a genesis event to reflect the initial tool registration state
+             */
             LocalDateTime at = tool.getLastUpdated() != null ? tool.getLastUpdated() : LocalDateTime.now();
             Tool.ToolStatus status = tool.getStatus() != null ? tool.getStatus() : Tool.ToolStatus.IN_CABINET;
             toolAggregates.appendGenesis(new ToolRegisteredEvent(

@@ -215,7 +215,9 @@ public class CabinetService {
                 .orElseThrow(() -> new EntityNotFoundException("Cabinet not found with id: " + id));
 
         
-        // Technicians are strictly allowed to unlock only during their active shift hours
+        /**
+         * Technicians are strictly allowed to unlock only during their active shift hours
+         */
         Employee employee = employeeRepository.findByUsername(actor).orElse(null);
         if (employee != null && employee.getRole() == Employee.Role.TECHNICIAN) {
             boolean inShift = shiftService.isEmployeeInActiveShift(employee.getId(), LocalDateTime.now());
@@ -369,7 +371,9 @@ public class CabinetService {
 
         List<Allocation> active = allocationRepository.findActiveAllocationsByCabinetId(id);
 
-        // Identifies tools allocated to this cabinet that are currently not marked as IN_CABINET
+        /**
+         * Identifies tools allocated to this cabinet that are currently not marked as IN_CABINET
+         */
         List<MissingToolDTO> missing = active.stream()
                 .filter(a -> a.getTool().getStatus() != Tool.ToolStatus.IN_CABINET)
                 .map(a -> new MissingToolDTO(
@@ -457,8 +461,10 @@ public class CabinetService {
 
         boolean cleared = totalMissing == 0;
 
-        // Persist an aggregate snapshot for the audit trail. The synthetic
-        // "FACILITY" cabinetId keeps per-cabinet history queries unaffected.
+        /**
+         * Persist an aggregate snapshot for the audit trail. The synthetic
+         * "FACILITY" cabinetId keeps per-cabinet history queries unaffected.
+         */
         ClearanceReport report = ClearanceReport.create("FACILITY", generatedBy, cleared, totalAllocated, totalMissing);
         clearanceReportRepository.save(report);
 

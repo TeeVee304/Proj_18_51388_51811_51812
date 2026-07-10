@@ -13,8 +13,8 @@ export default function Closets({ cabinets, setCabinets, reload, user }) {
   const [editModal,     setEditModal]     = useState(false);
   const [editTarget,    setEditTarget]    = useState(null);
   const [loading,       setLoading]       = useState({});
-  const [lockResult,    setLockResult]    = useState({}); // { cabinetId: "ok"|"unreachable"|... }
-  const [suspendMsg,    setSuspendMsg]    = useState({}); // { cabinetId: { text, warning } }
+  const [lockResult,    setLockResult]    = useState({}); /** { cabinetId: "ok"|"unreachable"|... } */
+  const [suspendMsg,    setSuspendMsg]    = useState({}); /** { cabinetId: { text, warning } } */
   const [form, setForm] = useState({ id:"", location:"", macAddress:"", capacity:"", ipAddress:"" });
   const [editForm, setEditForm] = useState({ ipAddress:"" });
 

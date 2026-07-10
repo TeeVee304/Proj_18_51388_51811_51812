@@ -85,7 +85,9 @@ public class ToolService {
         tool.setLastUpdated(LocalDateTime.now());
         Tool saved = toolRepository.save(tool);
 
-        // Ensure consistency with the event sourcing aggregate by appending a genesis event if it does not exist
+        /**
+         * Ensure consistency with the event sourcing aggregate by appending a genesis event if it does not exist
+         */
         if (!toolAggregates.exists(saved.getId())) {
             try {
                 toolAggregates.appendGenesis(new ToolRegisteredEvent(

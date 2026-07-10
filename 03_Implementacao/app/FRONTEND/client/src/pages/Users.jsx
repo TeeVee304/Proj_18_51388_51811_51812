@@ -8,7 +8,9 @@ export default function Users({ users, reload, user }) {
   const { t } = useTranslation();
   const [modal,   setModal]   = useState(false);
   const [form, setForm] = useState({ id:"", firstName:"", lastName:"", role:"TECHNICIAN" });
-  // Holds the one-time temporary credentials to show the admin after creation.
+  /**
+   * Holds the one-time temporary credentials to show the admin after creation.
+   */
   const [tempCreds, setTempCreds] = useState(null);
   const [delTarget, setDelTarget] = useState(null);
   const [delError, setDelError] = useState(null);

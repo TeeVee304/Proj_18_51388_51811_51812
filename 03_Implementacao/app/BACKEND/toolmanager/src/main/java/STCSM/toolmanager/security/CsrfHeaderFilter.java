@@ -56,7 +56,9 @@ public class CsrfHeaderFilter extends OncePerRequestFilter {
         if (path != null && (path.equals("/auth/login") || path.startsWith("/ws"))) {
             return false;
         }
-        // Non-cookie authentication paths cannot be driven by a forged browser request.
+        /**
+         * Non-cookie authentication paths cannot be driven by a forged browser request.
+         */
         if (request.getHeader("Authorization") != null || request.getHeader("X-STC-Signature") != null) {
             return false;
         }

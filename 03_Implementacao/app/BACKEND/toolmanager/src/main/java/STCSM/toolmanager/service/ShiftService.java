@@ -98,14 +98,18 @@ public class ShiftService {
             LocalTime startTime = schedule.getShift().getStartTime();
             LocalTime endTime = schedule.getShift().getEndTime();
 
-            // Calculate tolerant start and end times
+            /**
+             * Calculate tolerant start and end times
+             */
             LocalTime tolerantStartTime = startTime.minusMinutes(TOLERANCE_MINUTES);
             LocalTime tolerantEndTime = endTime.plusMinutes(TOLERANCE_MINUTES);
 
             boolean isNightShift = endTime.isBefore(startTime); 
             
             if (isNightShift) {
-                // Night shift spans across midnight
+                /**
+                 * Night shift spans across midnight
+                 */
                 if (currentTime.isAfter(tolerantStartTime) || currentTime.isBefore(tolerantEndTime)) {
                     return true;
                 }

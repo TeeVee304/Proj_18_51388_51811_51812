@@ -60,11 +60,13 @@ public class AuditService {
                 lastHash = repository.findTopByOrderByIdDesc().map(SecurityAuditLog::getEntryHash).orElse(GENESIS_HASH);
             }
 
-            // Truncate to microseconds so the value we hash equals the value the
-            // database stores. PostgreSQL `timestamp` keeps only microsecond
-            // precision (and rounds); an in-memory LocalDateTime.now() can carry
-            // sub-microsecond nanoseconds, which would make the recomputed hash
-            // differ after a round-trip and raise a FALSE "tampered entry" alert.
+            /**
+             * Truncate to microseconds so the value we hash equals the value the
+             * database stores. PostgreSQL `timestamp` keeps only microsecond
+             * precision (and rounds); an in-memory LocalDateTime.now() can carry
+             * sub-microsecond nanoseconds, which would make the recomputed hash
+             * differ after a round-trip and raise a FALSE "tampered entry" alert.
+             */
             SecurityAuditLog entry = SecurityAuditLog.builder().timestamp(LocalDateTime.now().truncatedTo(ChronoUnit.MICROS)).actor(actor).action(action).resource(resource).status(status).details(details).ipAddress(request != null ? request.getRemoteAddr() : "system").previousHash(lastHash).build();
 
             entry.setEntryHash(HashUtil.sha256Hex(canonical(entry)));

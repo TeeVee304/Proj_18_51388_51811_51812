@@ -2,7 +2,9 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { login } from "../api";
 
-// TAP Air Portugal official palette (flytap.com)
+/**
+ * TAP Air Portugal official palette (flytap.com)
+ */
 const GREEN = "#4CAF1A";
 const GREEN_DARK = "#3A8E12";
 const DARK = "#1A1A1A";
@@ -20,7 +22,9 @@ const styles = {
         background: "#FFFFFF",
     },
 
-    // ── Left panel ────────────────────────────────────────
+    /**
+     * ── Left panel ────────────────────────────────────────
+     */
     leftPanel: {
         flex: 1,
         background: BG_LEFT,
@@ -108,7 +112,9 @@ const styles = {
         fontSize: "11px", color: "#9CA3AF", fontWeight: 600, position: "relative", zIndex: 1,
     },
 
-    // ── Right panel ───────────────────────────────────────
+    /**
+     * ── Right panel ───────────────────────────────────────
+     */
     rightPanel: {
         width: "460px",
         minHeight: "100vh",

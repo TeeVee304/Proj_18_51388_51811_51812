@@ -54,15 +54,17 @@ function dayLabel(dayStr, t, lng) {
 export default function History() {
   const { t, i18n } = useTranslation();
   const [loans,   setLoans]   = useState([]);
-  const [filter,  setFilter]  = useState("all");   // all | open | returned
+  const [filter,  setFilter]  = useState("all");   /** all | open | returned */
   const [search,  setSearch]  = useState("");
   const [loading, setLoading] = useState(true);
   const [error,   setError]   = useState(null);
 
   useEffect(() => {
-    // No need to setLoading(true) here: `loading` already starts as `true`
-    // (see useState above) and this effect only ever runs once on mount, so
-    // setting it again here just triggers an extra, avoidable render.
+    /**
+     * No need to setLoading(true) here: `loading` already starts as `true`
+     * (see useState above) and this effect only ever runs once on mount, so
+     * setting it again here just triggers an extra, avoidable render.
+     */
     getLoans()
       .then(setLoans)
       .catch(e => setError(e.message))

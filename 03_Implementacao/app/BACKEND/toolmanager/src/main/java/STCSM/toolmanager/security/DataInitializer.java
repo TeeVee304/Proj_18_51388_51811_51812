@@ -53,11 +53,13 @@ public class DataInitializer implements ApplicationRunner {
         Employee admin;
 
         if (legacy.isPresent()) {
-            // One-time migration: an older seed inserted A001 under username
-            // "admin" with a different password hash. Rename it to the documented
-            // username and reset to the documented default so it is usable; this
-            // branch only ever matches once, since afterwards the username is
-            // "carlos.melo@tap.pt" and findByUsername("admin") no longer matches.
+            /**
+             * One-time migration: an older seed inserted A001 under username
+             * "admin" with a different password hash. Rename it to the documented
+             * username and reset to the documented default so it is usable; this
+             * branch only ever matches once, since afterwards the username is
+             * "carlos.melo@tap.pt" and findByUsername("admin") no longer matches.
+             */
             admin = legacy.get();
             admin.setUsername("carlos.melo@tap.pt");
             admin.setPassword(passwordEncoder.encode(DEFAULT_PASSWORD));
@@ -66,8 +68,10 @@ public class DataInitializer implements ApplicationRunner {
         } else {
             java.util.Optional<Employee> existing = repository.findById("A001");
             if (existing.isPresent()) {
-                // Already bootstrapped in a previous run: leave credentials alone,
-                // including any password the admin has since chosen themselves.
+                /**
+                 * Already bootstrapped in a previous run: leave credentials alone,
+                 * including any password the admin has since chosen themselves.
+                 */
                 admin = existing.get();
             } else {
                 admin = new Employee();
@@ -76,17 +80,21 @@ public class DataInitializer implements ApplicationRunner {
                 admin.setLastName("Melo");
                 admin.setUsername("carlos.melo@tap.pt");
                 admin.setPassword(passwordEncoder.encode(DEFAULT_PASSWORD));
-                // The bootstrap admin uses the documented default password on
-                // purpose; never force it through the first-login password change.
+                /**
+                 * The bootstrap admin uses the documented default password on
+                 * purpose; never force it through the first-login password change.
+                 */
                 admin.setMustChangePassword(false);
                 log.info("Bootstrap admin account created with the documented default password.");
             }
         }
 
-        // Role and suspension are still enforced on every boot as a break-glass
-        // safety net (the seeded admin can never be permanently locked out by a
-        // bad role change or an accidental suspension) — this does not touch
-        // credentials, so it does not conflict with the "never reset" guarantee.
+        /**
+         * Role and suspension are still enforced on every boot as a break-glass
+         * safety net (the seeded admin can never be permanently locked out by a
+         * bad role change or an accidental suspension) — this does not touch
+         * credentials, so it does not conflict with the "never reset" guarantee.
+         */
         admin.setRole(Employee.Role.ADMIN);
         admin.setSuspended(false);
         repository.save(admin);

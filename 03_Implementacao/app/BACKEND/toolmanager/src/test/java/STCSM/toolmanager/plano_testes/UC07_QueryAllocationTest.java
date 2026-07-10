@@ -128,12 +128,16 @@ class UC07_QueryAllocationTest {
         Tool tool = createTool("UC07-T3");
         allocate(tool, cabinet);
 
-        // Confirm it starts allocated...
+        /**
+         * Confirm it starts allocated...
+         */
         mockMvc.perform(get("/tools/{id}/allocation", tool.getId())
                         .header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk());
 
-        // ...then deallocate it via the real endpoint and confirm the query reflects that.
+        /**
+         * ...then deallocate it via the real endpoint and confirm the query reflects that.
+         */
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .delete("/allocations/{toolId}/{cabinetId}", tool.getId(), cabinet.getId())
                         .header("Authorization", "Bearer " + adminToken))

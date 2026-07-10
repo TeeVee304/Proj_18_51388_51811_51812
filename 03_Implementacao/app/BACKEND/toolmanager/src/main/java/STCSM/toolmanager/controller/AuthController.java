@@ -147,9 +147,11 @@ public class AuthController {
             UserDetails user = (UserDetails) authentication.getPrincipal();
             String role = user.getAuthorities().iterator().next().getAuthority().replace("ROLE_", "");
 
-            // A temporary/admin-set password must be rotated before the account can
-            // be used. Carry that state in the token (pwd_reset) so the stateless
-            // filter can enforce it, and surface it to the SPA so it can redirect.
+            /**
+             * A temporary/admin-set password must be rotated before the account can
+             * be used. Carry that state in the token (pwd_reset) so the stateless
+             * filter can enforce it, and surface it to the SPA so it can redirect.
+             */
             boolean mustChangePassword = employeeRepository.findByUsername(user.getUsername())
                     .map(e -> Boolean.TRUE.equals(e.getMustChangePassword()))
                     .orElse(false);
@@ -175,11 +177,13 @@ public class AuthController {
             auditService.log(username, "LOGIN", "AUTH", "FAILURE", "Invalid credentials", httpRequest);
             return ResponseEntity.status(401).body(Map.of("error", "Invalid credentials"));
         } catch (Exception e) {
-            // Keep throttling this account (rate limiting) but do not surface the raw
-            // exception message: unlike the rest of the API (see GlobalExceptionHandler),
-            // this endpoint is reachable by anonymous callers, so leaking internal
-            // exception text would be an information disclosure risk. Log server-side
-            // instead and return a generic message.
+            /**
+             * Keep throttling this account (rate limiting) but do not surface the raw
+             * exception message: unlike the rest of the API (see GlobalExceptionHandler),
+             * this endpoint is reachable by anonymous callers, so leaking internal
+             * exception text would be an information disclosure risk. Log server-side
+             * instead and return a generic message.
+             */
             usernameBucket.tryConsume(1);
             log.warn("Unexpected authentication failure: {}", e.getMessage());
             return ResponseEntity.status(401).body(Map.of("error", "Invalid credentials"));

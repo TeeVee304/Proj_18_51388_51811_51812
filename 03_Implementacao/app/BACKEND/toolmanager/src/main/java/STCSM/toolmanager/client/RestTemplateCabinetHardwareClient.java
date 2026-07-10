@@ -55,7 +55,9 @@ public class RestTemplateCabinetHardwareClient implements CabinetHardwareClient 
             return "ok:" + response.getStatusCode();
 
         } catch (Exception e) {
-            // Logs the error and returns unreachable status if the cabinet hardware is offline or request fails
+            /**
+             * Logs the error and returns unreachable status if the cabinet hardware is offline or request fails
+             */
             log.warn("Could not reach cabinet {} at {} — {}", cabinetId, lockUrl, e.getMessage());
             return "unreachable:" + e.getMessage();
         }
@@ -88,7 +90,9 @@ public class RestTemplateCabinetHardwareClient implements CabinetHardwareClient 
             return "ok:" + response.getStatusCode();
 
         } catch (Exception e) {
-            // Logs the error and returns unreachable status if the cabinet hardware is offline or request fails
+            /**
+             * Logs the error and returns unreachable status if the cabinet hardware is offline or request fails
+             */
             log.warn("Could not reach cabinet {} at {} — {}", cabinetId, unlockUrl, e.getMessage());
             return "unreachable:" + e.getMessage();
         }
