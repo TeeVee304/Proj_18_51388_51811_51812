@@ -146,7 +146,6 @@ STRINGS = {
         "btn_stop_all": "Stop All",
         "btn_clean_vite": "Clean Vite Cache",
         "btn_clean_cabinet": "Clear Cabinet Queue",
-        "btn_wipe_console": "Wipe Console",
         "btn_frontend": "Open Frontend",
         "btn_swagger": "Open Swagger",
         "db_label": "PostgreSQL",
@@ -191,11 +190,10 @@ STRINGS = {
         "restart": "Reiniciar",
         "open": "Abrir",
         "clear": "Limpar",
-        "btn_start_stack": "Start All",
-        "btn_stop_all": "Parar Tudo",
+        "btn_start_stack": "Iniciar Todos",
+        "btn_stop_all": "Parar Todos",
         "btn_clean_vite": "Limpar Cache Vite",
-        "btn_clean_cabinet": "Limpar Registo Cabinet",
-        "btn_wipe_console": "Limpar Consola",
+        "btn_clean_cabinet": "Limpar Cache Armário",
         "btn_frontend": "Abrir Frontend",
         "btn_swagger": "Abrir Swagger",
         "db_label": "PostgreSQL",
@@ -448,7 +446,6 @@ class DevConsole(tk.Tk):
         tk.Button(r1, text=t("btn_stop_all"), command=self._stop_all, **b).pack(side="left", padx=(0, 12))
         tk.Button(r1, text=t("btn_clean_vite"), command=self._clean_vite, **b).pack(side="left", padx=(0, 4))
         tk.Button(r1, text=t("btn_clean_cabinet"), command=self._clean_cabinet, **b).pack(side="left", padx=(0, 12))
-        tk.Button(r1, text=t("btn_wipe_console"), command=self._clear, **b).pack(side="left")
 
         log_frame = tk.LabelFrame(self, text=t("sec_console"), bg=BG, fg=FG_DIM,
                                   font=("Segoe UI", 8), bd=1, relief="groove",
