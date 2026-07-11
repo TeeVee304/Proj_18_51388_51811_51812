@@ -1,5 +1,5 @@
 ======================================================
-SISTEMA DE GESTAO CENTRAL PARA SMART TOOL CABINETS
+SISTEMA DE GESTÃO CENTRAL PARA SMART TOOL CABINETS
 LEIM-STC-SM-Projeto-18
 ======================================================
 

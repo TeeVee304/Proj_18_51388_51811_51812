@@ -1,0 +1,298 @@
+Este documento detalha a metodologia e os dados subjacentes aos resultados
+sintetizados na secção "Validação e Testes" do relatório principal.
+
+A validação combina duas formas de evidência: (i) testes automatizados em
+JUnit, executados contra os componentes reais do backend com uma base H2 em
+memória isolada, por teste; e (ii) testes manuais, realizados diretamente nos
+simuladores de periferia, para comportamento que vive fora da JVM.
+
+A maioria dos testes de caso de uso usa MockMvc (Spring Boot): simula pedidos
+HTTP diretamente contra os controllers reais - autenticação, validação de
+dados e códigos de resposta incluídos - sem necessidade de arrancar um
+servidor.
+
+Suite completa: 86 testes, 0 falhas ("mvn clean test").
+
+As capturas de ecrã referidas ao longo deste documento estão guardadas
+na pasta images/, com o nome indicado em cada referência (ex.: Test_Cabinet_Queue.png).
+
+
+> TESTES DE INFRAESTRUTURA E CONSISTENCIA (T1-T7)
+
+Sete testes validam, um a um, as decisões de arquitetura do backend. Cinco
+(T1, T2, T4, T5, T7) correm em JUnit contra componentes reais; T3 e T6
+validam comportamento dos simuladores Python e são, por isso, manuais.
+
+    Decisao                                              Teste
+    D1 - Registo de eventos em vez de estado mutável      T1
+    D2 - CQRS                                             T2
+    D3 - Processamento na periferia (store-and-forward)   T3 (manual)
+    D4 - Controlo de concorrência otimista                T4
+    D5 - Modelo de consistencia diferenciado              T2
+    D6 - Projeção resiliente                              T5
+    D7 - Autorização na cancela                           T6 (manual)
+    D8 - Segurança e auditoria transversais               T7
+
+
+>> T1 - Degradação Temporal da Re-hidratação
+
+Mede o tempo de reconstrução de um ToolAggregate a partir do seu histórico
+de eventos, para confirmar que esse custo não escala de forma descontrolada 
+com o crescimento do historico.
+
+Metodologia: reconstrução de um ToolAggregate real a partir de um histórico
+sintético, para N em {10, 50, 100, 250, 500, 1000}; por cada N, 5 execuções
+de aquecimento seguidas de 20 execuções medidas, reportando-se a mediana,
+para isolar o custo de replay do custo de arranque da JVM.
+
+Resultado: mediana entre 0,003ms (N=10) e 0,046ms (N=500) - um histórico
+50 vezes maior não produz degradação percetivel.
+
+Valida [D1].
+
+
+>> T2 - Lag de Consistência Eventual (CQRS)
+
+Mede o atraso entre a escrita de um evento e a sua visibilidade no modelo
+de leitura, sob carga.
+
+Metodologia: um poller injeta eventos sintéticos diretamente no
+EventStoreRepository real a taxa controlada (10, 50 e 100 tx/s), medindo o
+tempo até essa escrita ficar visível no ToolRepository, replicando o ciclo
+de convergência do InventoryProjectionDispatcher em produção.
+
+Resultado: 165ms (10 tx/s), 230ms (50 tx/s), 243ms (100 tx/s) - sempre
+abaixo do alvo de 250ms, mesmo na taxa mais agressiva testada.
+
+Valida [D2] e [D5].
+
+
+>> T3 - Resiliência Offline e Sincronização no Edge
+
+Confirma que o Armário retém transações localmente durante uma falha de
+rede e as sincroniza sem perdas ao restabelecer a ligaça. 
+
+Realizado no simulador Python (não automatizavel em JUnit); evidência 
+por capturas de ecrã.
+
+Com o backend parado, o simulador continuou a acumular localmente as
+transações de retirada/devolução. Testaram-se dois cenários: qualitativo (3
+ferramentas) e de carga (532 transações).
+
+    [ver Test_Cabinet_Queue.png] Armário offline: 3 levantamentos reais
+    acumulados na fila local.
+
+    [ver Test_Cabinet_SyncOK.png] Após restabelecer a ligação: fila
+    esvaziada automaticamente, SYNC OK.
+
+    [ver Test_Cabinet_Frontend.png] Dashboard web refletindo corretamente
+    as 3 ferramentas levantadas durante o período offline, confirmando
+    que a sincronização chegou ao backend e não ficou apenas no simulador.
+
+    [ver Test_Cabinet_500.png] Armário offline sob carga: fila local com
+    532 transações pendentes.
+
+    [ver Test_Cabinet_500SyncOK.png] Reconciliação das 532 transações:
+    sucessão de SYNC OK com 1 SYNC HTTP ERROR pontual.
+
+O SYNC HTTP ERROR observado sob carga não é uma falha do mecanismo: e o
+limitador de debito por IP do endpoint /cabinets/** (300 pedidos/min,
+mitigação de negação de servico) a ser acionado porque o teste corre a
+partir de uma única maquina - logo, de um único IP. Numa instalação real,
+cada Armário tem o seu próprio IP, pelo que este limite nunca seria
+atingido por um único armário a recuperar a sua fila; o erro é, portanto,
+um artefacto do método de teste, não uma limitação da arquitetura. Em
+ambos os cenários, a taxa de perda de eventos na reconciliação foi de 0%.
+
+Valida [D3].
+
+
+>> T4 - Prevenção de Duplicações via OCC
+
+Confirma que o controlo de concorrência otimista rejeita corretamente
+escritas concorrentes duplicadas sobre o mesmo agregado, sob concorrência
+real.
+
+Metodologia: @DataJpaTest contra uma base H2 real, usando o
+EventSourcedToolRepository real. 20 threads sincronizadas por um
+CountDownLatch tentam gravar, em simultâneo, a mesma versão do mesmo
+agregado.
+
+Resultado: de 20 escritas simultâneas, exatamente 1 aceite e 19 rejeitadas
+pela restrição de unicidade da tabela domain_event, em 59ms no total.
+
+Valida [D4].
+
+
+>> T5 - Resiliência de Pipelines e Isolamento (DLQ)
+
+Confirma que um evento malformado, isolado na dead-letter queue, não
+bloqueia o processamento das restantes ferramentas.
+
+Metodologia: ProjectionTx e ProjectionRunner reais, com um EventLog em
+memória contendo 200 eventos saudáveis, um evento morto e mais 200
+eventos saudáveis. Mede-se o throughput antes e depois do isolamento.
+
+Resultado: 4617 eventos/s antes do isolamento, 11524 eventos/s depois -
+o processamento retoma sozinho, sem intervenção manual.
+
+Valida [D6].
+
+
+>> T6 - Autonomia da Cancela e Expiração de Cache
+
+Confirma os dois extremos do modelo fail-secure da Cancela: autorizacao
+correta com dados validos, e bloqueio total quando a cache expira.
+Realizado no simulador Python; evidência por capturas de ecrã.
+
+Com o backend em funcionamento normal, a Cancela autorizou corretamente a
+saída de um técnico sem ferramentas pendentes, com o estado sincronizado
+a partir de um evento real de retirada no Armário (webhook assinado por
+HMAC, sem simulação manual do lado da Cancela).
+
+    [ver Test_Gate_Open.png] Cancela a autorizar a saída em modo normal.
+
+Em seguida, simulou-se a expiração da cache local (conexão desligada, TTL
+forçado a 0). A Cancela reconheceu a cache como expirada e passou a
+bloquear qualquer pedido de saída, independentemente do técnico.
+
+    [ver Test_Gate_ExpiredCache.png] Cancela em modo fail-secure: cache
+    expirada, saida bloqueada independentemente do técnico.
+
+Valida [D7].
+
+
+>> T7 - Custo de Desempenho da Cibersegurança
+
+Mede o overhead da verificação de assinatura HMAC por pedido, para
+confirmar que é desprezável face ao ganho de integridade.
+
+Metodologia: micro-benchmark comparando HmacService.verifyHmac() com uma
+baseline sem verificação (comparacao trivial de tamanhos de string), com
+2000 execuções de aquecimento e 20000 execuções medidas.
+
+Resultado: 0,00014ms/pedido (baseline) vs. 0,00569ms/pedido (com HMAC) -
+overhead de 0,00555ms/pedido, desprezável face aos tempos de rede reais.
+
+Valida [D8].
+
+
+> AVALIAÇÃO DE RISCO FOD E LATÊNCIA DO DASHBOARD (RF03, RNF06)
+
+RF03 exige que ferramentas não devolvidas ao fecho de um armário transitem
+automaticamente para IN_USE (risco FOD). RNF06 exige que essa detecção se
+propague ao dashboard em menos de 2 segundos.
+
+RF03_RNF06_FodRiskDashboardLatencyTest exercita o endpoint real
+POST /cabinets/{id}/events/close atraves do CommandHandler/ToolAggregate/
+ToolCommandExecutor reais. A atualização é assíncrona: os comandos
+escrevem no event store e o InventoryProjectionDispatcher (intervalo de
+250ms) esvazia os eventos e notifica o dashboard via WebSocket
+(/topic/updates) no mesmo ciclo - pelo que medir o tempo até essa
+convergência é uma medida direta da latência de RNF06.
+
+Resultado: (i) ferramenta não devolvida transita para IN_USE em
+aproximadamente 237ms, muito abaixo do alvo de 2000ms; (ii) ferramenta
+devolvida corretamente volta a IN_CABINET, extinguindo o risco. Ambos os
+cenários usam ferramentas registadas via evento genesis real
+(ToolRegisteredEvent).
+
+
+> TESTES DE CASOS DE UTILIZAÇÃO
+
+Cada caso de utilização é validado individualmente por testes automatizados
+(JUnit + MockMvc), autenticados através do fluxo de login real
+(/auth/login), cobrindo o caminho de sucesso e as restrições de papel
+aplicadas por @PreAuthorize.
+
+    Caso de Uso                              Teste
+    UC01 - Sair do Hangar                    UC01_ExitClearanceTest + T6 (manual)
+    UC02 - Retirar/Devolver Ferramenta       ToolAggregateTest, CommandHandlerTest, T1, T4, T5
+    UC03 - Emitir Clearance Report           UC03_ClearanceReportTest
+    UC04 - Forcar Transição de Estado        UC04_ForceStatusTest
+    UC05 - Suspender Armario (Bypass)        UC05_CabinetSuspendTest
+    UC06 - Gerir Ativos                      UC06_AssetManagementTest
+    UC07 - Consultar Alocação                UC07_QueryAllocationTest
+
+
+>> UC01 - Sair do Hangar
+
+Valida o cálculo de autorização de saida no backend (a resposta fisica da
+Cancela e coberta por T6). UC01_ExitClearanceTest exercita
+GET /employees/{id}/exit-clearance via MockMvc, autenticado por login
+real. Confirma: um técnico sem empréstimos em aberto pode sair
+(canExit=true); um técnico com uma ferramenta por devolver não pode
+(canExit=false, ferramenta listada em pendingReturns).
+
+
+>> UC02 - Retirar ou Devolver Ferramenta 
+
+Fluxo central do sistema (IN_USE <-> IN_CABINET). Sem classe dedicada de
+blackbox (caixa negra), pôr a lógica de negocio e a infraestrutura de 
+concorrência já serem exercitadas noutros testes: ToolAggregateTest 
+confirma, ao nível do domínio, que uma ferramenta nunca registada e 
+rejeitada, que uma retirada já efetuada não gera eventos duplicados 
+(idempotência), e que o ciclo retirar->devolver reconstrói corretamente
+o estado a partir do histórico. 
+
+CommandHandlerTest confirma, ao nível da execução concorrente, que o 
+retry com backoff converge sob conflitos, que esgota tentativas e lança 
+exceção de forma controlada em conflitos persistentes, e que um conflito
+numa ferramenta não afeta o processamento de outra em simultâneo. 
+T1, T4 e T5 completam a cobertura sob histórico crescente, concorrência 
+real e falhas de projeção.
+
+
+>> UC03 - Emitir Clearance Report 
+
+UC03_ClearanceReportTest exercita GET /cabinets/{id}/clearance-report e
+GET /cabinets/clearance-report (agregado). 
+
+Confirma: um armário com todas as ferramentas devolvidas e dado como 
+apto (cleared=true); um armário com uma ferramenta em uso não é dado como 
+apto (ferramenta listada); o relatório agregado reflete corretamente 
+pendências em qualquer armário.
+
+
+>> UC04 - Forçar Transição de Estado 
+
+Mecanismo de correção manual (SUPERVISOR/ADMIN) via PUT /tools/{id}/status,
+seguindo o mesmo padrão event-sourced do fecho de armário: gera
+ToolStatusForcedEvent (novo estado, utilizador autenticado, justificacao
+obrigatoria), aplicado ao ToolAggregate.forceStatus e projetado
+assincronamente (202 Accepted imediato). 
+
+UC04_ForceStatusTest confirma: ADMIN e SUPERVISOR conseguem forçar o 
+estado com convergência correta; TECHNICIAN é rejeitado (403); ferramenta 
+inexistente devolve 404; estado ou justificação inválidos devolvem 400.
+
+
+>> UC05 - Suspender Armário 
+
+UC05_CabinetSuspendTest exercita PUT /cabinets/{id}/suspend e
+PUT /cabinets/{id}/resume. 
+
+Confirma: suspender um armário sem ferramentas pendentes é aceite sem 
+avisos; suspender com uma ferramenta em uso é aceite mas sinaliza a 
+pendência; suspender um armário ja suspenso é rejeitado (409); retomar 
+limpa corretamente a marca de suspensão.
+
+
+>> UC06 - Gerir Ativos 
+
+UC06_AssetManagementTest exercita os endpoints CRUD de CabinetController
+e ToolController. Confirma o caminho de sucesso (registo de armario;
+ferramenta nova inicia em IN_CABINET; remocao resulta em 404 em consulta
+seguinte) e a restricao de papel (TECHNICIAN rejeitado com 403 real do
+Spring Security).
+
+
+>> UC07 - Consultar Alocação de Ferramenta 
+
+Endpoint GET /tools/{id}/allocation (TECHNICIAN, SUPERVISOR, ADMIN),
+expondo AllocationRepository.findActiveAllocationByToolId. Devolve 200
+com o armário atual e data de alocação, ou 404 se não alocada.
+
+UC07_QueryAllocationTest confirma: ferramenta alocada devolve o armário
+correto; ferramenta nunca alocada devolve 404; ferramenta desalocada via
+endpoint real deixa de aparecer na consulta.
