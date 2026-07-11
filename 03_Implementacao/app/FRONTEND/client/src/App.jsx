@@ -164,6 +164,23 @@ export default function App() {
           }
 
           /**
+           * INVENTORY_UPDATED is sent by InventoryProjectionDispatcher.poll()
+           * the moment the async projection actually drains events into the
+           * read model — this can land *after* a CABINET_CLOSE/CABINET_OPEN
+           * ping that fired synchronously as soon as the command was
+           * accepted (before the projection ran). Without this handler, that
+           * earlier refetch can race ahead and load stale tool/cabinet
+           * state, and nothing would ever re-fetch once the projection
+           * caught up (RNF06: dashboard must reflect FOD-risk transitions
+           * within 2s). Refresh both so the dashboard converges to the
+           * value the read model actually settled on.
+           */
+          if (event === 'INVENTORY_UPDATED') {
+            fetches.push(getTools().then(setTools));
+            fetches.push(getCabinets().then(setCabinets));
+          }
+
+          /**
            * SHIFT_* events: ShiftScheduler fetches its own data on mount;
            * no global state update is needed.
            */
