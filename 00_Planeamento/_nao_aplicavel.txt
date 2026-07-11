@@ -2,11 +2,16 @@ Esta diretoria encontra-se propositadamente vazia.
 
 Todos os aspetos referentes ao planeamento do projeto, 
 como a calendarização e a divisão de tarefas foram 
-registados na plataforma online ClickUp, na qual
-se desenvolveu um cronograma de Gantt que será apresentado
-durante a discussão. 
+registados na plataforma online ClickUp, na qual se 
+desenvolveu um cronograma de Gantt que será apresentado
+durante a discussão (identicamente ao ocorrido no FEIM). 
 
-Adicionalmente, o código fonte e o controlo de versões do projeto foram partilhados e geridos num repositório GitHub privado. Esta decisão foi tomada uma vez que o sistema desenvolvido mexe com questões de cibersegurança e procurou-se zelar por chaves e informações sensíveis que poderiam comprometer os nossos dados.
+Adicionalmente, o código fonte e o controlo de versões 
+do projeto foram partilhados e geridos num repositório 
+GitHub privado. Esta decisão foi tomada uma vez que o 
+sistema desenvolvido mexe com questões de cibersegurança 
+e procurou-se zelar por chaves e informações sensíveis que 
+poderiam comprometer os nossos dados.
 
 Como tal, não existem artefactos ou documentos adicionais 
 relevantes que justifiquem a sua inclusão em anexo nesta pasta.
